@@ -5,6 +5,7 @@ import type { GardenMap, PlantAction } from '@/domain/types';
 import { PointerWatcher } from '../actors/EyeController';
 import type { PlantActor } from '../actors/PlantActor';
 import { AudioEngine } from '../audio/AudioEngine';
+import { GlowLights } from '../effects/GlowLights';
 import { ParticleSystem } from '../effects/ParticleSystem';
 import { ProjectileSystem } from '../effects/ProjectileSystem';
 import type { Frame, Uniform } from '../frame';
@@ -32,7 +33,7 @@ const LONGEST_STEP = 0.05;
 
 /** Junta os sistemas do jogo e roda todos na mesma ordem, a cada quadro. */
 export class GardenWorld {
-  /** Projéteis e partículas. Cenário e plantas entram em cena pelo React. */
+  /** Projéteis, partículas e luzes. Cenário e plantas entram em cena pelo React. */
   readonly object = new Group();
   readonly events = new Emitter<WorldEvents>();
   readonly time: Uniform<number> = { value: 0 };
@@ -40,6 +41,7 @@ export class GardenWorld {
   readonly audio = new AudioEngine();
   readonly pointer = new PointerWatcher();
   readonly projectiles = new ProjectileSystem();
+  readonly lights = new GlowLights();
   readonly planted: PlantedMask;
   readonly pool: Pool;
   readonly particles: ParticleSystem;
@@ -63,7 +65,7 @@ export class GardenWorld {
     this.pool = new Pool(map, this.time);
     this.particles = new ParticleSystem(this.pool);
     this.interactions = new InteractionSystem(interactions);
-    this.object.add(this.projectiles.object, this.particles.object);
+    this.object.add(this.projectiles.object, this.particles.object, this.lights.object);
   }
 
   /** Liga o que depende do navegador. Devolve a função que desliga. */
@@ -113,6 +115,7 @@ export class GardenWorld {
     actors.forEach((actor) => actor.update(frame));
     this.projectiles.update(frame);
     this.particles.update(frame);
+    this.lights.update();
     this.events.emit('frame', frame);
   }
 

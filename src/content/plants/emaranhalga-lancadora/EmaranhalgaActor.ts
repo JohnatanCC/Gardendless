@@ -24,6 +24,7 @@ import {
 import { Startle } from '@/engine/behaviours/poke/Startle';
 import type { Frame } from '@/engine/frame';
 import { withSmoothNormals } from '@/engine/render/cartoonMesh';
+import { onlyDetail } from '@/engine/render/detail';
 import { PLANT_PROP_INK } from '@/engine/render/ink';
 import type { GardenWorld } from '@/engine/world/GardenWorld';
 import { createBodyMaterial, createFaceMaterial } from './materials';
@@ -105,7 +106,6 @@ export class EmaranhalgaActor extends PlantActor implements CatapultActor {
     let copy = () => new Group();
     for (const mesh of this.meshes) {
       mesh.castShadow = true;
-      mesh.frustumCulled = false;
       if (mesh.name.includes('rosto')) {
         mesh.material = face;
         continue;
@@ -273,7 +273,7 @@ export class EmaranhalgaActor extends PlantActor implements CatapultActor {
   private looseSeaweed({ geometry, skeleton }: SkinnedMesh): BufferGeometry {
     const bone = skeleton.bones.indexOf(this.rig.get('alga'));
     const center = new Vector3().setFromMatrixPosition(skeleton.boneInverses[bone]);
-    const loose = geometry.clone().translate(center.x, center.y, center.z);
+    const loose = onlyDetail(geometry, 'far').translate(center.x, center.y, center.z);
     loose.deleteAttribute('skinIndex').deleteAttribute('skinWeight');
     return withSmoothNormals(loose);
   }

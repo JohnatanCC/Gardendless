@@ -5,6 +5,7 @@ import {
   LoopOnce,
   Quaternion,
   SkinnedMesh,
+  Sphere,
   Vector3,
   type AnimationAction,
   type Material,
@@ -18,6 +19,7 @@ import type { Cell, PlantAction } from '@/domain/types';
 import type { PlayingSound, PlayOptions } from '../audio/AudioEngine';
 import type { PlantReaction } from '../behaviours/reactions';
 import type { Frame } from '../frame';
+import { followDetail, type Detail } from '../render/detail';
 import { PLANT_INK } from '../render/ink';
 import type { GardenWorld } from '../world/GardenWorld';
 import { BoneRig } from './BoneRig';
@@ -25,6 +27,10 @@ import { createSoilMound } from './soilMound';
 import type { PlantSpecies, PortraitPose } from './species';
 
 const FADE = 0.12;
+/** Daqui para trás, a planta aparece pequena e usa o modelo simplificado. */
+const FAR = 7;
+/** Espaço que uma planta ocupa em qualquer pose, com folga. Fora da tela, ela não é desenhada. */
+const REACH = new Sphere(new Vector3(0, 0.7, 0), 1.8);
 const SOIL_DUST = ['#a5684a', '#8c5239', '#c08058'];
 export const SPLASH_COLORS = ['#ffffff', '#8fe6f0', '#4fc6de'];
 
@@ -61,6 +67,8 @@ export abstract class PlantActor {
   protected readonly yaw: number;
   protected readonly faceYaw: number;
 
+  private detail: Detail = 'near';
+  private readonly currentDetail = () => this.detail;
   private readonly mixer: AnimationMixer;
   private readonly animations = new Map<PlantAction, AnimationAction>();
   private readonly soil: Group;
@@ -90,8 +98,12 @@ export abstract class PlantActor {
     this.root.rotation.y = yaw;
     this.rig = new BoneRig(scene, handledBones);
     scene.traverse((object) => {
-      if (object instanceof SkinnedMesh) this.meshes.push(object);
+      if (!(object instanceof SkinnedMesh)) return;
+      object.boundingSphere = REACH;
+      followDetail(object, this.currentDetail);
+      this.meshes.push(object);
     });
+    this.shareSkeleton();
 
     this.mixer = new AnimationMixer(scene);
     for (const [action, clipName] of Object.entries(clips) as [PlantAction, string][]) {
@@ -201,6 +213,8 @@ export abstract class PlantActor {
     this.mixer.update(frame.dt);
     this.rig.capture();
     this.animate(frame);
+    const distance = this.world.camera.position.distanceTo(this.root.position);
+    this.detail = distance > FAR ? 'far' : 'near';
   }
 
   /** Som que sai da planta (ou de `from`). */
@@ -287,11 +301,25 @@ export abstract class PlantActor {
 
   // ---------- por dentro
 
+  /** Peças com os mesmos ossos calculam a pose uma vez só, em vez de uma por peça. */
+  private shareSkeleton() {
+    const [first, ...others] = this.meshes;
+    for (const mesh of others) {
+      const { bones, boneInverses } = mesh.skeleton;
+      const same =
+        bones.length === first.skeleton.bones.length &&
+        bones.every((bone, i) => bone === first.skeleton.bones[i]) &&
+        boneInverses.every((inverse, i) => inverse.equals(first.skeleton.boneInverses[i]));
+      if (same) mesh.bind(first.skeleton, mesh.bindMatrix);
+    }
+  }
+
   /** Contorno de uma malha com ossos. */
   protected outline(mesh: SkinnedMesh, ink: Material = PLANT_INK) {
     const outline = new SkinnedMesh(mesh.geometry, ink);
     outline.bind(mesh.skeleton, mesh.bindMatrix);
-    outline.frustumCulled = false;
+    outline.boundingSphere = REACH;
+    followDetail(outline, this.currentDetail);
     mesh.parent!.add(outline);
     return outline;
   }

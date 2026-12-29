@@ -4,7 +4,6 @@ import {
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
-  PointLight,
   Quaternion,
   Vector3,
   type Texture,
@@ -49,7 +48,6 @@ export class SolarActor extends PlantActor {
     new PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     new MeshBasicMaterial({ map: glowTexture(), transparent: true, depthWrite: false, opacity: 0 }),
   );
-  private readonly light = new PointLight('#ffc845', 0, 4.2, 1.3);
 
   private glow = 0;
   private charge = 0;
@@ -91,7 +89,6 @@ export class SolarActor extends PlantActor {
     for (const mesh of this.meshes) {
       mesh.material = mesh.name.includes('rosto') ? face : body;
       mesh.castShadow = true;
-      mesh.frustumCulled = false;
       this.outline(mesh);
     }
 
@@ -107,7 +104,7 @@ export class SolarActor extends PlantActor {
     this.charging = new SunBall(world.time);
     this.charging.object.visible = this.flash.visible = false;
     this.groundGlow.renderOrder = 3;
-    this.stage.add(this.charging.object, this.flash, this.groundGlow, this.light);
+    this.stage.add(this.charging.object, this.flash, this.groundGlow);
   }
 
   protected override onActionStart() {
@@ -248,12 +245,12 @@ export class SolarActor extends PlantActor {
 
   /** Luz que pinta a grama: sai da boca e depois acompanha o tiro. */
   private updateLight() {
-    const { light, groundGlow, glow } = this;
+    const { groundGlow, glow } = this;
     const { z } = this.position;
     const shot = this.world.projectiles.latestFrom(this.id)?.object.position;
-    light.position.copy(shot ?? this.mouthPoint);
-    light.intensity = shot ? 1.5 : glow * 1.55;
-    groundGlow.position.set(light.position.x, 0.128, shot ? shot.z : z + 0.1);
+    const position = shot ?? this.mouthPoint;
+    this.world.lights.shine({ position, color: '#ffc845', intensity: shot ? 1.5 : glow * 1.55 });
+    groundGlow.position.set(position.x, 0.128, shot ? shot.z : z + 0.1);
     groundGlow.scale.setScalar(shot ? 1.5 : 1.1 + 1.7 * glow);
     groundGlow.material.opacity = shot ? 0.5 : glow * 0.55;
     groundGlow.visible = groundGlow.material.opacity > 0.01;

@@ -110,7 +110,7 @@ export function cartoonInstances(
   matrices: readonly Matrix4[],
   { ink = INK, castShadow = true, receiveShadow = true, colors }: InstancesOptions = {},
 ) {
-  withSmoothNormals(geometry);
+  if (ink) withSmoothNormals(geometry);
   const group = new Group();
   const mesh = new InstancedMesh(geometry, material, matrices.length);
   matrices.forEach((matrix, i) => {

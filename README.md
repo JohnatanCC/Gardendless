@@ -22,6 +22,7 @@ Depois, abra o endereço que aparecer no terminal (normalmente `http://localhost
 | `npm run preview` | Abre a versão final                             |
 | `npm run check`   | Confere tipos, organização das camadas e testes |
 | `npm run format`  | Arruma a formatação                             |
+| `npm run model`   | Deixa o modelo de uma planta leve para o jogo   |
 
 ## Como jogar
 

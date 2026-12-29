@@ -1,6 +1,9 @@
 # Como os modelos foram preparados
 
-Estes scripts transformaram os arquivos do Meshy nos `model.glb` animados do jogo. **Eles são
+`optimize.mjs` é o único que faz parte do dia a dia: `npm run model` deixa um `.glb` pronto leve
+para o jogo. O modelo original de cada planta deve ser guardado, porque a redução não tem volta.
+
+Os scripts em Python transformaram os arquivos do Meshy nos `model.glb` animados do jogo. **Eles são
 rascunho de referência:** leem arquivos intermediários que não vieram para o projeto, então não
 rodam sozinhos. Servem para consultar como cada passo foi feito quando chegar a próxima planta.
 

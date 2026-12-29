@@ -1,4 +1,4 @@
-import type { Material } from 'three';
+import { ShaderChunk, type Material } from 'three';
 import type { Uniform } from '../frame';
 import type { PlantedMask } from '../world/PlantedMask';
 import { patchMaterial } from './patchMaterial';
@@ -39,6 +39,21 @@ export const withCloudShadow = <T extends Material>(material: T, time: Uniform<n
         `#include <color_fragment>
          diffuseColor.rgb *= cloudShadow(vGround.xz, uTime);`,
       );
+  });
+
+/** O trecho de sombra do Three.js, com uma leitura do mapa em vez de dezessete. */
+const SIMPLE_SHADOW_GLSL = ShaderChunk.shadowmap_pars_fragment.replace(
+  'defined( SHADOWMAP_TYPE_PCF )',
+  'defined( NEVER )',
+);
+
+/** Sombra sem borda macia. Na grama a borda some entre as folhinhas, e o custo cai bastante. */
+export const withSimpleShadow = <T extends Material>(material: T): T =>
+  patchMaterial(material, 'simple-shadow', (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <shadowmap_pars_fragment>',
+      SIMPLE_SHADOW_GLSL,
+    );
   });
 
 const windGlsl = (strength: number) => `

@@ -1,11 +1,12 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import { findSpecies } from '@/content/plants';
 import { getScenario, SCENARIOS } from '@/content/scenarios';
 import type { ScenarioDefinition, ScenarioShot } from '@/content/scenarios/types';
 import { terrainAt } from '@/domain/grid';
 import { restorePlants } from '@/domain/save';
 import type { Cell, PlacedPlant, PlantAction } from '@/domain/types';
+import { crowdedGarden, STRESS_PLANTS } from './stressTest';
 
 export type CameraView = ScenarioShot | 'close';
 
@@ -56,7 +57,12 @@ const newGarden = (scenario: ScenarioDefinition): PlacedPlant[] =>
   }));
 
 const firstScenario = SCENARIOS[0];
-const firstGarden = newGarden(firstScenario);
+const firstGarden = STRESS_PLANTS
+  ? crowdedGarden(firstScenario, STRESS_PLANTS)
+  : newGarden(firstScenario);
+
+/** No teste de carga nada é lido nem gravado, para não estragar o jardim da pessoa. */
+const nowhere = { getItem: () => null, setItem() {}, removeItem() {} };
 
 export const useGame = create<GameState>()(
   persist(
@@ -99,12 +105,14 @@ export const useGame = create<GameState>()(
       name: 'gardendless',
       // mudou o formato do save? aumente a versão e trate a antiga em `migrate`
       version: 1,
+      storage: createJSONStorage(() => (STRESS_PLANTS ? nowhere : localStorage)),
       partialize: ({ scenarioId, plants, soundOn }): SavedState => ({
         scenarioId,
         plants,
         soundOn,
       }),
       merge: (saved, current) => {
+        if (STRESS_PLANTS) return current;
         const { scenarioId, plants, soundOn } = (saved ?? {}) as Partial<SavedState>;
         const scenario = getScenario(scenarioId ?? firstScenario.id);
         const restored = restorePlants(plants, scenario, findSpecies);

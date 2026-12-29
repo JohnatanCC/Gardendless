@@ -44,8 +44,10 @@ Mouse, botões e teclado passam pelas mesmas funções, então a regra é sempre
 
 ### Nova planta
 
-1. **Modelo.** Um `.glb` com ossos e cinco animações: parada, ataque, feliz, dano e plantar. Mire em
-   até **40 mil triângulos** (veja [Limites](#limites-conhecidos)).
+1. **Modelo.** Um `.glb` com ossos e cinco animações: parada, ataque, feliz, dano e plantar. Passe
+   por `npm run model -- entrada.glb public/plants/<id>/model.glb`: ele reduz para **40 mil
+   triângulos** e cria as versões simplificadas para longe e para a sombra. A peça do rosto precisa
+   ter `rosto` no nome, porque ela não é simplificada. A pintura vai em **2048×2048**.
 2. **Arquivos.** Crie `public/plants/<id>/` com o modelo, a pintura e a pasta `sounds`.
 3. **Código.** Crie `src/content/plants/<id>/`:
    - `index.ts` descreve a planta: nome, família, onde vive, retrato, sons e botão de ataque.
@@ -106,12 +108,29 @@ O caminho mais curto a partir daqui:
 3. Trocar o giro do `CameraRig` por arrastar, na vista de cima.
 4. Montar só os jardins que a câmera enxerga. Longe, parar o `step` deles.
 
+## Desempenho
+
+Abra `http://localhost:5173/?plantas=20` com o `npm run dev`: o jardim enche e o fps aparece no
+título da aba. O jardim salvo não é tocado. A meta é ficar perto de 60 fps com 20 plantas.
+
+O que mantém o jogo leve, para não desfazer sem querer:
+
+- **Níveis de detalhe** (`engine/render/detail.ts`): planta longe da câmera e sombra usam menos
+  triângulos.
+- **Sombras** são redesenhadas quadro sim, quadro não (`scene/Lighting.tsx`).
+- **Luzes** são três, divididas por todos (`world.lights.shine`). Não crie `PointLight` em planta:
+  cada uma encarece todos os pixels da cena.
+- **Partículas** saem em lote, uma chamada por material. Reaproveite materiais.
+- **Nitidez automática** (`core/ResolutionGovernor.ts`): se a máquina não acompanha, a cena perde um
+  pouco de resolução; o HUD não.
+
+Ao medir, desconfie do fps: a tela só troca de quadro em intervalos fixos, e um ganho pode não
+aparecer nele. O tempo da placa de vídeo (`EXT_disjoint_timer_query_webgl2`) mostra a verdade.
+
 ## Limites conhecidos
 
-- **Triângulos.** A Emaranhalga tem 198 mil e a solar, 117 mil. Cada uma é desenhada até três vezes
-  por quadro (corpo, contorno e sombra). Com as 13 plantas da coleção assim, o jogo pesaria demais.
-  Por isso a primeira etapa das ideias é a dieta dos modelos.
-- **Luz da solar.** Cada solar tem uma luz própria. Com muitas no jardim, vale dividir uma só.
+- **Moldura das plantas.** Com umas 20 plantas, ela cobre boa parte do jardim. Precisa de outro
+  desenho antes disso.
 - **Three.js fixo na 0.170.** O visual altera shaders internos da biblioteca. Dá para atualizar,
   mas confira contorno, água e olhos depois.
 - **Até 8 plantas com aro de espuma na água** ao mesmo tempo (`MAX_FLOATERS`, em `engine/pool/Pool.ts`).
