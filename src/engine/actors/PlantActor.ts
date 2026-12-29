@@ -1,0 +1,337 @@
+import {
+  AnimationMixer,
+  Euler,
+  Group,
+  LoopOnce,
+  Quaternion,
+  SkinnedMesh,
+  Vector3,
+  type AnimationAction,
+  type Material,
+} from 'three';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneModel } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { seedFrom } from '@/core/random';
+import { comfort } from '@/domain/comfort';
+import { cellCenter, terrainAt } from '@/domain/grid';
+import type { Cell, PlantAction } from '@/domain/types';
+import type { PlayingSound, PlayOptions } from '../audio/AudioEngine';
+import type { PlantReaction } from '../behaviours/reactions';
+import type { Frame } from '../frame';
+import { PLANT_INK } from '../render/ink';
+import type { GardenWorld } from '../world/GardenWorld';
+import { BoneRig } from './BoneRig';
+import { createSoilMound } from './soilMound';
+import type { PlantSpecies, PortraitPose } from './species';
+
+const FADE = 0.12;
+const SOIL_DUST = ['#a5684a', '#8c5239', '#c08058'];
+export const SPLASH_COLORS = ['#ffffff', '#8fe6f0', '#4fc6de'];
+
+export interface ActorSetup {
+  model: GLTF;
+  /** Nome da animação do modelo para cada ação do jogo. */
+  clips: Record<PlantAction, string>;
+  /** Ossos que o código mexe por cima da animação. */
+  handledBones: readonly string[];
+  /** Giro da planta inteira ao ser plantada, em radianos. */
+  yaw: number;
+  /** Para onde o rosto aponta dentro do modelo, em radianos. */
+  faceYaw: number;
+  /** Tamanho do monte de terra. */
+  soilSize?: number;
+}
+
+/**
+ * Uma planta viva em cena: modelo, animação, som e lugar. Cada espécie estende esta classe
+ * e escreve só o que tem de particular em `animate`.
+ */
+export abstract class PlantActor {
+  /** Tudo o que ela põe em cena. É isto que entra no jardim. */
+  readonly stage = new Group();
+  /** O corpo, que se move e se anima. */
+  readonly root = new Group();
+  /** O que ela está sentindo por causa de uma vizinha. Quem escreve aqui é a interação. */
+  reaction: PlantReaction | null = null;
+
+  protected readonly rig: BoneRig;
+  protected readonly meshes: SkinnedMesh[] = [];
+  /** Quanto ela já virou em relação à posição de descanso, em radianos. */
+  protected turn = 0;
+  protected readonly yaw: number;
+  protected readonly faceYaw: number;
+
+  private readonly mixer: AnimationMixer;
+  private readonly animations = new Map<PlantAction, AnimationAction>();
+  private readonly soil: Group;
+  private readonly soilSize: number;
+  private tiedSound: PlayingSound | null = null;
+  private currentCell: Cell = { col: 0, row: 0 };
+  private currentAction: PlantAction = 'idle';
+  private isReady = false;
+  private hasActed = false;
+
+  constructor(
+    readonly world: GardenWorld,
+    readonly species: PlantSpecies,
+    readonly id: string,
+    { model, clips, handledBones, yaw, faceYaw, soilSize = 1 }: ActorSetup,
+  ) {
+    this.yaw = yaw;
+    this.faceYaw = faceYaw;
+    this.soilSize = soilSize;
+    this.soil = createSoilMound(seedFrom(id));
+    this.soil.scale.setScalar(soilSize);
+    this.soil.visible = this.root.visible = false;
+    this.stage.add(this.soil, this.root);
+
+    const scene = cloneModel(model.scene);
+    this.root.add(scene);
+    this.root.rotation.y = yaw;
+    this.rig = new BoneRig(scene, handledBones);
+    scene.traverse((object) => {
+      if (object instanceof SkinnedMesh) this.meshes.push(object);
+    });
+
+    this.mixer = new AnimationMixer(scene);
+    for (const [action, clipName] of Object.entries(clips) as [PlantAction, string][]) {
+      const clip = model.animations.find(({ name }) => name === clipName);
+      if (!clip) throw new Error(`"${species.name}" não tem a animação "${clipName}".`);
+      const animation = this.mixer.clipAction(clip);
+      if (action !== 'idle') {
+        animation.setLoop(LoopOnce, 1);
+        animation.clampWhenFinished = true;
+      }
+      this.animations.set(action, animation);
+    }
+    this.mixer.addEventListener('finished', ({ action }) => {
+      if (action === this.animations.get(this.currentAction)) this.perform(this.nextAction());
+    });
+  }
+
+  // ---------- estado
+
+  get cell() {
+    return this.currentCell;
+  }
+  get position() {
+    return cellCenter(this.world.map.grid, this.currentCell);
+  }
+  get inWater() {
+    return terrainAt(this.world.map, this.currentCell) === 'water';
+  }
+  /** 0 = murcha, 1 = no lugar que ela ama. */
+  get comfort() {
+    return comfort(this.species, { terrain: terrainAt(this.world.map, this.currentCell) });
+  }
+  get action() {
+    return this.currentAction;
+  }
+  /** Segundos desde o começo da ação atual. */
+  get actionTime() {
+    return this.animations.get(this.currentAction)!.time;
+  }
+  get ready() {
+    return this.isReady;
+  }
+  /** Livre para uma interação com a vizinha. */
+  get isIdle() {
+    return this.isReady && this.currentAction === 'idle';
+  }
+  /** Direção do rosto no mundo, sem contar o giro do momento. */
+  get restFaceAngle() {
+    return this.yaw + this.faceYaw;
+  }
+
+  // ---------- ordens
+
+  /** Entra no jardim, brotando. */
+  appear(cell: Cell) {
+    this.placeAt(cell);
+    this.isReady = this.root.visible = true;
+    this.soil.visible = !this.inWater;
+    this.perform('plant');
+  }
+
+  /** Muda de quadrado e brota de novo no lugar novo. */
+  moveTo(cell: Cell) {
+    this.world.planted.set(this.currentCell, 0);
+    this.placeAt(cell);
+    this.turn = 0;
+    this.soil.visible = !this.inWater;
+    this.perform('plant');
+  }
+
+  /** `voice` troca o som padrão da ação. */
+  perform(action: PlantAction, voice?: string) {
+    // a volta para a animação parada é o fim natural da ação, então o som termina sozinho
+    if (action !== 'idle') this.tiedSound?.stop();
+    this.tiedSound = null;
+
+    const previous = this.animations.get(this.currentAction)!;
+    const next = this.animations.get(action)!;
+    const blends = this.hasActed && previous !== next;
+    if (blends) previous.fadeOut(FADE);
+    next.reset().setEffectiveWeight(1);
+    if (blends) next.fadeIn(FADE);
+    next.play();
+    this.hasActed = true;
+    this.currentAction = action;
+    this.onActionStart(action);
+
+    const sound = voice ?? this.voiceFor(action);
+    if (sound) this.sayTied(sound);
+    if (action === 'plant') this.world.scheduler.after(0.19, () => this.kickUpGround());
+    this.world.events.emit('action', { plantId: this.id, action });
+  }
+
+  /** Recusa um lugar: faz que não e explica. */
+  refuse() {
+    this.perform('hurt', 'refuse' in this.species.sounds ? 'refuse' : undefined);
+    if (this.species.refusal) this.speak(this.species.refusal, 1.9);
+  }
+
+  /** Balãozinho de fala. */
+  speak(text: string, seconds: number) {
+    this.world.events.emit('speech', { plantId: this.id, text, seconds });
+  }
+
+  update(frame: Frame) {
+    this.rig.restore();
+    this.mixer.update(frame.dt);
+    this.rig.capture();
+    this.animate(frame);
+  }
+
+  /** Som que sai da planta (ou de `from`). */
+  say(name: string, options: PlayOptions = {}, from?: Vector3) {
+    const pan = this.world.panOf(from ?? this.root.position);
+    return this.world.audio.play(`${this.species.id}/${name}`, { pan, ...options });
+  }
+
+  /** Som preso à ação: para se ela for interrompida e estica na câmera lenta. */
+  protected sayTied(name: string) {
+    this.tiedSound = this.say(name, { tied: true });
+  }
+
+  /** A partir daqui o som não para mais com a ação (o golpe já saiu). */
+  protected releaseSound() {
+    this.tiedSound = null;
+  }
+
+  /** Sai do jardim: devolve a grama e silencia. */
+  leave() {
+    this.tiedSound?.stop();
+    this.world.planted.set(this.currentCell, 0);
+    this.world.pool.setFloater(this.id, 0, 0, 0, 0);
+  }
+
+  // ---------- o que cada espécie define
+
+  /** Movimentos por cima da animação, a cada quadro. */
+  protected abstract animate(frame: Frame): void;
+  protected onActionStart(_action: PlantAction) {}
+  protected onPlaceChange() {}
+  /** Ação que vem depois da atual. */
+  protected nextAction(): PlantAction {
+    return 'idle';
+  }
+
+  // ---------- retrato
+
+  /** Congela a planta na pose do retrato. Devolve a função que desfaz. Só antes de `appear`. */
+  strikePose({ yaw, time, bend = {}, follow }: PortraitPose): () => void {
+    const { root, rig, mixer } = this;
+    const position = root.position.clone();
+    root.position.set(0, 0, 0);
+    root.rotation.set(0, yaw, 0);
+    root.visible = true;
+    this.animations.get('idle')!.reset().play();
+    mixer.setTime(time);
+
+    const undo: (() => void)[] = [];
+    let attach = () => {};
+    if (follow) {
+      root.updateMatrixWorld(true);
+      const bone = rig.get(follow.bone);
+      const to = rig.get(follow.to);
+      const relative = to.matrixWorld.clone().invert().multiply(bone.matrixWorld);
+      const rest = bone.clone(false);
+      undo.push(() => bone.copy(rest, false));
+      attach = () =>
+        bone
+          .parent!.matrixWorld.clone()
+          .invert()
+          .multiply(to.matrixWorld)
+          .multiply(relative)
+          .decompose(bone.position, bone.quaternion, bone.scale);
+    }
+    for (const [name, angles] of Object.entries(bend)) {
+      const bone = rig.get(name);
+      const rest = bone.quaternion.clone();
+      bone.quaternion.premultiply(new Quaternion().setFromEuler(new Euler(...angles)));
+      undo.push(() => bone.quaternion.copy(rest));
+    }
+    root.updateMatrixWorld(true);
+    attach();
+    root.updateMatrixWorld(true);
+
+    return () => {
+      undo.forEach((run) => run());
+      mixer.stopAllAction();
+      root.visible = false;
+      root.position.copy(position);
+      root.rotation.set(0, this.yaw, 0);
+    };
+  }
+
+  // ---------- por dentro
+
+  /** Contorno de uma malha com ossos. */
+  protected outline(mesh: SkinnedMesh, ink: Material = PLANT_INK) {
+    const outline = new SkinnedMesh(mesh.geometry, ink);
+    outline.bind(mesh.skeleton, mesh.bindMatrix);
+    outline.frustumCulled = false;
+    mesh.parent!.add(outline);
+    return outline;
+  }
+
+  private placeAt(cell: Cell) {
+    this.currentCell = cell;
+    const { x, z } = this.position;
+    this.root.position.set(x, 0.012, z);
+    this.soil.position.set(x, 0, z);
+    this.world.planted.set(cell, this.inWater ? 0 : this.soilSize);
+    this.onPlaceChange();
+  }
+
+  private voiceFor(action: PlantAction) {
+    if (action === 'happy' || action === 'hurt') return action;
+    if (action === 'plant') return this.inWater ? 'splash' : 'planted';
+    return null;
+  }
+
+  private kickUpGround() {
+    const { world, inWater, soilSize } = this;
+    const { x, z } = this.position;
+    if (inWater) {
+      world.particles.burst(new Vector3(x, world.pool.level + 0.05, z), {
+        colors: SPLASH_COLORS,
+        count: world.calm ? 5 : 24,
+        speed: 1.15,
+        lift: 3.6,
+        size: 0.055,
+      });
+      world.pool.ripple(x, z, 1.5);
+      world.scheduler.after(0.2, () => world.pool.ripple(x, z, 1.1));
+    } else {
+      world.particles.burst(new Vector3(x, 0.05, z), {
+        colors: SOIL_DUST,
+        count: world.calm ? 0 : 16,
+        speed: 1.5 * soilSize,
+        lift: 2.4,
+        size: 0.05,
+      });
+    }
+  }
+}

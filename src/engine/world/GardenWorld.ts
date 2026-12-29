@@ -1,0 +1,134 @@
+import { Group, PerspectiveCamera, Vector3 } from 'three';
+import { Emitter } from '@/core/Emitter';
+import { Scheduler } from '@/core/Scheduler';
+import type { GardenMap, PlantAction } from '@/domain/types';
+import { PointerWatcher } from '../actors/EyeController';
+import type { PlantActor } from '../actors/PlantActor';
+import { AudioEngine } from '../audio/AudioEngine';
+import { ParticleSystem } from '../effects/ParticleSystem';
+import { ProjectileSystem } from '../effects/ProjectileSystem';
+import type { Frame, Uniform } from '../frame';
+import { InteractionSystem, type InteractionDefinition } from '../interactions/InteractionSystem';
+import { Pool } from '../pool/Pool';
+import { PlantedMask } from './PlantedMask';
+
+/** O que o mundo conta para fora. O motor não conhece React nem a store. */
+export interface WorldEvents {
+  action: { plantId: string; action: PlantAction };
+  speech: { plantId: string; text: string; seconds: number };
+  /** Depois de cada quadro, com tudo já no lugar. */
+  frame: Frame;
+}
+
+interface WorldOptions {
+  /** De onde vem o sol. */
+  sun: Vector3;
+  interactions: readonly InteractionDefinition<PlantActor>[];
+  /** Menos movimento, para quem pede isso no sistema. */
+  calm?: boolean;
+}
+
+const LONGEST_STEP = 0.05;
+
+/** Junta os sistemas do jogo e roda todos na mesma ordem, a cada quadro. */
+export class GardenWorld {
+  /** Projéteis e partículas. Cenário e plantas entram em cena pelo React. */
+  readonly object = new Group();
+  readonly events = new Emitter<WorldEvents>();
+  readonly time: Uniform<number> = { value: 0 };
+  readonly scheduler = new Scheduler();
+  readonly audio = new AudioEngine();
+  readonly pointer = new PointerWatcher();
+  readonly projectiles = new ProjectileSystem();
+  readonly planted: PlantedMask;
+  readonly pool: Pool;
+  readonly particles: ParticleSystem;
+  readonly interactions: InteractionSystem<PlantActor>;
+  readonly sun: Vector3;
+  readonly calm: boolean;
+  /** Trocada pela câmera da cena assim que ela existe. */
+  camera = new PerspectiveCamera();
+
+  private readonly actors = new Map<string, PlantActor>();
+  private readonly projected = new Vector3();
+  private timeScale = 1;
+
+  constructor(
+    readonly map: GardenMap,
+    { sun, interactions, calm = false }: WorldOptions,
+  ) {
+    this.sun = sun.clone().normalize();
+    this.calm = calm;
+    this.planted = new PlantedMask(map.grid);
+    this.pool = new Pool(map, this.time);
+    this.particles = new ParticleSystem(this.pool);
+    this.interactions = new InteractionSystem(interactions);
+    this.object.add(this.projectiles.object, this.particles.object);
+  }
+
+  /** Liga o que depende do navegador. Devolve a função que desliga. */
+  start() {
+    const stops = [this.audio.start(), this.pointer.start()];
+    return () => {
+      stops.forEach((stop) => stop());
+      this.scheduler.clear();
+      this.interactions.stopAll();
+    };
+  }
+
+  // ---------- plantas
+
+  addActor(actor: PlantActor) {
+    this.actors.set(actor.id, actor);
+    return () => {
+      this.actors.delete(actor.id);
+      actor.leave();
+    };
+  }
+
+  actor(id: string | null | undefined) {
+    return id ? this.actors.get(id) : undefined;
+  }
+
+  get readyActors() {
+    return [...this.actors.values()].filter((actor) => actor.ready);
+  }
+
+  // ---------- tempo
+
+  setTimeScale(timeScale: number) {
+    this.timeScale = timeScale;
+    this.audio.setTimeScale(timeScale);
+  }
+
+  step(realDt: number) {
+    const dt = Math.min(realDt, LONGEST_STEP) * this.timeScale;
+    this.time.value += this.calm ? dt * 0.25 : dt;
+    const frame: Frame = { dt, time: this.time.value };
+    const actors = this.readyActors;
+
+    this.scheduler.update(dt);
+    this.pool.update(frame);
+    this.interactions.update(dt, actors);
+    actors.forEach((actor) => actor.update(frame));
+    this.projectiles.update(frame);
+    this.particles.update(frame);
+    this.events.emit('frame', frame);
+  }
+
+  // ---------- tela
+
+  /** Lado da tela em que o ponto aparece, de -1 a 1. */
+  panOf(point: Vector3) {
+    return this.projected.copy(point).project(this.camera).x;
+  }
+
+  /** Ponto do mundo em pixels da janela. */
+  toScreen(x: number, y: number, z: number) {
+    this.projected.set(x, y, z).project(this.camera);
+    return {
+      x: ((this.projected.x + 1) / 2) * innerWidth,
+      y: ((1 - this.projected.y) / 2) * innerHeight,
+    };
+  }
+}

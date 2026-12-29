@@ -1,0 +1,67 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #9be0ea;
+  color: #2a1710;
+  font:
+    400 16px/1.1 'Lilita One',
+    ui-rounded,
+    'Nunito',
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.2px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible {
+  outline: none;
+}
+.garden {
+  touch-action: none;
+  cursor: grab;
+}
+.garden:active {
+  cursor: grabbing;
+}
+.crash {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+  font-size: 20px;
+  line-height: 1.35;
+}
+.crash button {
+  padding: 12px 22px;
+  color: #fff;
+  background: #3fa82d;
+  border: 3px solid #2a1710;
+  border-radius: 12px;
+  box-shadow: 0 5px 0 #1d691b;
+}
+.crash button:focus-visible {
+  outline: 3px solid #fff;
+}
