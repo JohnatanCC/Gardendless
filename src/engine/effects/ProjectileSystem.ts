@@ -8,6 +8,8 @@ export interface Projectile {
   readonly ownerId: string;
   /** Avança o voo. Devolve `false` quando acertar, para sair de cena. */
   update(frame: Frame): boolean;
+  /** Na batalha, as regras avisam que ele acertou um zumbi. */
+  strike?(): void;
 }
 
 export class ProjectileSystem {
@@ -22,6 +24,11 @@ export class ProjectileSystem {
   /** O último projétil que a planta lançou e que ainda está no ar. */
   latestFrom(ownerId: string) {
     return this.flying.findLast((projectile) => projectile.ownerId === ownerId);
+  }
+
+  /** Acerta com o tiro mais antigo da planta, que é o que chega primeiro. */
+  strike(ownerId: string) {
+    this.flying.find(({ ownerId: id, strike }) => id === ownerId && strike)?.strike!();
   }
 
   update(frame: Frame) {

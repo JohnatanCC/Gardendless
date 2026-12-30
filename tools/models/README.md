@@ -1,6 +1,9 @@
 # Como os modelos foram preparados
 
-Estes scripts transformaram os arquivos do Meshy nos `model.glb` animados do jogo. **Eles são
+`optimize.mjs` é o único que faz parte do dia a dia: `npm run model` deixa um `.glb` pronto leve
+para o jogo. O modelo original de cada planta deve ser guardado, porque a redução não tem volta.
+
+Os scripts em Python transformaram os arquivos do Meshy nos `model.glb` animados do jogo. **Eles são
 rascunho de referência:** leem arquivos intermediários que não vieram para o projeto, então não
 rodam sozinhos. Servem para consultar como cada passo foi feito quando chegar a próxima planta.
 
@@ -12,6 +15,10 @@ rodam sozinhos. Servem para consultar como cada passo foi feito quando chegar a 
 | `solar_edit.py`                                 | Afina as pétalas e abre o tubo da boca                              |
 | `solar_olhos.py`                                | Mede os olhos (viraram `measurements.ts`)                           |
 | `solar_build_sol.py`                            | Monta ossos, animações e pintura                                    |
+
+A pasta `carnivora` é diferente: ela **roda sozinha**. `bash tools/models/carnivora/refazer.sh` refaz
+o modelo do jogo a partir de `modelos/carnivora/partes.npz` (precisa do Blender). Os movimentos ficam
+em `animacoes.py` e os ossos em `ossos.py`.
 
 O que um modelo precisa ter para entrar no jogo está em
 [`docs/ARQUITETURA.md`](../../docs/ARQUITETURA.md#nova-planta).

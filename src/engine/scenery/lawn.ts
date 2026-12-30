@@ -12,12 +12,17 @@ import {
   ShapeGeometry,
   SRGBColorSpace,
 } from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TAU } from '@/core/math';
 import type { Random } from '@/core/random';
 import { gridDepth, gridWidth } from '@/domain/grid';
 import type { Grid } from '@/domain/types';
-import { withCloudShadow, withPlantClearing, withWind } from '../render/atmosphere';
+import {
+  withCloudShadow,
+  withPlantClearing,
+  withSimpleShadow,
+  withWind,
+} from '../render/atmosphere';
 import { bare, cartoonInstances, placed, rounded } from '../render/cartoonMesh';
 import { THIN_INK } from '../render/ink';
 import { toon } from '../render/toon';
@@ -149,7 +154,10 @@ export const stoneBorder: SceneryBuilder = ({ grid, random }) => {
   return { object: cartoonInstances(rounded(stone), toon(), matrices, { colors, ink: THIN_INK }) };
 };
 
-/** Tufo de cinco folhinhas, com a base em y = 0. */
+/**
+ * Tufo de cinco folhinhas, com a base em y = 0. São milhares de cópias, então os vértices
+ * repetidos são juntados. Sem normais: o shader da grama usa a do chão.
+ */
 function tuftGeometry() {
   const blades = [
     { height: 1, lean: 0 },
@@ -164,7 +172,7 @@ function tuftGeometry() {
     [0.45, width * 0.92],
     [0.8, width * 0.5],
   ];
-  return mergeGeometries(
+  const tuft = mergeGeometries(
     blades.map(({ height, lean }, i) => {
       const points: number[] = [];
       const colors: number[] = [];
@@ -185,13 +193,13 @@ function tuftGeometry() {
       const blade = new BufferGeometry();
       blade.setAttribute('position', new Float32BufferAttribute(points, 3));
       blade.setAttribute('color', new Float32BufferAttribute(colors, 3));
-      blade.computeVertexNormals();
       const spread = i ? 0.12 : 0;
       return blade
         .rotateY(i * 1.256 + 0.3)
         .translate(Math.cos(i * 1.256) * spread, 0, Math.sin(i * 1.256) * spread);
     }),
   );
+  return mergeVertices(tuft);
 }
 
 /** Milhares de tufos balançando: curtos no gramado, altos em volta. */
@@ -202,7 +210,7 @@ export const grass: SceneryBuilder = ({ grid, pool, planted, random, time, lowDe
   const material = (strength: number) =>
     withCloudShadow(
       withPlantClearing(
-        withWind(toon({ vertexColors: true, side: DoubleSide }), time, strength),
+        withWind(withSimpleShadow(toon({ vertexColors: true, side: DoubleSide })), time, strength),
         planted,
       ),
       time,
@@ -213,7 +221,7 @@ export const grass: SceneryBuilder = ({ grid, pool, planted, random, time, lowDe
   const highlight = new Color('#dcf47f');
   const short: Matrix4[] = [];
   const shortColors: Color[] = [];
-  for (let i = 0; i < (lowDetail ? 7000 : 19000); i++) {
+  for (let i = 0; i < (lowDetail ? 7000 : 14000); i++) {
     const x = random.range(-x0 + 0.05, x0 - 0.05);
     const z = random.range(-z0 + 0.05, z0 - 0.05);
     if (pool.contains(x, z)) continue;
@@ -225,7 +233,7 @@ export const grass: SceneryBuilder = ({ grid, pool, planted, random, time, lowDe
         .multiplyScalar(random.range(0.95, 1.04)),
     );
     short.push(
-      placed(x, 0, z, { rotateY: random.range(0, TAU), scale: random.range(0.075, 0.115) }),
+      placed(x, 0, z, { rotateY: random.range(0, TAU), scale: random.range(0.082, 0.128) }),
     );
   }
 
@@ -233,7 +241,7 @@ export const grass: SceneryBuilder = ({ grid, pool, planted, random, time, lowDe
   const tallLight = new Color('#93d054');
   const tall: Matrix4[] = [];
   const tallColors: Color[] = [];
-  for (let i = 0; i < (lowDetail ? 1600 : 4200); i++) {
+  for (let i = 0; i < (lowDetail ? 1600 : 3600); i++) {
     const x = random.range(-13, 13);
     const z = random.range(-6.2, 6.2);
     const onLawn = Math.abs(x) < x0 + 0.28 && Math.abs(z) < z0 + 0.28;

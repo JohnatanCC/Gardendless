@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { comfort } from './comfort';
 import { areNeighbours, cellAt, cellCenter, nearestCell, terrainAt } from './grid';
 import { checkPlacement, findFreeCell } from './placement';
-import { restorePlants } from './save';
+import { deliverNewPlants, restorePlants } from './save';
 import type { GardenMap, PlacedPlant, PlantRules } from './types';
 
 const map: GardenMap = {
@@ -113,5 +113,19 @@ describe('save', () => {
   it('aguenta lixo', () => {
     expect(restorePlants(undefined, map, findRules)).toEqual([]);
     expect(restorePlants('oi', map, findRules)).toEqual([]);
+  });
+
+  it('entrega planta nova sem mexer nas que já estavam', () => {
+    const garden = [placed('a', 'alga', 5, 2)];
+    const starters = [
+      { speciesId: 'alga', cell: { col: 0, row: 0 } },
+      { speciesId: 'sol', cell: { col: 5, row: 2 } }, // o lugar dela já está ocupado
+    ];
+    const [first, arrived, ...rest] = deliverNewPlants(garden, map, starters, ['alga']);
+    expect(first).toEqual(garden[0]);
+    expect(arrived.speciesId).toBe('sol');
+    expect(areNeighbours(arrived.cell, { col: 5, row: 2 })).toBe(true);
+    expect(rest).toEqual([]);
+    expect(deliverNewPlants(garden, map, starters, ['alga', 'sol'])).toEqual(garden);
   });
 });

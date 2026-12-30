@@ -1,6 +1,7 @@
 import {
   LinearFilter,
   LinearMipmapLinearFilter,
+  Mesh,
   NoColorSpace,
   RepeatWrapping,
   SRGBColorSpace,
@@ -8,6 +9,7 @@ import {
   type Texture,
 } from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { setDetail } from './render/detail';
 
 /** Endereço de um arquivo da pasta `public`. */
 export const assetUrl = (path: string) => `${import.meta.env.BASE_URL}${path}`;
@@ -15,7 +17,13 @@ export const assetUrl = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 const textures = new TextureLoader();
 const models = new GLTFLoader();
 
-export const loadModel = (path: string): Promise<GLTF> => models.loadAsync(assetUrl(path));
+export async function loadModel(path: string): Promise<GLTF> {
+  const model = await models.loadAsync(assetUrl(path));
+  model.scene.traverse((object) => {
+    if (object instanceof Mesh) setDetail(object.geometry, 'near');
+  });
+  return model;
+}
 
 /** Pintura do modelo. */
 export async function loadPainting(path: string): Promise<Texture> {

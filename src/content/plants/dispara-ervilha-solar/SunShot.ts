@@ -5,9 +5,9 @@ import { gridWidth } from '@/domain/grid';
 import type { Projectile } from '@/engine/effects/ProjectileSystem';
 import type { Frame } from '@/engine/frame';
 import type { SolarActor } from './SolarActor';
+import { SHOT_SPEED } from './measurements';
 import { SPARKS, SunBall } from './sunBall';
 
-const SPEED = 7.4;
 const FLIGHT_HEIGHT = 0.56;
 const SIZE = 0.135;
 /** Quanto sobe para passar por cima de uma amiga. */
@@ -20,6 +20,8 @@ export class SunShot implements Projectile {
   private readonly ball: SunBall;
   private readonly origin: Vector3;
   private readonly end: number;
+  private readonly speed: number;
+  private hasHit = false;
   private age = 0;
   private nextSpark = 0;
   private touchedWater = false;
@@ -33,6 +35,7 @@ export class SunShot implements Projectile {
     this.object = this.ball.object;
     this.origin = from.clone();
     this.object.position.copy(from);
+    this.speed = SHOT_SPEED * owner.world.map.grid.tile;
     this.end = gridWidth(owner.world.map.grid) / 2 + 1.15;
   }
 
@@ -41,7 +44,7 @@ export class SunShot implements Projectile {
     const { object, origin, owner, age } = this;
     const { world } = owner;
     const settle = smoothstep(age, 0, 0.35);
-    const x = origin.x + SPEED * age;
+    const x = origin.x + this.speed * age;
     object.position.set(
       x,
       lerp(origin.y, FLIGHT_HEIGHT, settle) + Math.sin(age * 17) * 0.008 + this.hopAt(x),
@@ -55,9 +58,13 @@ export class SunShot implements Projectile {
       this.touchedWater = true;
       world.pool.ripple(x, object.position.z, 1.1);
     }
-    if (x < this.end) return true;
+    if (x < this.end && !this.hasHit) return true;
     this.explode();
     return false;
+  }
+
+  strike() {
+    this.hasHit = true;
   }
 
   private hopAt(x: number) {

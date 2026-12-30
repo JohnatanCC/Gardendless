@@ -1,11 +1,33 @@
 import { terrainAt } from './grid';
-import { checkPlacement } from './placement';
+import { checkPlacement, findFreeCell } from './placement';
 import type { Cell, GardenMap, PlacedPlant, PlantRules } from './types';
 
 const isCell = (value: unknown): value is Cell => {
   const cell = value as Cell | null;
   return !!cell && Number.isInteger(cell.col) && Number.isInteger(cell.row);
 };
+
+/**
+ * Entrega a um jardim salvo as plantas que chegaram ao jogo depois dele. Cada espécie é entregue
+ * uma vez só (`known` são as que ele já recebeu), e nenhuma planta da pessoa sai do lugar.
+ */
+export function deliverNewPlants(
+  plants: readonly PlacedPlant[],
+  map: GardenMap,
+  starters: readonly { speciesId: string; cell: Cell }[],
+  known: readonly string[],
+): PlacedPlant[] {
+  const garden = [...plants];
+  for (const { speciesId, cell } of starters) {
+    if (known.includes(speciesId)) continue;
+    const free = findFreeCell(map, garden, terrainAt(map, cell), cell);
+    if (!free) continue;
+    let number = garden.length + 1;
+    while (garden.some(({ id }) => id === `${speciesId}-${number}`)) number++;
+    garden.push({ id: `${speciesId}-${number}`, speciesId, cell: free, landCell: free });
+  }
+  return garden;
+}
 
 /**
  * Confere um jardim salvo antes de usar. Um save pode ser antigo (espécie que saiu do jogo,

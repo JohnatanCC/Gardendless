@@ -5,19 +5,22 @@ import {
   LoopOnce,
   Quaternion,
   SkinnedMesh,
+  Sphere,
   Vector3,
   type AnimationAction,
   type Material,
 } from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneModel } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { damp } from '@/core/math';
 import { seedFrom } from '@/core/random';
 import { comfort } from '@/domain/comfort';
 import { cellCenter, terrainAt } from '@/domain/grid';
-import type { Cell, PlantAction } from '@/domain/types';
+import type { Cell, CommonAction, PlantAction, SpecialAction } from '@/domain/types';
 import type { PlayingSound, PlayOptions } from '../audio/AudioEngine';
 import type { PlantReaction } from '../behaviours/reactions';
 import type { Frame } from '../frame';
+import { followDetail, type Detail } from '../render/detail';
 import { PLANT_INK } from '../render/ink';
 import type { GardenWorld } from '../world/GardenWorld';
 import { BoneRig } from './BoneRig';
@@ -25,13 +28,17 @@ import { createSoilMound } from './soilMound';
 import type { PlantSpecies, PortraitPose } from './species';
 
 const FADE = 0.12;
+/** Daqui para trás, a planta aparece pequena e usa o modelo simplificado. */
+const FAR = 7;
+/** Espaço que uma planta ocupa em qualquer pose, com folga. Fora da tela, ela não é desenhada. */
+const REACH = new Sphere(new Vector3(0, 0.7, 0), 1.8);
 const SOIL_DUST = ['#a5684a', '#8c5239', '#c08058'];
 export const SPLASH_COLORS = ['#ffffff', '#8fe6f0', '#4fc6de'];
 
 export interface ActorSetup {
   model: GLTF;
   /** Nome da animação do modelo para cada ação do jogo. */
-  clips: Record<PlantAction, string>;
+  clips: Record<CommonAction, string> & Partial<Record<SpecialAction, string>>;
   /** Ossos que o código mexe por cima da animação. */
   handledBones: readonly string[];
   /** Giro da planta inteira ao ser plantada, em radianos. */
@@ -61,6 +68,8 @@ export abstract class PlantActor {
   protected readonly yaw: number;
   protected readonly faceYaw: number;
 
+  private detail: Detail = 'near';
+  private readonly currentDetail = () => this.detail;
   private readonly mixer: AnimationMixer;
   private readonly animations = new Map<PlantAction, AnimationAction>();
   private readonly soil: Group;
@@ -70,6 +79,7 @@ export abstract class PlantActor {
   private currentAction: PlantAction = 'idle';
   private isReady = false;
   private hasActed = false;
+  private shake = 0;
 
   constructor(
     readonly world: GardenWorld,
@@ -90,8 +100,12 @@ export abstract class PlantActor {
     this.root.rotation.y = yaw;
     this.rig = new BoneRig(scene, handledBones);
     scene.traverse((object) => {
-      if (object instanceof SkinnedMesh) this.meshes.push(object);
+      if (!(object instanceof SkinnedMesh)) return;
+      object.boundingSphere = REACH;
+      followDetail(object, this.currentDetail);
+      this.meshes.push(object);
     });
+    this.shareSkeleton();
 
     this.mixer = new AnimationMixer(scene);
     for (const [action, clipName] of Object.entries(clips) as [PlantAction, string][]) {
@@ -122,6 +136,8 @@ export abstract class PlantActor {
   }
   /** 0 = murcha, 1 = no lugar que ela ama. */
   get comfort() {
+    // na batalha todas lutam com vontade, em qualquer terreno
+    if (this.world.battle) return 1;
     return comfort(this.species, { terrain: terrainAt(this.world.map, this.currentCell) });
   }
   get action() {
@@ -201,7 +217,28 @@ export abstract class PlantActor {
     this.mixer.update(frame.dt);
     this.rig.capture();
     this.animate(frame);
+    this.shake = damp(this.shake, 0, 9, frame.dt);
+    this.stage.position.x = Math.sin(frame.time * 55) * 0.035 * this.shake;
+    const distance = this.world.camera.position.distanceTo(this.root.position);
+    this.detail = distance > FAR ? 'far' : 'near';
   }
+
+  // ---------- batalha
+
+  /** Levou uma mordida: treme no lugar, sem interromper o que estava fazendo. */
+  flinch() {
+    this.shake = 1;
+  }
+
+  /** Aviso das regras: engoliu um zumbi, ou terminou de mastigar. */
+  cue(_cue: 'caught' | 'digested') {}
+
+  /** Onde fica a boca, para quem engole zumbis. */
+  bitePoint(): Vector3 {
+    return this.root.position.clone().setY(0.6);
+  }
+
+  // ---------- som
 
   /** Som que sai da planta (ou de `from`). */
   say(name: string, options: PlayOptions = {}, from?: Vector3) {
@@ -287,11 +324,25 @@ export abstract class PlantActor {
 
   // ---------- por dentro
 
+  /** Peças com os mesmos ossos calculam a pose uma vez só, em vez de uma por peça. */
+  private shareSkeleton() {
+    const [first, ...others] = this.meshes;
+    for (const mesh of others) {
+      const { bones, boneInverses } = mesh.skeleton;
+      const same =
+        bones.length === first.skeleton.bones.length &&
+        bones.every((bone, i) => bone === first.skeleton.bones[i]) &&
+        boneInverses.every((inverse, i) => inverse.equals(first.skeleton.boneInverses[i]));
+      if (same) mesh.bind(first.skeleton, mesh.bindMatrix);
+    }
+  }
+
   /** Contorno de uma malha com ossos. */
   protected outline(mesh: SkinnedMesh, ink: Material = PLANT_INK) {
     const outline = new SkinnedMesh(mesh.geometry, ink);
     outline.bind(mesh.skeleton, mesh.bindMatrix);
-    outline.frustumCulled = false;
+    outline.boundingSphere = REACH;
+    followDetail(outline, this.currentDetail);
     mesh.parent!.add(outline);
     return outline;
   }

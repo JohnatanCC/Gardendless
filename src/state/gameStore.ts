@@ -1,11 +1,13 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import { findSpecies } from '@/content/plants';
 import { getScenario, SCENARIOS } from '@/content/scenarios';
 import type { ScenarioDefinition, ScenarioShot } from '@/content/scenarios/types';
 import { terrainAt } from '@/domain/grid';
-import { restorePlants } from '@/domain/save';
+import { deliverNewPlants, restorePlants } from '@/domain/save';
 import type { Cell, PlacedPlant, PlantAction } from '@/domain/types';
+import { useBattle } from './battleStore';
+import { crowdedGarden, STRESS_PLANTS } from './stressTest';
 
 export type CameraView = ScenarioShot | 'close';
 
@@ -20,7 +22,12 @@ interface SavedState {
   scenarioId: string;
   plants: PlacedPlant[];
   soundOn: boolean;
+  /** Espécies que este jardim já recebeu, para uma planta nova ser entregue uma vez só. */
+  known: string[];
 }
+
+/** O que os jardins salvos antes de existir `known` já tinham. */
+const FIRST_SPECIES = ['emaranhalga-lancadora', 'dispara-ervilha-solar'];
 
 /** O que vale só enquanto a página está aberta. */
 interface SessionState {
@@ -55,8 +62,15 @@ const newGarden = (scenario: ScenarioDefinition): PlacedPlant[] =>
     landCell: cell,
   }));
 
+const starterIds = ({ starters }: ScenarioDefinition) => starters.map(({ speciesId }) => speciesId);
+
 const firstScenario = SCENARIOS[0];
-const firstGarden = newGarden(firstScenario);
+const firstGarden = STRESS_PLANTS
+  ? crowdedGarden(firstScenario, STRESS_PLANTS)
+  : newGarden(firstScenario);
+
+/** No teste de carga nada é lido nem gravado, para não estragar o jardim da pessoa. */
+const nowhere = { getItem: () => null, setItem() {}, removeItem() {} };
 
 export const useGame = create<GameState>()(
   persist(
@@ -64,6 +78,7 @@ export const useGame = create<GameState>()(
       scenarioId: firstScenario.id,
       plants: firstGarden,
       soundOn: true,
+      known: starterIds(firstScenario),
 
       selectedId: firstGarden[0]?.id ?? null,
       view: 'scene',
@@ -98,23 +113,31 @@ export const useGame = create<GameState>()(
     {
       name: 'gardendless',
       // mudou o formato do save? aumente a versão e trate a antiga em `migrate`
-      version: 1,
-      partialize: ({ scenarioId, plants, soundOn }): SavedState => ({
+      version: 2,
+      migrate: (saved, version) =>
+        version < 2 ? { ...(saved as SavedState), known: FIRST_SPECIES } : (saved as SavedState),
+      storage: createJSONStorage(() => (STRESS_PLANTS ? nowhere : localStorage)),
+      partialize: ({ scenarioId, plants, soundOn, known }): SavedState => ({
         scenarioId,
         plants,
         soundOn,
+        known,
       }),
       merge: (saved, current) => {
-        const { scenarioId, plants, soundOn } = (saved ?? {}) as Partial<SavedState>;
+        if (STRESS_PLANTS) return current;
+        const { scenarioId, plants, soundOn, known = [] } = (saved ?? {}) as Partial<SavedState>;
         const scenario = getScenario(scenarioId ?? firstScenario.id);
         const restored = restorePlants(plants, scenario, findSpecies);
-        const garden = restored.length ? restored : newGarden(scenario);
+        const garden = restored.length
+          ? deliverNewPlants(restored, scenario, scenario.starters, known)
+          : newGarden(scenario);
         return {
           ...current,
           scenarioId: scenario.id,
           plants: garden,
           selectedId: garden[0]?.id ?? null,
           soundOn: soundOn ?? current.soundOn,
+          known: [...new Set([...known, ...starterIds(scenario)])],
         };
       },
     },
@@ -123,4 +146,15 @@ export const useGame = create<GameState>()(
 
 export const useSelectedPlant = () =>
   useGame(({ plants, selectedId }) => plants.find((plant) => plant.id === selectedId));
-export const useScenario = () => useGame(({ scenarioId }) => getScenario(scenarioId));
+/** O cenário em cena: o da fase, durante uma batalha, ou o jardim da pessoa. */
+export function useScenario() {
+  const gardenId = useGame(({ scenarioId }) => scenarioId);
+  const battleId = useBattle(({ battle }) => battle?.level.scenarioId);
+  return getScenario(battleId ?? gardenId);
+}
+/** As plantas em cena. */
+export function usePlants(): readonly PlacedPlant[] {
+  const garden = useGame(({ plants }) => plants);
+  const inBattle = useBattle(({ battle, plants }) => (battle ? plants : null));
+  return inBattle ?? garden;
+}

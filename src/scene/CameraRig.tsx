@@ -41,7 +41,7 @@ export function CameraRig() {
     orbit.enableDamping = true;
     orbit.enablePan = false;
     orbit.minDistance = 2.6;
-    orbit.maxDistance = 17;
+    orbit.maxDistance = world.battle ? 40 : 17;
     orbit.minPolarAngle = 0.55;
     orbit.maxPolarAngle = 1.5;
     orbit.minAzimuthAngle = -0.62;
@@ -50,6 +50,8 @@ export function CameraRig() {
       move.current = null;
       useGame.getState().setView(null);
     });
+    // na batalha a vista é fixa, para um clique torto não virar o gramado
+    orbit.enabled = !world.battle;
     controls.current = orbit;
     return () => {
       orbit.dispose();

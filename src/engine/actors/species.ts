@@ -1,4 +1,4 @@
-import type { PlantRules } from '@/domain/types';
+import type { BattlePlantRules } from '@/domain/battle/types';
 import type { SoundBank } from '../audio/AudioEngine';
 import type { GardenWorld } from '../world/GardenWorld';
 import type { PlantActor } from './PlantActor';
@@ -28,7 +28,7 @@ export interface Framing {
 export type ActorFactory = (world: GardenWorld, id: string) => PlantActor;
 
 /** Tudo o que define uma espécie. Cada planta do jogo exporta um destes. */
-export interface PlantSpecies extends PlantRules {
+export interface PlantSpecies extends BattlePlantRules {
   /** Texto do botão de ataque. */
   attackLabel: string;
   /** O que ela diz quando tentam plantar em um terreno que não serve. */

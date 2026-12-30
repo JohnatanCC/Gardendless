@@ -8,12 +8,12 @@ import { useWorld } from '@/state/worldContext';
 
 interface Props {
   plant: PlacedPlant;
-  /** Posição na fila, para as plantas brotarem uma depois da outra. */
-  order: number;
+  /** Segundos até brotar, para as plantas do jardim aparecerem uma depois da outra. */
+  delay: number;
 }
 
 /** Liga uma planta da store ao ator que vive no mundo. */
-export function PlantView({ plant, order }: Props) {
+export function PlantView({ plant, delay }: Props) {
   const { id, speciesId, cell } = plant;
   const world = useWorld();
   const renderer = useThree((state) => state.gl);
@@ -30,8 +30,8 @@ export function PlantView({ plant, order }: Props) {
   // a store diz onde a planta está; o ator cuida da animação de chegar lá
   useEffect(() => {
     if (actor.ready) actor.moveTo(cell);
-    else world.scheduler.after(0.4 + order * 0.45, () => !actor.ready && actor.appear(cell));
-    // `order` só vale para a primeira aparição
+    else world.scheduler.after(delay, () => !actor.ready && actor.appear(cell));
+    // `delay` só vale para a primeira aparição
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [world, actor, cell]);
 

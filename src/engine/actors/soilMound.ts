@@ -1,7 +1,8 @@
-import { Group, IcosahedronGeometry, Mesh, Shape, ShapeGeometry } from 'three';
+import { Color, Group, IcosahedronGeometry, Mesh, Shape, ShapeGeometry } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TAU } from '@/core/math';
 import { createRandom } from '@/core/random';
-import { bare, cartoonInstances, placed } from '../render/cartoonMesh';
+import { bare, cartoonInstances, paint, placed } from '../render/cartoonMesh';
 import { THIN_INK } from '../render/ink';
 import { toon } from '../render/toon';
 
@@ -11,10 +12,8 @@ const LAYERS = [
   { color: '#8c5239', scale: 0.86, y: 0.016 },
 ];
 
-/** Terra fofa embaixo da planta. */
-export function createSoilMound(seed: number) {
-  const random = createRandom(seed);
-  const mound = new Group();
+/** As camadas de terra em uma peça só, igual para todas as plantas. */
+function createLayers() {
   const outline = new Shape();
   for (let i = 0; i <= 72; i++) {
     const angle = (i / 72) * TAU;
@@ -24,13 +23,25 @@ export function createSoilMound(seed: number) {
     else outline.moveTo(...point);
   }
   const disc = new ShapeGeometry(outline).rotateX(-Math.PI / 2);
-  for (const { color, scale, y } of LAYERS) {
-    const layer = new Mesh(disc, toon({ color }));
-    layer.scale.set(scale, 1, scale);
-    layer.position.y = y;
-    layer.receiveShadow = true;
-    mound.add(layer);
-  }
+  return mergeGeometries(
+    LAYERS.map(({ color, scale, y }) => {
+      const tone = new Color(color);
+      return paint(disc.clone().scale(scale, 1, scale).translate(0, y, 0), (out) => out.copy(tone));
+    }),
+  );
+}
+
+const layersGeometry = createLayers();
+const layersMaterial = toon({ vertexColors: true });
+const lumpMaterial = toon({ color: '#a5684a' });
+
+/** Terra fofa embaixo da planta. */
+export function createSoilMound(seed: number) {
+  const random = createRandom(seed);
+  const mound = new Group();
+  const layers = new Mesh(layersGeometry, layersMaterial);
+  layers.receiveShadow = true;
+  mound.add(layers);
   const lumps = Array.from({ length: 22 }, () => {
     const angle = random.range(0, TAU);
     const radius = random.range(0.56, 0.76);
@@ -40,9 +51,7 @@ export function createSoilMound(seed: number) {
     });
   });
   mound.add(
-    cartoonInstances(bare(new IcosahedronGeometry(1, 1)), toon({ color: '#a5684a' }), lumps, {
-      ink: THIN_INK,
-    }),
+    cartoonInstances(bare(new IcosahedronGeometry(1, 1)), lumpMaterial, lumps, { ink: THIN_INK }),
   );
   return mound;
 }

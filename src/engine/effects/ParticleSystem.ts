@@ -1,7 +1,9 @@
 import {
+  DynamicDrawUsage,
   Group,
   IcosahedronGeometry,
-  Mesh,
+  InstancedMesh,
+  Matrix4,
   MeshBasicMaterial,
   Vector3,
   type Material,
@@ -10,12 +12,16 @@ import {
 import { TAU } from '@/core/math';
 import { dice } from '@/core/random';
 import type { Frame } from '../frame';
-import { bare, rounded, withSmoothNormals } from '../render/cartoonMesh';
+import { bare, outlineInstances, rounded, withSmoothNormals } from '../render/cartoonMesh';
 import { THIN_INK } from '../render/ink';
 import { toon } from '../render/toon';
 
 const GROUND = 0.03;
 const GRAVITY = 9;
+/** Máximo de partículas vivas por material. Acima disso, as novas não aparecem. */
+const BATCH_SIZE = 256;
+
+const matrix = new Matrix4();
 
 const crumb = withSmoothNormals(rounded(bare(new IcosahedronGeometry(1, 2))));
 const VAPOR = new MeshBasicMaterial({ color: '#f7fdf9' });
@@ -27,8 +33,44 @@ interface WaterSurface {
   ripple(x: number, z: number, strength?: number): void;
 }
 
+/** Todas as partículas de um material, em uma chamada de desenho (duas, com contorno). */
+class Batch {
+  readonly object = new Group();
+  private readonly meshes: InstancedMesh[];
+  private count = 0;
+
+  constructor(material: Material, outlined: boolean) {
+    const mesh = new InstancedMesh(crumb, material, BATCH_SIZE);
+    mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    this.meshes = outlined ? [mesh, outlineInstances(mesh, THIN_INK)] : [mesh];
+    this.object.add(...this.meshes);
+    this.finish();
+  }
+
+  begin() {
+    this.count = 0;
+  }
+
+  put({ x, y, z }: Vector3, scale: number) {
+    if (this.count >= BATCH_SIZE) return;
+    matrix.makeScale(scale, scale, scale).setPosition(x, y, z);
+    this.meshes[0].setMatrixAt(this.count++, matrix);
+  }
+
+  finish() {
+    for (const mesh of this.meshes) {
+      mesh.count = this.count;
+      mesh.visible = this.count > 0;
+    }
+    this.meshes[0].instanceMatrix.needsUpdate = true;
+  }
+}
+
 interface Particle {
-  object: Object3D;
+  batch: Batch;
+  position: Vector3;
+  scale: number;
   velocity: Vector3;
   age: number;
   life: number;
@@ -60,6 +102,7 @@ export class ParticleSystem {
   readonly object = new Group();
   private particles: Particle[] = [];
   private readonly solids = new Map<string, Material>();
+  private readonly batches = new Map<Material, Batch>();
 
   constructor(private readonly water: WaterSurface) {}
 
@@ -69,7 +112,7 @@ export class ParticleSystem {
       const angle = dice.range(0, TAU);
       const push = dice.range(0.4, 1) * speed;
       this.add({
-        object: this.outlined(this.solid(colors[i % colors.length])),
+        batch: this.batch(this.solid(colors[i % colors.length]), true),
         velocity: new Vector3(
           Math.cos(angle) * push,
           dice.range(0.5, 1) * lift,
@@ -86,7 +129,7 @@ export class ParticleSystem {
   /** Pontinho de luz, sem contorno e sem peso. */
   spark({ position, velocity, life, size, material, attractor }: SparkOptions) {
     this.add({
-      object: new Mesh(crumb, material),
+      batch: this.batch(material, false),
       velocity: velocity ?? new Vector3(),
       life,
       size,
@@ -98,62 +141,65 @@ export class ParticleSystem {
 
   /** Bolinha de vapor. */
   puff(position: Vector3, velocity: Vector3, life: number, size: number) {
-    this.add({ object: this.outlined(VAPOR), velocity, life, size, falls: false, position });
+    this.add({ batch: this.batch(VAPOR, true), velocity, life, size, falls: false, position });
   }
 
   update({ dt }: Frame) {
+    this.batches.forEach((batch) => batch.begin());
     this.particles = this.particles.filter((particle) => {
       particle.age += dt;
       if (particle.falls) this.fall(particle, dt);
       else this.drift(particle, dt);
       const alive = particle.age < particle.life;
-      if (!alive) this.object.remove(particle.object);
+      if (alive) particle.batch.put(particle.position, particle.scale);
       return alive;
     });
+    this.batches.forEach((batch) => batch.finish());
   }
 
-  private add({ position, ...particle }: Omit<Particle, 'age'> & { position: Vector3 }) {
-    particle.object.position.copy(position);
-    particle.object.scale.setScalar(particle.size);
-    this.object.add(particle.object);
-    this.particles.push({ ...particle, age: 0 });
+  private add(particle: Omit<Particle, 'age' | 'scale'>) {
+    const position = particle.position.clone();
+    this.particles.push({ ...particle, position, scale: particle.size, age: 0 });
   }
 
   private fall(particle: Particle, dt: number) {
-    const { object, velocity } = particle;
+    const { position, velocity } = particle;
     velocity.y -= GRAVITY * dt;
-    object.position.addScaledVector(velocity, dt);
-    const { x, y, z } = object.position;
+    position.addScaledVector(velocity, dt);
+    const { x, y, z } = position;
     const wet = this.water.contains(x, z);
     const floor = wet ? this.water.level : GROUND;
     if (y < floor) {
-      object.position.y = floor;
+      position.y = floor;
       velocity.set(0, 0, 0);
       if (wet) {
         particle.age = particle.life;
         if (dice.next() < 0.3) this.water.ripple(x, z, 0.35);
       }
     }
-    object.scale.setScalar(
-      Math.max(1e-4, particle.size * (1 - (particle.age / particle.life) ** 3)),
-    );
+    particle.scale = Math.max(1e-4, particle.size * (1 - (particle.age / particle.life) ** 3));
   }
 
   private drift(particle: Particle, dt: number) {
-    const { object, velocity, attractor, size } = particle;
+    const { position, velocity, attractor, size } = particle;
     const k = particle.age / particle.life;
     if (attractor?.visible) {
-      object.position.lerp(attractor.position, 1 - Math.exp(-(5 + 16 * k) * dt));
-      object.scale.setScalar(Math.max(1e-4, size * (1 - k * 0.55)));
+      position.lerp(attractor.position, 1 - Math.exp(-(5 + 16 * k) * dt));
+      particle.scale = Math.max(1e-4, size * (1 - k * 0.55));
       return;
     }
     velocity.multiplyScalar(Math.exp(-2.6 * dt));
-    object.position.addScaledVector(velocity, dt);
-    object.scale.setScalar(Math.max(1e-4, size * (1 - k)));
+    position.addScaledVector(velocity, dt);
+    particle.scale = Math.max(1e-4, size * (1 - k));
   }
 
-  private outlined(material: Material) {
-    return new Group().add(new Mesh(crumb, material), new Mesh(crumb, THIN_INK));
+  private batch(material: Material, outlined: boolean) {
+    let batch = this.batches.get(material);
+    if (!batch) {
+      this.batches.set(material, (batch = new Batch(material, outlined)));
+      this.object.add(batch.object);
+    }
+    return batch;
   }
 
   private solid(color: string) {
