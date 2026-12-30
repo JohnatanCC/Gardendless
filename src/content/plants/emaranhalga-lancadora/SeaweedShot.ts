@@ -5,7 +5,10 @@ import type { Projectile } from '@/engine/effects/ProjectileSystem';
 import type { Frame } from '@/engine/frame';
 import type { EmaranhalgaActor } from './EmaranhalgaActor';
 
+/** No jardim, sem zumbis, ela cai tantos quadrados à frente. */
 const RANGE = 5;
+/** Altura do peito de um zumbi. */
+const CHEST = 0.75;
 const GRAVITY = 9;
 const SPIN = 9;
 const SEAWEED_COLORS = ['#19c79a', '#0fae8e', '#7bd84a', '#0b7f78'];
@@ -30,14 +33,16 @@ export class SeaweedShot implements Projectile {
 
     const { grid } = owner.world.map;
     const { pool } = owner.world;
+    const aim = owner.world.battle?.rules.aim(owner.id);
     const col = owner.cell.col + RANGE;
-    const targetX =
-      col < grid.cols
-        ? cellCenter(grid, { ...owner.cell, col }).x + 0.12
-        : gridWidth(grid) / 2 + 1.05;
+    const lawnEnd = gridWidth(grid) / 2 + 1.05;
+    const centerOf = (x: number) => cellCenter(grid, { ...owner.cell, col: x }).x;
+    const garden = col < grid.cols ? centerOf(col) + 0.12 : lawnEnd;
+    const targetX = aim ? centerOf(aim.x) : garden;
     const targetZ = owner.position.z;
-    const targetY = pool.contains(targetX, targetZ) ? pool.level + 0.1 : 0.2;
-    this.flightTime = 0.62 + 0.075 * (targetX - this.origin.x);
+    const ground = pool.contains(targetX, targetZ) ? pool.level + 0.1 : 0.2;
+    const targetY = aim ? CHEST : ground;
+    this.flightTime = aim?.seconds ?? 0.62 + 0.075 * (targetX - this.origin.x);
     this.velocity = new Vector3(
       (targetX - this.origin.x) / this.flightTime,
       (targetY - this.origin.y) / this.flightTime + (GRAVITY / 2) * this.flightTime,

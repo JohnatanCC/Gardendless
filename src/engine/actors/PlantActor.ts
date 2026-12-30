@@ -12,10 +12,11 @@ import {
 } from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneModel } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { damp } from '@/core/math';
 import { seedFrom } from '@/core/random';
 import { comfort } from '@/domain/comfort';
 import { cellCenter, terrainAt } from '@/domain/grid';
-import type { Cell, PlantAction } from '@/domain/types';
+import type { Cell, CommonAction, PlantAction, SpecialAction } from '@/domain/types';
 import type { PlayingSound, PlayOptions } from '../audio/AudioEngine';
 import type { PlantReaction } from '../behaviours/reactions';
 import type { Frame } from '../frame';
@@ -37,7 +38,7 @@ export const SPLASH_COLORS = ['#ffffff', '#8fe6f0', '#4fc6de'];
 export interface ActorSetup {
   model: GLTF;
   /** Nome da animação do modelo para cada ação do jogo. */
-  clips: Record<PlantAction, string>;
+  clips: Record<CommonAction, string> & Partial<Record<SpecialAction, string>>;
   /** Ossos que o código mexe por cima da animação. */
   handledBones: readonly string[];
   /** Giro da planta inteira ao ser plantada, em radianos. */
@@ -78,6 +79,7 @@ export abstract class PlantActor {
   private currentAction: PlantAction = 'idle';
   private isReady = false;
   private hasActed = false;
+  private shake = 0;
 
   constructor(
     readonly world: GardenWorld,
@@ -134,6 +136,8 @@ export abstract class PlantActor {
   }
   /** 0 = murcha, 1 = no lugar que ela ama. */
   get comfort() {
+    // na batalha todas lutam com vontade, em qualquer terreno
+    if (this.world.battle) return 1;
     return comfort(this.species, { terrain: terrainAt(this.world.map, this.currentCell) });
   }
   get action() {
@@ -213,9 +217,28 @@ export abstract class PlantActor {
     this.mixer.update(frame.dt);
     this.rig.capture();
     this.animate(frame);
+    this.shake = damp(this.shake, 0, 9, frame.dt);
+    this.stage.position.x = Math.sin(frame.time * 55) * 0.035 * this.shake;
     const distance = this.world.camera.position.distanceTo(this.root.position);
     this.detail = distance > FAR ? 'far' : 'near';
   }
+
+  // ---------- batalha
+
+  /** Levou uma mordida: treme no lugar, sem interromper o que estava fazendo. */
+  flinch() {
+    this.shake = 1;
+  }
+
+  /** Aviso das regras: engoliu um zumbi, ou terminou de mastigar. */
+  cue(_cue: 'caught' | 'digested') {}
+
+  /** Onde fica a boca, para quem engole zumbis. */
+  bitePoint(): Vector3 {
+    return this.root.position.clone().setY(0.6);
+  }
+
+  // ---------- som
 
   /** Som que sai da planta (ou de `from`). */
   say(name: string, options: PlayOptions = {}, from?: Vector3) {

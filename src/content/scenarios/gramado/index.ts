@@ -19,6 +19,10 @@ function shot(name: ScenarioShot, { tall, focusX, poolCenter }: ShotContext): Ca
       return tall
         ? { position: [-1.5, 14, 10.8], target: [-1.5, 0, -0.3] }
         : { position: [0, 9.9, 11], target: [0, -0.1, 0.1] };
+    case 'battle':
+      return tall
+        ? { position: [0.35, 23, 15], target: [0.35, 0, -0.2] }
+        : { position: [0.35, 12.2, 13.4], target: [0.35, 0, -0.5] };
     case 'pool': {
       if (!poolCenter) return null;
       const { x, z } = poolCenter;
@@ -42,6 +46,7 @@ export const gramado: ScenarioDefinition = {
   starters: [
     { speciesId: 'emaranhalga-lancadora', cell: { col: 3, row: 2 } },
     { speciesId: 'dispara-ervilha-solar', cell: { col: 2, row: 2 } },
+    { speciesId: 'carnivora', cell: { col: 5, row: 2 } },
   ],
   scenery: [
     sky,
@@ -68,4 +73,13 @@ export const gramado: ScenarioDefinition = {
     ambient: { sky: '#f3fbff', ground: '#9fc07a', intensity: 1.75 },
   },
   shot,
+};
+
+/** O mesmo quintal, sem piscina e sem plantas: é onde acontecem as fases do capítulo 1. */
+export const jardimDeDia: ScenarioDefinition = {
+  ...gramado,
+  id: 'jardim-de-dia',
+  name: 'Jardim de dia',
+  water: [],
+  starters: [],
 };

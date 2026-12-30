@@ -34,3 +34,6 @@ export const EYES = {
     },
   ],
 } as const;
+
+/** Velocidade do tiro, em quadrados por segundo. As regras da batalha usam a mesma. */
+export const SHOT_SPEED = 5.7;

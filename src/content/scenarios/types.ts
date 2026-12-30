@@ -8,8 +8,11 @@ export interface CameraShot {
   target: Vec3;
 }
 
-/** `scene`: o jardim inteiro. `board`: de cima, para arrumar. `pool`: a água de perto. */
-export type ScenarioShot = 'scene' | 'board' | 'pool';
+/**
+ * `scene`: o jardim inteiro. `board`: de cima, para arrumar. `pool`: a água de perto.
+ * `battle`: o gramado todo, com espaço à direita para os zumbis entrarem.
+ */
+export type ScenarioShot = 'scene' | 'board' | 'pool' | 'battle';
 
 export interface ShotContext {
   /** Tela em pé (celular). */

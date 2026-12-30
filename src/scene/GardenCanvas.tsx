@@ -1,10 +1,13 @@
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Suspense, useState } from 'react';
-import { useGame } from '@/state/gameStore';
+import { useBattle } from '@/state/battleStore';
+import { usePlants } from '@/state/gameStore';
 import { STRESS_PLANTS } from '@/state/stressTest';
 import { useWorld } from '@/state/worldContext';
 import { AdaptiveResolution } from './AdaptiveResolution';
+import { BattleInput } from './BattleInput';
 import { CameraRig } from './CameraRig';
+import { CardPortraits } from './CardPortraits';
 import { isSmallScreen } from './device';
 import { LawnInput } from './LawnInput';
 import { Lighting } from './Lighting';
@@ -15,7 +18,8 @@ import { StressMeter } from './StressMeter';
 /** O jardim em 3D. A ordem aqui não importa para o jogo: quem decide é `GardenWorld.step`. */
 export function GardenCanvas() {
   const world = useWorld();
-  const plants = useGame((state) => state.plants);
+  const plants = usePlants();
+  const battle = useBattle((state) => state.battle);
   const [sharpness, setSharpness] = useState(1);
   const sharpest = Math.min(Math.max(devicePixelRatio, 1), isSmallScreen() ? 1.6 : 2);
   return (
@@ -34,10 +38,11 @@ export function GardenCanvas() {
       <primitive object={world.object} />
       {plants.map((plant, i) => (
         <Suspense key={plant.id} fallback={null}>
-          <PlantView plant={plant} order={i} />
+          <PlantView plant={plant} delay={battle ? 0 : 0.4 + i * 0.45} />
         </Suspense>
       ))}
-      <LawnInput />
+      {battle ? <BattleInput battle={battle} /> : <LawnInput />}
+      {battle && <CardPortraits cards={battle.level.cards} />}
       <CameraRig />
       <AdaptiveResolution onChange={setSharpness} />
       {STRESS_PLANTS > 0 && <StressMeter />}

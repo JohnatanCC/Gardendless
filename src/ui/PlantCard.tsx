@@ -1,4 +1,4 @@
-import { useId, type PointerEvent } from 'react';
+import { useId, type PointerEvent, type ReactNode } from 'react';
 import { TAU } from '@/core/math';
 import { createRandom, seedFrom } from '@/core/random';
 import { PlaqueDefs } from './art/Plaque';
@@ -18,12 +18,17 @@ interface Props {
   colors?: readonly [string, string];
   portrait?: string;
   selected?: boolean;
+  /** Apagada, porque falta sol. */
+  dimmed?: boolean;
+  /** Preço e recarga, na batalha. */
+  children?: ReactNode;
   onSelect?: () => void;
   onHover: (card: HTMLElement | null, isTouch: boolean) => void;
 }
 
 /** Moldura de uma planta: o retrato 3D dela em um cartão que inclina com o mouse. */
-export function PlantCard({ name, number, colors, portrait, selected, onSelect, onHover }: Props) {
+export function PlantCard(props: Props) {
+  const { name, number, colors, portrait, selected, dimmed, children, onSelect, onHover } = props;
   const isEmpty = number === undefined;
 
   const tilt = (event: PointerEvent<HTMLButtonElement>) => {
@@ -43,7 +48,7 @@ export function PlantCard({ name, number, colors, portrait, selected, onSelect, 
   return (
     <button
       type="button"
-      className={`plant-card ${isEmpty ? 'plant-card--empty' : ''}`}
+      className={`plant-card ${isEmpty ? 'plant-card--empty' : ''} ${dimmed ? 'plant-card--dimmed' : ''}`}
       aria-pressed={!!selected}
       aria-disabled={isEmpty || undefined}
       aria-label={isEmpty ? 'Espaço para a próxima planta' : `Escolher ${name}`}
@@ -77,6 +82,7 @@ export function PlantCard({ name, number, colors, portrait, selected, onSelect, 
             </text>
           )}
         </svg>
+        {children}
       </span>
     </button>
   );

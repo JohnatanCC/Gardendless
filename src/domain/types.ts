@@ -19,7 +19,11 @@ export type Terrain = 'land' | 'water';
  */
 export type PlantTrait = 'pea' | 'catapult';
 
-export type PlantAction = 'idle' | 'attack' | 'happy' | 'hurt' | 'plant';
+/** O que toda planta sabe fazer. */
+export type CommonAction = 'idle' | 'attack' | 'happy' | 'hurt' | 'plant';
+/** Etapas que só algumas plantas têm. */
+export type SpecialAction = 'chew' | 'swallow';
+export type PlantAction = CommonAction | SpecialAction;
 
 /** O que as regras do jogo precisam saber de uma espécie. Nada de 3D aqui. */
 export interface PlantRules {

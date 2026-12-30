@@ -1,10 +1,12 @@
 import { Group, PerspectiveCamera, Vector3 } from 'three';
 import { Emitter } from '@/core/Emitter';
 import { Scheduler } from '@/core/Scheduler';
+import type { Battle } from '@/domain/battle/Battle';
 import type { GardenMap, PlantAction } from '@/domain/types';
 import { PointerWatcher } from '../actors/EyeController';
 import type { PlantActor } from '../actors/PlantActor';
 import { AudioEngine } from '../audio/AudioEngine';
+import { BattleStage } from '../battle/BattleStage';
 import { GlowLights } from '../effects/GlowLights';
 import { ParticleSystem } from '../effects/ParticleSystem';
 import { ProjectileSystem } from '../effects/ProjectileSystem';
@@ -27,6 +29,8 @@ interface WorldOptions {
   interactions: readonly InteractionDefinition<PlantActor>[];
   /** Menos movimento, para quem pede isso no sistema. */
   calm?: boolean;
+  /** As regras da fase, quando este mundo é uma batalha. */
+  battle?: Battle | null;
 }
 
 const LONGEST_STEP = 0.05;
@@ -48,6 +52,8 @@ export class GardenWorld {
   readonly interactions: InteractionSystem<PlantActor>;
   readonly sun: Vector3;
   readonly calm: boolean;
+  /** A batalha em andamento, ou `null` no jardim. */
+  readonly battle: BattleStage | null;
   /** Trocada pela câmera da cena assim que ela existe. */
   camera = new PerspectiveCamera();
 
@@ -57,7 +63,7 @@ export class GardenWorld {
 
   constructor(
     readonly map: GardenMap,
-    { sun, interactions, calm = false }: WorldOptions,
+    { sun, interactions, calm = false, battle = null }: WorldOptions,
   ) {
     this.sun = sun.clone().normalize();
     this.calm = calm;
@@ -66,11 +72,14 @@ export class GardenWorld {
     this.particles = new ParticleSystem(this.pool);
     this.interactions = new InteractionSystem(interactions);
     this.object.add(this.projectiles.object, this.particles.object, this.lights.object);
+    this.battle = battle && new BattleStage(this, battle);
+    if (this.battle) this.object.add(this.battle.object);
   }
 
   /** Liga o que depende do navegador. Devolve a função que desliga. */
   start() {
     const stops = [this.audio.start(), this.pointer.start()];
+    if (this.battle) stops.push(this.battle.start());
     return () => {
       stops.forEach((stop) => stop());
       this.scheduler.clear();
@@ -112,6 +121,7 @@ export class GardenWorld {
     this.scheduler.update(dt);
     this.pool.update(frame);
     this.interactions.update(dt, actors);
+    this.battle?.update(frame);
     actors.forEach((actor) => actor.update(frame));
     this.projectiles.update(frame);
     this.particles.update(frame);

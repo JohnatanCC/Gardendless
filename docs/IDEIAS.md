@@ -3,6 +3,25 @@
 Tudo o que foi conversado até 29/12/2026, em um lugar só. O que está marcado com **(sugestão)**
 veio do Claude e ainda depende do seu ok. O resto é ideia sua ou já foi decidido por você.
 
+## A direção atual (decidida em 29/12)
+
+O jogo passou a ter **fases de batalha**, para reviver a sensação do PvZ 1, com plantas fundidas. O
+jardim continua: é para onde vão as plantas conquistadas.
+
+- **5 vagas** de plantas por fase. São 4 capítulos de 10 fases: Jardim de dia, Dias de piscina,
+  Esgotos e Viagem vulcânica. A piscina só aparece no capítulo 2.
+- Cada fase libera uma **fusão**, feita no próprio gramado: uma planta em cima da outra.
+- Moedas melhoram e expandem o jardim; pacotes de sementes e gemas vêm depois.
+- **Foco de agora:** as 5 primeiras fases, com as plantas que já existem. A Dispara-ervilha-solar
+  faz o papel de girassol (50 de sol a cada 6 segundos) e também atira. A Emaranhapulta e a Carnívora
+  atacam.
+
+**Já dá para jogar:** as fases 1 a 5, com zumbis provisórios: o comum e, da fase 3 em diante, o de
+vaso na cabeça, que aguenta mais **(sugestão)**. **Falta:** fusão no gramado, recompensas e os
+modelos dos zumbis.
+
+O texto abaixo é da conversa anterior, sobre o jardim. Onde discordar desta parte, vale esta.
+
 ## A ideia em uma frase
 
 Um jardim 3D cartoon, inspirado no Jardim Zen, que cresce com as plantas que você imprime em 3D.
@@ -10,7 +29,7 @@ Você arruma o jardim para cada planta ficar no lugar de que ela gosta e vê ela
 outras.
 
 - **Para quem:** qualquer fã de PvZ deve gostar.
-- **Clima:** tranquilo, de cuidar e arrumar. Não é um jogo de fases nem de vencer.
+- **Clima do jardim:** tranquilo, de cuidar e arrumar. O desafio fica nas fases.
 - **Visual:** 3D com cara de 2D, no estilo do PvZ 3, com contorno e poucas faixas de luz.
 - **Tamanho:** simples. A graça está nas plantas, e não na quantidade de sistemas.
 
@@ -18,10 +37,11 @@ outras.
 
 - Gramado de dia com cerca, casinha, árvores, flores, borboletas, nuvens e grama balançando.
 - Piscina em quadrados que se juntam sozinhos em uma piscina só.
-- **Emaranhalga-lançadora:** arremessa a alga em arco. Na água fica erguida e viva; na terra,
+- **Emaranhapulta:** arremessa a alga em arco. Na água fica erguida e viva; na terra,
   murcha e desbotada.
 - **Dispara-ervilha-solar:** junta uma bola de sol na boca e atira reto. Não sabe nadar, e avisa.
 - Olhos vivos: piscam, seguem o mouse e mudam de expressão.
+- **Carnívora:** dá o bote, mastiga e engole.
 - Uma interação: a ervilha curiosa cutuca o que a catapulta segura, que leva susto e fica brava.
 - Sons próprios para todas as ações, feitos do zero.
 - HUD próprio de madeira e papel, com o retrato 3D de cada planta na moldura.
@@ -94,7 +114,7 @@ Os nomes foram lidos da foto; corrija o que estiver errado.
 
 ## O que fica de fora por enquanto (sugestão)
 
-Para o escopo não engolir o projeto: personagem andando, multijogador, ondas de zumbis, história,
+Para o escopo não engolir o projeto: personagem andando, multijogador, história,
 conta de usuário e loja com dinheiro de verdade.
 
 ## Caminho sugerido

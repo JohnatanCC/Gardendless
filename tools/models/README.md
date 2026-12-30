@@ -16,5 +16,9 @@ rodam sozinhos. Servem para consultar como cada passo foi feito quando chegar a 
 | `solar_olhos.py`                                | Mede os olhos (viraram `measurements.ts`)                           |
 | `solar_build_sol.py`                            | Monta ossos, animações e pintura                                    |
 
+A pasta `carnivora` é diferente: ela **roda sozinha**. `bash tools/models/carnivora/refazer.sh` refaz
+o modelo do jogo a partir de `modelos/carnivora/partes.npz` (precisa do Blender). Os movimentos ficam
+em `animacoes.py` e os ossos em `ossos.py`.
+
 O que um modelo precisa ter para entrar no jogo está em
 [`docs/ARQUITETURA.md`](../../docs/ARQUITETURA.md#nova-planta).

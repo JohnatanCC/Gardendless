@@ -8,10 +8,16 @@ const sound = soundsIn(`${FOLDER}/sounds`);
 
 export const emaranhalgaLancadora: PlantSpecies = {
   id: 'emaranhalga-lancadora',
-  name: 'Emaranhalga-lançadora',
+  name: 'Emaranhapulta',
   traits: ['catapult'],
   habitat: { favorite: 'water', lives: ['land', 'water'] },
   attackLabel: 'Arremessar',
+  battle: {
+    cost: 175,
+    recharge: 7.5,
+    health: 300,
+    attack: { kind: 'lob', damage: 80, every: 2.9, windup: 0.62 },
+  },
 
   card: {
     colors: ['#38b3a4', '#0f6b6b'],

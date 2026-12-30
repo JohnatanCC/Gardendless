@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef, useState } from 'react';
 import { ResolutionGovernor } from '@/core/ResolutionGovernor';
-import { useGame } from '@/state/gameStore';
+import { usePlants } from '@/state/gameStore';
 import { useWorld } from '@/state/worldContext';
 
 /** Segundos de folga depois que a última planta brota. Antes disso o peso da cena ainda muda. */
@@ -11,9 +11,10 @@ const WARM_UP = 3;
 export function AdaptiveResolution({ onChange }: { onChange(scale: number): void }) {
   const world = useWorld();
   const [governor] = useState(() => new ResolutionGovernor());
+  const plants = usePlants();
   const calm = useRef(0);
   useFrame((_, dt) => {
-    if (world.readyActors.length < useGame.getState().plants.length) {
+    if (world.readyActors.length < plants.length) {
       calm.current = 0;
       return;
     }

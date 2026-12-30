@@ -1,6 +1,7 @@
 import type { PlantSpecies } from '@/engine/actors/species';
 import { loadModel, loadPainting } from '@/engine/assets';
 import { soundsIn } from '../sounds';
+import { SHOT_SPEED } from './measurements';
 import { SolarActor } from './SolarActor';
 
 const FOLDER = 'plants/dispara-ervilha-solar';
@@ -13,6 +14,13 @@ export const disparaErvilhaSolar: PlantSpecies = {
   habitat: { favorite: 'land', lives: ['land'] },
   attackLabel: 'Atirar',
   refusal: 'Eu não sei nadar!',
+  battle: {
+    cost: 125,
+    recharge: 7.5,
+    health: 300,
+    attack: { kind: 'shot', damage: 40, every: 2.4, windup: 1.02, speed: SHOT_SPEED },
+    sun: { amount: 50, every: 6 },
+  },
 
   card: {
     colors: ['#7fdcf2', '#2a83c4'],

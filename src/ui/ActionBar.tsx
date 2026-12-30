@@ -1,12 +1,12 @@
 import { getSpecies } from '@/content/plants';
 import { terrainAt } from '@/domain/grid';
-import type { PlantAction } from '@/domain/types';
+import type { CommonAction } from '@/domain/types';
 import { useGame, useScenario, useSelectedPlant } from '@/state/gameStore';
 import { useGardenActions } from '@/state/useGardenActions';
 import type { ThemeName } from './art/theme';
 import { WoodButton } from './WoodButton';
 
-type ButtonAction = Exclude<PlantAction, 'idle'>;
+type ButtonAction = Exclude<CommonAction, 'idle'>;
 
 const ACTIONS: { action: ButtonAction; label?: string; theme: ThemeName }[] = [
   { action: 'attack', theme: 'orange' }, // o texto vem da planta: "Arremessar", "Atirar"...

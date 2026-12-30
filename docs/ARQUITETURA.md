@@ -40,7 +40,32 @@ Mouse, botões e teclado passam pelas mesmas funções, então a regra é sempre
   mundo cuida do movimento.
 - O motor avisa por eventos (`world.events`), sem saber quem está escutando.
 
+## A batalha
+
+- **As regras ficam sozinhas em `domain/battle`.** `Battle` sabe de sol, recarga, vida, dano, ondas e
+  fim de jogo, sem saber que existe 3D. Por isso dá para testar uma fase inteira em milésimos.
+- **`engine/battle/BattleStage` só mostra** o que as regras avisam: faz a planta atacar, o zumbi
+  andar, cair ou ser engolido, e toca os sons. Quem decide se um tiro acertou é sempre a regra.
+- **`state/battleStore` guarda a partida** e nunca vai para o save. Enquanto há uma batalha,
+  `useScenario` e `usePlants` devolvem o gramado e as plantas dela; fora disso, os do jardim.
+- **`state/progressStore` guarda as fases vencidas**, em um save separado do jardim.
+- Cada partida cria um `GardenWorld` novo. Nele não há interações entre vizinhas, todas as plantas
+  ficam vivas em qualquer terreno, e o relógio só anda depois que os modelos carregam.
+- Distâncias da batalha são em quadrados e tempos em segundos.
+
 ## Receitas
+
+### Nova fase
+
+Acrescente em `src/content/levels/index.ts`: cenário, cartas (até 5), sol inicial e ondas. O
+`npm run test` joga a fase sozinho: ela precisa ser perdida por quem não planta nada e vencida por
+quem joga de um jeito simples.
+
+### Novo zumbi
+
+Acrescente vida, velocidade e mordida em `src/content/zombies/index.ts`. O corpo atual é provisório,
+feito de formas simples em `engine/battle/zombieParts.ts`, e todos os zumbis usam o mesmo. O que
+ele leva na cabeça entra em `hat` e quebra quando a vida chega a `breaksAt`.
 
 ### Nova planta
 
@@ -48,15 +73,19 @@ Mouse, botões e teclado passam pelas mesmas funções, então a regra é sempre
    por `npm run model -- entrada.glb public/plants/<id>/model.glb`: ele reduz para **40 mil
    triângulos** e cria as versões simplificadas para longe e para a sombra. A peça do rosto precisa
    ter `rosto` no nome, porque ela não é simplificada. A pintura vai em **2048×2048**.
+   Etapas que só algumas plantas têm (`chew` e `swallow`, na Carnívora) são animações extras: a
+   planta as informa em `clips` e escolhe a ordem em `nextAction`.
 2. **Arquivos.** Crie `public/plants/<id>/` com o modelo, a pintura e a pasta `sounds`.
 3. **Código.** Crie `src/content/plants/<id>/`:
-   - `index.ts` descreve a planta: nome, família, onde vive, retrato, sons e botão de ataque.
+   - `index.ts` descreve a planta: nome, família, onde vive, retrato, sons e botão de ataque. Em
+     `battle` ficam preço, recarga, vida, ataque e sol. O tempo até o golpe (`windup`) precisa bater
+     com a animação.
    - `<Nome>Actor.ts` estende `PlantActor` e escreve o que ela tem de particular em `animate`.
      Animação, som, terra, poeira, recusa e retrato já vêm prontos.
 4. **Lista.** Acrescente em `src/content/plants/index.ts`.
-5. **Jardim.** Para ela aparecer, inclua em `starters` do cenário. O jardim salvo tem prioridade,
-   então limpe o save para ver um jardim novo:
-   `localStorage.removeItem('gardendless')` no console do navegador.
+5. **Jardim.** Inclua em `starters` do cenário. Um jardim já salvo recebe a planta nova uma vez só,
+   no lugar indicado ou no quadrado livre mais perto, e as outras não saem do lugar
+   (`deliverNewPlants`, em `src/domain/save.ts`).
 
 `npm run test` confere sozinho se os sons existem, se não há id repetido e se ela cabe no lugar.
 
