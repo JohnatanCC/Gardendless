@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createRandom } from '@/core/random';
 import { Battle, SUN_LIFE } from './Battle';
+import type { GardenMap } from '../types';
 import type { BattleLevel, BattlePlantRules, PlantAttack, PlantStats, ZombieStats } from './types';
 
 const map = { grid: { cols: 9, rows: 1, tile: 1.3 }, water: [] };
@@ -11,6 +12,15 @@ const zombie: ZombieStats = {
   speed: 0.25,
   bite: { damage: 50, every: 0.5 },
 };
+const giant: ZombieStats = {
+  id: 'gigante',
+  name: 'Gigante',
+  health: 1000,
+  speed: 0.25,
+  tooBig: true,
+  smash: { reach: 0.75, windup: 1, rest: 1 },
+};
+const floating: ZombieStats = { ...zombie, id: 'balao', name: 'Balão', balloon: { speed: 0.5 } };
 const plant = (id: string, battle: Partial<PlantStats>): BattlePlantRules => ({
   id,
   name: id,
@@ -18,18 +28,38 @@ const plant = (id: string, battle: Partial<PlantStats>): BattlePlantRules => ({
   habitat: { favorite: 'land', lives: ['land'] },
   battle: { cost: 50, recharge: 5, health: 200, ...battle },
 });
-const shot: PlantAttack = { kind: 'shot', damage: 50, every: 2, windup: 1, speed: 6 };
+const shot = { kind: 'shot', damage: 50, every: 2, windup: 1, speed: 6 } as const;
+const double: PlantAttack = { ...shot, volley: { shots: 2, gap: 0.3 } };
+const thorn: PlantAttack = { ...shot, damage: 20, pierce: { targets: 3, loss: 1 } };
+const burrow = { reach: 0.75, damage: 15, every: 1, calm: 0.5 };
 const lob: PlantAttack = { kind: 'lob', damage: 100, every: 3, windup: 0.6 };
-const swallow: PlantAttack = { kind: 'swallow', reach: 1.15, windup: 0.5, digest: 40, rest: 2 };
+const swallow: PlantAttack = {
+  kind: 'swallow',
+  reach: 1.15,
+  windup: 0.5,
+  digest: 40,
+  rest: 2,
+  bite: 60,
+};
+const mine: PlantAttack = { kind: 'mine', arming: 10, windup: 0.3, reach: 0.75, damage: 1000 };
 const plants = [
   plant('sol', { sun: { amount: 50, every: 6 } }),
+  plant('flor', { sun: { amount: 25, every: 6, windup: 0.6 } }),
   plant('tiro', { attack: shot }),
+  plant('dupla', { attack: double }),
+  plant('espinho', { attack: thorn }),
+  plant('cacto', { attack: thorn, burrow }),
+  plant('alto', { attack: { ...thorn, sky: true }, burrow }),
   plant('arco', { attack: lob }),
   plant('boca', { attack: swallow }),
+  plant('mina', { attack: mine }),
+  plant('muro', { health: 500 }),
 ];
 
 let log: string[];
-function start(changes: Partial<BattleLevel> = {}) {
+/** Zumbis que só um grupo de testes usa. */
+let extra: ZombieStats[] = [];
+function start(changes: Partial<BattleLevel> = {}, garden: GardenMap = map) {
   const battle = new Battle({
     level: {
       id: 'teste',
@@ -41,12 +71,21 @@ function start(changes: Partial<BattleLevel> = {}) {
       waves: [{ at: 1, zombies: ['zumbi'] }],
       ...changes,
     },
-    map,
+    map: garden,
     findPlant: (id) => plants.find((item) => item.id === id)!,
-    findZombie: () => zombie,
+    findZombie: (id) => [giant, floating, ...extra].find((item) => item.id === id) ?? zombie,
     random: createRandom(1),
   });
-  for (const name of ['caught', 'digested', 'zombieDied', 'plantEaten', 'hugeWave'] as const) {
+  for (const name of [
+    'caught',
+    'digested',
+    'armed',
+    'exploded',
+    'zombieDied',
+    'plantEaten',
+    'hugeWave',
+    'mowerStarted',
+  ] as const) {
     battle.events.on(name, () => log.push(name));
   }
   return battle;
@@ -74,6 +113,18 @@ describe('batalha', () => {
     expect(battle.rechargeLeft('sol')).toBe(0);
   });
 
+  it('avisa um instante antes de soltar o sol, uma vez por sol', () => {
+    const battle = start({ waves: [{ at: 100, zombies: ['zumbi'] }] });
+    const times: number[] = [];
+    battle.events.on('sunComing', () => times.push(battle.time));
+    battle.plant('flor', at(0));
+    battle.plant('sol', at(1)); // sem preparo, não avisa
+    run(battle, 5.3);
+    expect(times).toEqual([]);
+    run(battle, 7);
+    expect(times).toEqual([expect.closeTo(5.4, 1), expect.closeTo(11.4, 1)]);
+  });
+
   it('dá 50 de sol a cada 6 segundos, e o sol esquecido some', () => {
     const battle = start({ startingSun: 50, waves: [{ at: 100, zombies: ['zumbi'] }] });
     battle.plant('sol', at(0));
@@ -96,6 +147,35 @@ describe('batalha', () => {
     run(battle, 20);
     expect(log).toEqual(['zombieDied']);
     expect(battle.status).toBe('won');
+  });
+
+  it('a dupla atira duas vezes por ataque, uma logo depois da outra', () => {
+    const battle = start({ waves: [{ at: 0, zombies: ['zumbi'] }] });
+    const hits: number[] = [];
+    battle.events.on('shotLanded', () => hits.push(battle.time));
+    battle.plant('dupla', at(5));
+    run(battle, 20);
+    expect(hits).toHaveLength(2);
+    // o zumbi andou um pouco na direção da planta, então o segundo chega um tiquinho antes
+    expect(hits[1] - hits[0]).toBeGreaterThan(0.2);
+    expect(hits[1] - hits[0]).toBeLessThanOrEqual(0.31);
+    expect(log).toEqual(['zombieDied']);
+  });
+
+  it('o segundo tiro não sai se a planta for comida antes', () => {
+    const battle = start({ waves: [{ at: 0, zombies: ['zumbi'] }] });
+    let hits = 0;
+    let attackedAt = Infinity;
+    battle.events.on('shotLanded', () => hits++);
+    battle.plant('dupla', at(5));
+    battle.events.on('attack', () => (attackedAt = battle.time));
+    while (!hits && battle.time < 20) {
+      battle.update(1 / 60);
+      // some logo depois de o primeiro tiro partir
+      if (battle.time > attackedAt + shot.windup + 0.05) battle.plants = [];
+    }
+    run(battle, 1);
+    expect(hits).toBe(1);
   });
 
   it('o resultado não depende da velocidade da máquina', () => {
@@ -132,8 +212,63 @@ describe('batalha', () => {
     expect(battle.status).toBe('won');
   });
 
-  it('o zumbi come a planta, segue andando e chega à casa', () => {
+  it('a mina arma depois de um tempo, explode com quem chega perto e some', () => {
     const battle = start();
+    battle.plant('mina', at(5));
+    run(battle, 9.9);
+    expect(log).toEqual([]);
+    run(battle, 0.2);
+    expect(log).toEqual(['armed']);
+    run(battle, 12);
+    expect(log).toEqual(['armed', 'exploded', 'zombieDied']);
+    expect(battle.plants).toEqual([]);
+    expect(battle.status).toBe('won');
+  });
+
+  it('a mina espera o zumbi chegar', () => {
+    const battle = start({ waves: [{ at: 60, zombies: ['zumbi'] }] });
+    battle.plant('mina', at(5));
+    run(battle, 60);
+    expect(log).toEqual(['armed']);
+    expect(battle.plants).toHaveLength(1);
+  });
+
+  it('a mina que ainda não armou é comida como qualquer planta', () => {
+    const battle = start();
+    run(battle, 12); // o zumbi já está perto da coluna 6
+    battle.plant('mina', at(6));
+    run(battle, 5);
+    expect(log).toEqual(['plantEaten']);
+  });
+
+  it('a explosão pega todos os zumbis do quadrado, e só eles', () => {
+    const battle = start();
+    battle.plant('mina', at(5));
+    run(battle, 10.1);
+    const [first] = battle.zombies;
+    const near = { ...first, id: 'perto', x: 6.2 };
+    const far = { ...first, id: 'longe', x: 8.5 };
+    first.x = 5.8;
+    battle.zombies.push(near, far);
+    run(battle, 1);
+    expect(log).toEqual(['armed', 'exploded', 'zombieDied', 'zombieDied']);
+    expect(battle.zombies).toEqual([far]);
+  });
+
+  it('a explosão não alcança a fileira vizinha', () => {
+    const battle = start({}, { ...map, grid: { ...map.grid, rows: 2 } });
+    battle.plant('mina', at(5));
+    run(battle, 10.1);
+    const [first] = battle.zombies;
+    Object.assign(first, { row: 0, x: 5.7 });
+    battle.zombies.push({ ...first, id: 'vizinho', row: 1 });
+    run(battle, 0.5);
+    expect(battle.zombies.map(({ id }) => id)).toEqual(['vizinho']);
+  });
+
+  it('o zumbi come a planta, segue andando e chega à casa sem cortador', () => {
+    const battle = start();
+    battle.mowers = [];
     battle.plant('sol', at(4));
     run(battle, 21);
     expect(battle.zombies[0].eating).toBeTruthy();
@@ -141,6 +276,15 @@ describe('batalha', () => {
     expect(log).toEqual(['plantEaten']);
     expect(battle.status).toBe('lost');
     expect(battle.plant('tiro', at(0))).toBe('unavailable');
+  });
+
+  it('a mordida avisa quanto da planta sobrou', () => {
+    const battle = start();
+    const left: number[] = [];
+    battle.events.on('bitten', (bite) => left.push(bite.left));
+    battle.plant('muro', at(6));
+    run(battle, 40);
+    expect(left).toEqual([0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0]);
   });
 
   it('ninguém atira antes de o zumbi entrar no gramado', () => {
@@ -151,5 +295,617 @@ describe('batalha', () => {
     run(battle, 2);
     expect(battle.zombies).toHaveLength(1);
     expect(attacks).toBe(0);
+  });
+});
+
+describe('gigante', () => {
+  const giantWave = { waves: [{ at: 1, zombies: ['gigante'] }] };
+  /** Corre até ele ficar a `x` do começo do gramado. */
+  const walkTo = (battle: Battle, x: number) => {
+    run(battle, 1.1);
+    battle.zombies[0].x = x;
+  };
+
+  it('ergue o tronco antes de bater, e um golpe só derruba qualquer planta', () => {
+    const battle = start(giantWave);
+    battle.plant('muro', { col: 3, row: 0 });
+    walkTo(battle, 3.7);
+    run(battle, 0.9);
+    expect(battle.plants).toHaveLength(1);
+    run(battle, 0.2);
+    expect(battle.plants).toHaveLength(0);
+    expect(log).toContain('plantEaten');
+  });
+
+  it('descansa depois do golpe e só então volta a andar', () => {
+    const battle = start(giantWave);
+    battle.plant('muro', { col: 3, row: 0 });
+    walkTo(battle, 3.7);
+    run(battle, 1.1);
+    const { x } = battle.zombies[0];
+    run(battle, 0.8);
+    expect(battle.zombies[0].x).toBe(x);
+    run(battle, 0.5);
+    expect(battle.zombies[0].x).toBeLessThan(x);
+  });
+
+  it('se a planta some no meio do golpe, ele bate no chão', () => {
+    const battle = start(giantWave);
+    const hits: (string | null)[] = [];
+    battle.events.on('smashed', ({ plantId }) => hits.push(plantId));
+    battle.plant('muro', { col: 3, row: 0 });
+    walkTo(battle, 3.7);
+    run(battle, 0.5);
+    battle.plants = [];
+    run(battle, 0.7);
+    expect(hits).toEqual([null]);
+  });
+
+  it('não cabe na boca da Carnívora: leva só uma mordida', () => {
+    const battle = start(giantWave);
+    battle.plant('boca', { col: 2, row: 0 });
+    run(battle, 1.3);
+    battle.zombies[0].x = 3.1;
+    run(battle, 0.6);
+    expect(battle.zombies[0].health).toBe(940);
+    expect(log).not.toContain('caught');
+  });
+
+  it('a mina explode antes de ser esmagada', () => {
+    const battle = start(giantWave);
+    battle.plant('mina', { col: 3, row: 0 });
+    run(battle, 10.5);
+    battle.zombies[0].x = 3.8;
+    run(battle, 1.2);
+    expect(log).toContain('exploded');
+    expect(battle.zombies).toHaveLength(0);
+  });
+
+  it('o cortador também derruba o gigante', () => {
+    const battle = start(giantWave);
+    walkTo(battle, -0.5);
+    run(battle, 1);
+    expect(battle.zombies).toHaveLength(0);
+  });
+});
+
+describe('zumbi do balão', () => {
+  const waves = [{ at: 1, zombies: ['balao'] }];
+  const flight = (...cards: [string, number][]) => {
+    const battle = start({ waves });
+    cards.forEach(([id, col]) => battle.plant(id, { col, row: 0 }));
+    run(battle, 1.1);
+    return battle;
+  };
+
+  it('voa mais rápido, por cima das plantas, sem parar para comer', () => {
+    const battle = flight(['muro', 6]);
+    const [target] = battle.zombies;
+    target.x = 7;
+    run(battle, 4);
+    expect(target.x).toBeCloseTo(5, 1);
+    expect(battle.plants[0].health).toBe(500);
+  });
+
+  it('nenhuma planta comum o alcança: nem tiro, nem arremesso, nem boca, nem mina', () => {
+    const battle = flight(['tiro', 0], ['arco', 1], ['boca', 4], ['mina', 3]);
+    const [target] = battle.zombies;
+    const attacks: string[] = [];
+    battle.events.on('attack', ({ plantId }) => attacks.push(plantId));
+    run(battle, 15);
+    expect(attacks).toEqual([]);
+    expect(target).toMatchObject({ health: 100, flying: true });
+  });
+
+  it('o cortador não o alcança, e ele chega à casa', () => {
+    const battle = flight();
+    run(battle, 25);
+    expect(battle.status).toBe('lost');
+    expect(battle.mowers[0].running).toBe(false);
+  });
+
+  it('um espinho estoura o balão sem ferir; ele cai, espera e segue a pé', () => {
+    const battle = flight(['alto', 0]);
+    const [target] = battle.zombies;
+    let fell = 0;
+    battle.events.on('popped', () => fell++);
+    while (target.flying && battle.time < 20) battle.update(1 / 60);
+    expect(fell).toBe(1);
+    expect(target.health).toBe(100);
+    const { x } = target;
+    run(battle, 0.3);
+    expect(target.x).toBe(x);
+    run(battle, 1.5);
+    expect(target.x).toBeLessThan(x);
+    run(battle, 12);
+    expect(log).toContain('zombieDied');
+  });
+
+  it('o cacto avisa quando se estica e quando volta', () => {
+    const battle = flight(['alto', 0]);
+    const aims: boolean[] = [];
+    battle.events.on('aimed', ({ high }) => aims.push(high));
+    run(battle, 12);
+    expect(aims).toEqual([true, false]);
+  });
+
+  it('o tiro alto não acerta quem anda, e o baixo não acerta quem voa', () => {
+    const battle = flight(['alto', 0]);
+    const [target] = battle.zombies;
+    target.x = 8;
+    const walker = { ...target, id: 'a-pe', stats: zombie, flying: false, x: 4 };
+    battle.zombies.push(walker);
+    while (target.flying && battle.time < 20) battle.update(1 / 60);
+    expect(walker.health).toBe(100);
+  });
+
+  it('quem voa por cima não faz o cacto se enterrar', () => {
+    const battle = flight(['alto', 3]);
+    battle.zombies[0].x = 3;
+    run(battle, 0.3);
+    expect(battle.plants[0].burrowed).toBe(false);
+  });
+});
+
+describe('cortador de grama', () => {
+  beforeEach(() => {
+    log = [];
+  });
+
+  /** Segundos que o zumbi leva da entrada até o cortador. */
+  const CROSSING = 41;
+  const rows = (count: number) => ({ ...map, grid: { ...map.grid, rows: count } });
+
+  it('cada fileira começa com um, parado', () => {
+    const battle = start({}, rows(3));
+    expect(battle.mowers.map(({ row, running }) => [row, running])).toEqual([
+      [0, false],
+      [1, false],
+      [2, false],
+    ]);
+  });
+
+  it('espera o zumbi sair do gramado para ligar', () => {
+    const battle = start();
+    run(battle, 1 + CROSSING - 4);
+    expect(battle.zombies).toHaveLength(1);
+    expect(battle.mowers[0].running).toBe(false);
+  });
+
+  it('salva a casa do zumbi que passou, por mais forte que ele seja', () => {
+    zombie.health = 1e6;
+    const battle = start();
+    run(battle, 1 + CROSSING);
+    zombie.health = 100;
+    expect(log).toEqual(['mowerStarted', 'zombieDied']);
+    expect(battle.status).toBe('won');
+  });
+
+  it('atravessa a fileira, leva todos os zumbis dela e vai embora', () => {
+    const battle = start({
+      waves: [
+        { at: 1, zombies: ['zumbi'] },
+        { at: 25, zombies: ['zumbi'] },
+        { at: 35, zombies: ['zumbi'] },
+        { at: 200, zombies: ['zumbi'] },
+      ],
+    });
+    run(battle, 1 + CROSSING + 5);
+    expect(log).toEqual(['mowerStarted', 'zombieDied', 'zombieDied', 'zombieDied']);
+    expect(battle.mowers).toEqual([]);
+  });
+
+  it('não mexe nas plantas nem nas outras fileiras', () => {
+    const battle = start(
+      {
+        waves: [
+          { at: 1, zombies: ['zumbi'] },
+          { at: 20, zombies: ['zumbi'] },
+          { at: 200, zombies: ['zumbi'] },
+        ],
+      },
+      rows(2),
+    );
+    run(battle, 1.1);
+    const { row } = battle.zombies[0];
+    // atrás do zumbi, para ele não parar para comer
+    run(battle, 20);
+    battle.plant('sol', { col: 8, row });
+    run(battle, CROSSING - 15);
+    expect(battle.zombies.map((other) => other.row)).toEqual([1 - row]);
+    expect(battle.plants).toHaveLength(1);
+    expect(battle.mowers.map((mower) => mower.row)).toEqual([1 - row]);
+  });
+
+  it('só salva uma vez: o próximo zumbi da fileira chega à casa', () => {
+    const battle = start({
+      waves: [
+        { at: 1, zombies: ['zumbi'] },
+        { at: 60, zombies: ['zumbi'] },
+      ],
+    });
+    run(battle, 120);
+    expect(log).toEqual(['mowerStarted', 'zombieDied']);
+    expect(battle.status).toBe('lost');
+  });
+
+  it('funciona igual em uma máquina lenta', () => {
+    const battle = start();
+    run(battle, 1 + CROSSING + 5, 1);
+    expect(battle.status).toBe('won');
+  });
+
+  /** Põe quatro zumbis na fileira, nestes lugares. */
+  const withZombies = (spots: number[]) => {
+    const battle = start({ waves: [{ at: 0, zombies: spots.map(() => 'zumbi') }] });
+    battle.update(0.001);
+    battle.zombies.forEach((item, i) => (item.x = spots[i]));
+    return battle;
+  };
+  const lost = (battle: Battle) => battle.zombies.map(({ health }) => zombie.health - health);
+
+  it('o espinho atravessa até 3 zumbis e perde 1 de dano a cada um', () => {
+    const battle = withZombies([5, 6, 7, 8]);
+    battle.plant('espinho', at(0));
+    const landed: boolean[] = [];
+    battle.events.on('shotLanded', ({ stops }) => landed.push(stops));
+    while (landed.length < 3 && battle.time < 5) battle.update(1 / 60);
+    run(battle, 0.3);
+    expect(lost(battle)).toEqual([20, 19, 18, 0]);
+    expect(landed).toEqual([false, false, true]);
+  });
+
+  it('um quadro lento não faz o espinho pular nem repetir zumbis', () => {
+    const battle = withZombies([5, 5.1, 5.2, 8]);
+    battle.plant('espinho', at(0));
+    for (let i = 0; i < 12; i++) battle.update(0.25);
+    expect(lost(battle).slice(0, 3)).toEqual([20, 19, 18]);
+  });
+
+  it('o cacto se enterra quando um zumbi chega, e ninguém consegue mordê-lo', () => {
+    const battle = withZombies([5.2]);
+    const cues: string[] = [];
+    battle.events.on('burrowed', () => cues.push('entrou'));
+    battle.events.on('surfaced', () => cues.push('saiu'));
+    battle.plant('cacto', at(3));
+    battle.zombies[0].health = 1000;
+    run(battle, 18);
+    expect(log).not.toContain('plantEaten');
+    expect(battle.plants[0].health).toBe(200);
+    expect(battle.zombies[0].x).toBeLessThan(2);
+    expect(cues).toEqual(['entrou', 'saiu']);
+  });
+
+  it('enterrado, fere todos os que estão em cima, 15 por segundo, e não atira', () => {
+    const battle = withZombies([3, 3.3, 6]);
+    battle.plant('cacto', at(3));
+    battle.plants[0].age = 5;
+    battle.zombies.forEach((item) => Object.assign(item, { stats: { ...zombie, speed: 0 } }));
+    run(battle, 3.05);
+    expect(lost(battle)).toEqual([45, 45, 0]);
+    expect(battle.plants[0].burrowed).toBe(true);
+  });
+
+  it('enterrar interrompe o tiro que estava sendo preparado', () => {
+    const battle = withZombies([6]);
+    battle.plant('cacto', at(3));
+    battle.plants[0].age = 5;
+    run(battle, 0.5);
+    expect(battle.plants[0].windup).not.toBeNull();
+    battle.zombies[0].x = 3.2;
+    run(battle, 0.1);
+    expect(battle.plants[0].windup).toBeNull();
+  });
+});
+
+describe('zumbi saltador', () => {
+  const vault = { speed: 0.5, reach: 0.75, time: 1 };
+  const jumper: ZombieStats = { ...zombie, id: 'saltador', name: 'Saltador', vault };
+  const race = (...cards: [string, number][]) => {
+    extra = [jumper];
+    const battle = start({ waves: [{ at: 1, zombies: ['saltador'] }] });
+    cards.forEach(([id, col]) => battle.plant(id, { col, row: 0 }));
+    run(battle, 1.1);
+    return battle;
+  };
+
+  it('corre com a vara e salta a primeira planta, sem mordê-la', () => {
+    const battle = race(['muro', 4]);
+    const [target] = battle.zombies;
+    target.x = 6.75;
+    run(battle, 3.9);
+    expect(target.x).toBeCloseTo(4.8, 1);
+    run(battle, 1.2);
+    expect(target.x).toBeLessThan(3.6);
+    expect(target).toMatchObject({ hasPole: false, jump: null });
+    expect(battle.plants[0].health).toBe(500);
+  });
+
+  it('avisa o salto uma vez, larga a vara e come a planta seguinte', () => {
+    const battle = race(['muro', 5], ['sol', 2]);
+    let jumps = 0;
+    battle.events.on('vaulting', () => jumps++);
+    battle.zombies[0].x = 5.8;
+    run(battle, 14);
+    expect(jumps).toBe(1);
+    expect(log).toEqual(['plantEaten']);
+    expect(battle.plants.map(({ speciesId }) => speciesId)).toEqual(['muro']);
+  });
+
+  it('depois do salto anda na velocidade comum', () => {
+    const battle = race(['muro', 5]);
+    const [target] = battle.zombies;
+    target.x = 5.7;
+    run(battle, 2);
+    const { x } = target;
+    run(battle, 2);
+    expect(x - target.x).toBeCloseTo(0.5, 2);
+  });
+
+  it('no meio do salto os tiros não o acertam, mas a explosão sim', () => {
+    const battle = race(['tiro', 0], ['muro', 5]);
+    const [target] = battle.zombies;
+    target.x = 5.7;
+    run(battle, 0.1);
+    expect(target.jump).not.toBeNull();
+    let hits = 0;
+    battle.events.on('shotLanded', () => hits++);
+    run(battle, 0.8);
+    expect(hits).toBe(0);
+
+    const mined = race(['mina', 5]);
+    mined.zombies[0].x = 8;
+    mined.zombies[0].health = 100;
+    mined.plants[0].age = 11;
+    run(mined, 8);
+    expect(log).toContain('exploded');
+    expect(log).toContain('zombieDied');
+  });
+});
+
+describe('escolha das cartas', () => {
+  it('a fase espera a escolha, e só as escolhidas podem ser plantadas', () => {
+    const battle = start({ slots: 2 });
+    expect(battle.status).toBe('choosing');
+    run(battle, 5);
+    expect(battle.time).toBe(0);
+    expect(battle.plant('sol', at(0))).toBe('unavailable');
+    battle.begin(['sol', 'tiro']);
+    expect(battle.status).toBe('playing');
+    expect(battle.cards).toEqual(['sol', 'tiro']);
+    expect(battle.plant('muro', at(0))).toBe('unavailable');
+    expect(battle.plant('sol', at(0))).toBe('ok');
+  });
+
+  it('recusa carta demais, repetida, desconhecida ou nenhuma', () => {
+    const battle = start({ slots: 2 });
+    for (const cards of [['sol', 'tiro', 'muro'], ['sol', 'sol'], ['outra'], []]) {
+      battle.begin(cards);
+      expect(battle.status).toBe('choosing');
+    }
+  });
+});
+
+describe('esteira', () => {
+  const conveyor = { every: 2, capacity: 3, cards: ['tiro', 'muro'] };
+  const roll = () => start({ conveyor, startingSun: 0, waves: [{ at: 60, zombies: ['zumbi'] }] });
+
+  it('entrega uma planta por vez, até encher', () => {
+    const battle = roll();
+    run(battle, 0.1);
+    expect(battle.belt).toHaveLength(1);
+    run(battle, 2);
+    expect(battle.belt).toHaveLength(2);
+    run(battle, 20);
+    expect(battle.belt).toHaveLength(3);
+    battle.belt.forEach(({ speciesId }) => expect(conveyor.cards).toContain(speciesId));
+  });
+
+  it('plantar é de graça, gasta a carta e só vale para o que está nela', () => {
+    const battle = roll();
+    run(battle, 0.1);
+    const [{ speciesId }] = battle.belt;
+    const other = conveyor.cards.find((id) => id !== speciesId)!;
+    expect(battle.plant(other, at(1))).toBe('unavailable');
+    expect(battle.plant(speciesId, at(1))).toBe('ok');
+    expect(battle.sun).toBe(0);
+    expect(battle.belt).toHaveLength(0);
+    expect(battle.plant(speciesId, at(2))).toBe('unavailable');
+  });
+
+  it('não cai sol do céu', () => {
+    const battle = start({ conveyor, skySun: { amount: 25, every: 1 } });
+    run(battle, 10);
+    expect(battle.drops).toHaveLength(0);
+  });
+});
+
+describe('zumbi-bandeira', () => {
+  const rally = { reach: 1.5, speed: 1.15, damage: 1.25, health: 1.2 };
+  const bearer: ZombieStats = { ...zombie, id: 'bandeira', name: 'Bandeira', rally };
+  const garden = { ...map, grid: { ...map.grid, rows: 4 } };
+  /** O da bandeira na fileira 1, x = 6, e um zumbi onde o teste pedir. */
+  const meet = (row: number, x: number, kind = 'zumbi') => {
+    extra = [bearer];
+    const battle = start({ waves: [{ at: 1, zombies: ['bandeira', kind] }] }, garden);
+    run(battle, 1);
+    const [leader, other] = battle.zombies;
+    Object.assign(leader, { row: 1, x: 6 });
+    Object.assign(other, { row, x });
+    return { battle, leader, other };
+  };
+
+  it.each([
+    [0, 7.4, true],
+    [1, 4.6, true],
+    [2, 6, true],
+    [3, 6, false],
+    [1, 7.8, false],
+  ])('na fileira %i, em x = %f, fortalece: %s', (row, x, inside) => {
+    const { battle, leader, other } = meet(row, x);
+    run(battle, 0.05);
+    expect(!!other.boost).toBe(inside);
+    expect(leader.boost).toBeNull();
+  });
+
+  it('quem está perto anda 15% mais rápido', () => {
+    const { battle, leader, other } = meet(2, 6.5);
+    run(battle, 2);
+    expect(6.5 - other.x).toBeCloseTo((6 - leader.x) * 1.15, 1);
+    expect(6.5 - other.x).toBeGreaterThan(6 - leader.x);
+  });
+
+  it('a mordida tira mais vida da planta', () => {
+    const { battle, other } = meet(2, 6.5);
+    battle.plant('muro', { col: 6, row: 2 });
+    run(battle, 0.6);
+    expect(other.boost).toBe(rally);
+    expect(battle.plants[0].health).toBe(500 - 62.5);
+  });
+
+  it('ganha vida uma vez só, mesmo saindo e voltando', () => {
+    const { battle, leader, other } = meet(2, 6);
+    run(battle, 0.05);
+    expect(other.health).toBe(120);
+    other.x = 9;
+    run(battle, 0.05);
+    expect(other.boost).toBeNull();
+    other.x = leader.x;
+    run(battle, 0.05);
+    expect(other.health).toBe(120);
+  });
+
+  it('sem quem carregue a bandeira, a força acaba e a vida extra fica', () => {
+    const { battle, leader, other } = meet(2, 6);
+    run(battle, 0.05);
+    battle.zombies = battle.zombies.filter((each) => each !== leader);
+    run(battle, 0.05);
+    expect(other).toMatchObject({ boost: null, health: 120 });
+  });
+
+  it('também apressa quem está no balão', () => {
+    const { battle, other } = meet(2, 6, 'balao');
+    run(battle, 1);
+    expect(6 - other.x).toBeCloseTo(0.575, 2);
+  });
+});
+
+describe('zumbi-porta', () => {
+  const shielded: ZombieStats = { ...zombie, id: 'porta', name: 'Porta', shield: true };
+  /** Uma planta na coluna 2 e o da porta parado em x, com outro zumbi atrás se o teste pedir. */
+  const face = (kind: string, x: number, behind?: string) => {
+    extra = [shielded];
+    log = [];
+    const battle = start({ waves: [{ at: 1, zombies: ['porta', ...(behind ? [behind] : [])] }] });
+    battle.events.on('blocked', () => log.push('blocked'));
+    battle.plant(kind, at(2));
+    run(battle, 1.05);
+    const [door, other] = battle.zombies;
+    door.x = x;
+    if (other) other.x = x + 0.4;
+    return { battle, door, other };
+  };
+
+  it.each(['tiro', 'dupla'])('a porta segura o golpe de "%s", sem ferir', (kind) => {
+    const { battle, door } = face(kind, 6);
+    run(battle, 4);
+    expect(door.health).toBe(100);
+    expect(log).toContain('blocked');
+  });
+
+  it('o tiro para na porta e não chega em quem está atrás', () => {
+    const { battle, other } = face('tiro', 6, 'zumbi');
+    const stops: boolean[] = [];
+    battle.events.on('shotLanded', (hit) => stops.push(hit.stops));
+    run(battle, 4);
+    expect(other.health).toBe(100);
+    expect(stops).toContain(true);
+  });
+
+  it('o tiro que perfura atravessa a porta e fere os dois', () => {
+    const { battle, door, other } = face('espinho', 6, 'zumbi');
+    run(battle, 2);
+    expect(door.health).toBe(80);
+    expect(other.health).toBe(81);
+    expect(log).not.toContain('blocked');
+  });
+
+  it('o arremesso cai por cima da porta', () => {
+    const { battle } = face('arco', 6);
+    run(battle, 3);
+    expect(log).toContain('zombieDied');
+  });
+
+  it('a planta perfurante enterrada também o fere', () => {
+    const { battle, door } = face('cacto', 2.5);
+    run(battle, 1.5);
+    expect(door.health).toBeLessThan(100);
+  });
+
+  it('a boca não o engole', () => {
+    const { battle } = face('boca', 3);
+    run(battle, 2);
+    expect(log).not.toContain('caught');
+    expect(battle.zombies).toHaveLength(1);
+  });
+
+  it('a mina não se gasta com ele, mas outro zumbi a dispara', () => {
+    const { battle, door, other } = face('mina', 8, 'zumbi');
+    run(battle, 10);
+    Object.assign(door, { x: 2.7 });
+    Object.assign(other, { x: 6 });
+    run(battle, 0.5);
+    expect(log).not.toContain('exploded');
+    other.x = 2.7;
+    run(battle, 0.5);
+    expect(log).toContain('exploded');
+    expect(battle.zombies).toEqual([door]);
+  });
+
+  it('o cortador de grama passa por cima dele', () => {
+    const { battle, door } = face('muro', 6);
+    door.x = -0.6;
+    run(battle, 0.5);
+    expect(log).toContain('zombieDied');
+  });
+});
+
+describe('pá', () => {
+  it('arranca a planta, libera o quadrado e não devolve o sol', () => {
+    const battle = start();
+    battle.plant('muro', at(3));
+    const { sun } = battle;
+    const dug: string[] = [];
+    battle.events.on('dugUp', ({ plantId }) => dug.push(plantId));
+
+    expect(battle.dig(at(3))).toBe(true);
+    expect(battle.plants).toEqual([]);
+    expect(dug).toHaveLength(1);
+    expect(battle.sun).toBe(sun);
+    expect(battle.plant('tiro', at(3))).toBe('ok');
+  });
+
+  it('em um quadrado vazio, não faz nada', () => {
+    const battle = start();
+    battle.plant('muro', at(3));
+    expect(battle.dig(at(2))).toBe(false);
+    expect(battle.plants).toHaveLength(1);
+  });
+
+  it('só funciona com a fase andando', () => {
+    const battle = start();
+    battle.plant('muro', at(3));
+    battle.status = 'lost';
+    expect(battle.dig(at(3))).toBe(false);
+  });
+
+  it('a mina arrancada não explode mais', () => {
+    log = [];
+    const battle = start({ waves: [{ at: 20, zombies: ['zumbi'] }] });
+    battle.plant('mina', at(8));
+    run(battle, 15);
+    battle.dig(at(8));
+    run(battle, 8);
+    expect(log).not.toContain('exploded');
   });
 });

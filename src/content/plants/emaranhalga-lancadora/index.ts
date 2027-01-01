@@ -11,6 +11,7 @@ export const emaranhalgaLancadora: PlantSpecies = {
   name: 'Emaranhapulta',
   traits: ['catapult'],
   habitat: { favorite: 'water', lives: ['land', 'water'] },
+  about: 'Arremessa algas em arco, por cima de portas. É o arremesso mais forte.',
   attackLabel: 'Arremessar',
   battle: {
     cost: 175,
@@ -22,9 +23,8 @@ export const emaranhalgaLancadora: PlantSpecies = {
   card: {
     colors: ['#38b3a4', '#0f6b6b'],
     portrait: {
-      yaw: 0.12,
-      camera: [0.27, 0.77, 2.22],
-      lookAt: [0.035, 0.49, 0],
+      face: [0.04, 0.44, 0.15],
+      size: 0.74,
       time: 0.3,
       bend: { braco1: [0, 0, 0.42] },
       follow: { bone: 'alga', to: 'concha' },

@@ -1,6 +1,6 @@
 import type { PlantSpecies } from '@/engine/actors/species';
 import { loadModel, loadPainting } from '@/engine/assets';
-import { plantToon } from '@/engine/render/toon';
+import { characterToon } from '@/engine/render/toon';
 import { soundsIn } from '../sounds';
 import { CarnivoraActor } from './CarnivoraActor';
 
@@ -12,18 +12,20 @@ export const carnivora: PlantSpecies = {
   name: 'Carnívora',
   traits: [],
   habitat: { favorite: 'land', lives: ['land'] },
+  about:
+    'Engole um zumbi inteiro, de perto, e passa 40 segundos mastigando. O gigante não cabe na boca.',
   attackLabel: 'Morder',
   refusal: 'Aí não! Vou me afogar!',
   battle: {
     cost: 150,
     recharge: 7.5,
     health: 300,
-    attack: { kind: 'swallow', reach: 1.15, windup: 0.54, digest: 40, rest: 2 },
+    attack: { kind: 'swallow', reach: 1.15, windup: 0.54, digest: 40, rest: 2, bite: 60 },
   },
 
   card: {
     colors: ['#ffb36b', '#c2473f'],
-    portrait: { yaw: 0.75, camera: [0.1, 0.95, 3.1], lookAt: [0.09, 0.66, 0], time: 0.8 },
+    portrait: { face: [0.09, 0.65, 0.26], size: 0.96, time: 0.8 },
   },
   closeUp: ({ tall }) =>
     tall
@@ -46,7 +48,7 @@ export const carnivora: PlantSpecies = {
       loadModel(`${FOLDER}/model.glb`),
       loadPainting(`${FOLDER}/body.jpg`),
     ]);
-    const material = plantToon({ map: painting });
+    const material = characterToon({ map: painting });
     return (world, id) => new CarnivoraActor(world, carnivora, id, { model, material });
   },
 };

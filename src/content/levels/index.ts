@@ -1,88 +1,239 @@
-import type { BattleLevel, Wave } from '@/domain/battle/types';
+import type { BattleLevel, Conveyor, Wave } from '@/domain/battle/types';
+import { PLANTS } from '../plants';
 
-/** Vagas de plantas em cada fase. */
+/** Quantas plantas a pessoa leva para a fase. */
 export const CARD_SLOTS = 5;
 
-const group = (count: number, id: string) => Array.from({ length: count }, () => id);
+/** Todas as plantas do jogo, da mais barata para a mais cara. */
+const EVERY_PLANT = PLANTS.toSorted((a, b) => a.battle.cost - b.battle.cost).map(({ id }) => id);
 
-/** Uma onda: segundo em que entra, zumbis comuns e zumbis de vaso. */
-const wave = (at: number, common: number, pots = 0): Wave => ({
+/** Os nomes curtos dos zumbis nas ondas. Entram nesta ordem: a bandeira puxa e os grandes vêm atrás. */
+const KINDS = {
+  bandeira: 'zumbi-bandeira',
+  padrao: 'zumbi-basico',
+  zumbinho: 'zumbinho',
+  saltador: 'zumbi-saltador',
+  vaso: 'zumbi-de-vaso',
+  balde: 'zumbi-de-balde',
+  porta: 'zumbi-porta',
+  balao: 'zumbi-do-balao',
+  gigante: 'gigante',
+} as const;
+type Kind = keyof typeof KINDS;
+type Group = Partial<Record<Kind, number>>;
+
+/** Uma onda: segundo em que entra e quantos zumbis de cada tipo. */
+const wave = (at: number, group: Group): Wave => ({
   at,
-  zombies: [...group(common, 'zumbi-comum'), ...group(pots, 'zumbi-de-vaso')],
+  zombies: (Object.keys(KINDS) as Kind[]).flatMap((kind) =>
+    Array.from({ length: group[kind] ?? 0 }, () => KINDS[kind]),
+  ),
 });
-const hugeWave = (at: number, common: number, pots = 0): Wave => ({
-  ...wave(at, common, pots),
+/** Uma grande horda, com aviso, uma bandeira no andamento da fase e sempre um zumbi-bandeira na frente. */
+const flag = (at: number, group: Group): Wave => ({
+  ...wave(at, { ...group, bandeira: 1 }),
   huge: true,
 });
 
-const dayGarden = (number: number, waves: readonly Wave[]): BattleLevel => ({
+/** O sol que a fase dá sozinha: o do começo e, a cada `every` segundos, 25 do céu. */
+interface FreeSun {
+  start: number;
+  every: number;
+}
+
+/**
+ * Da fase 3 em diante chegam os zumbis que aguentam mais. A Noz ocupa a vaga da solar, e a Emaranhapulta,
+ * mais cara e mais forte, a do Repolho-pulta. A Carnívora entra no lugar da Batata-mina e, da fase 4 em
+ * diante, dá a vaga ao Cacto, o único que alcança os zumbis do balão. Da fase 8 em diante, o Repolho-pulta
+ * entra no lugar da Dispara-ervilha: o arremesso passa por cima das portas.
+ */
+const FIRST_HARD_LEVEL = 3;
+const FIRST_BALLOON_LEVEL = 4;
+const FIRST_DOOR_LEVEL = 8;
+
+/** Cinco plantas que combinam com a fase. Os testes conferem que ela se vence com elas. */
+export const suggestedCards = (number: number): readonly string[] => [
+  'girassol',
+  number < FIRST_DOOR_LEVEL ? 'dispara-ervilha' : 'repolho-pulta',
+  number < FIRST_HARD_LEVEL ? 'dispara-ervilha-solar' : 'noz',
+  number < FIRST_HARD_LEVEL ? 'repolho-pulta' : 'emaranhalga-lancadora',
+  number < FIRST_HARD_LEVEL ? 'batata-mina' : number < FIRST_BALLOON_LEVEL ? 'carnivora' : 'cacto',
+];
+
+const base = (number: number, waves: readonly Wave[]) => ({
   id: `jardim-${number}`,
   name: `Jardim de dia ${number}`,
   scenarioId: 'jardim-de-dia',
-  cards: ['dispara-ervilha-solar', 'emaranhalga-lancadora', 'carnivora'],
-  startingSun: 150,
-  skySun: { amount: 25, every: 9 },
   waves,
 });
 
-/** Todas as fases, na ordem. A dificuldade sobe com mais zumbis e, da 3 em diante, com vasos. */
+const dayGarden = (number: number, sun: FreeSun, waves: readonly Wave[]): BattleLevel => ({
+  ...base(number, waves),
+  cards: EVERY_PLANT,
+  slots: CARD_SLOTS,
+  startingSun: sun.start,
+  skySun: { amount: 25, every: sun.every },
+});
+
+/** Fase de esteira: nada de sol nem de escolha, as plantas vêm sozinhas. */
+const beltGarden = (number: number, conveyor: Conveyor, waves: readonly Wave[]): BattleLevel => ({
+  ...base(number, waves),
+  cards: [...new Set(conveyor.cards)],
+  conveyor,
+  startingSun: 0,
+  skySun: { amount: 0, every: 1 },
+});
+
+/**
+ * Todas as fases, na ordem. Cada uma apresenta no máximo um zumbi novo, e o padrão é sempre o mais comum:
+ * 2 zumbinho, 3 vaso, 4 balão, 5 gigante como chefão, 6 saltador, 7 balde, 8 porta. Da 9 em diante eles se misturam,
+ * e a 10 fecha com quatro bandeiras e dois gigantes.
+ * O sol sobe junto, medido por simulação: `content.test.ts` acusa se faltar ou sobrar demais.
+ */
 export const LEVELS: readonly BattleLevel[] = [
-  dayGarden(1, [
-    wave(22, 1),
-    wave(40, 1),
-    wave(55, 1),
-    wave(68, 2),
-    wave(82, 2),
-    wave(95, 2),
-    hugeWave(112, 5),
+  dayGarden(1, { start: 200, every: 7 }, [
+    wave(22, { padrao: 1 }),
+    wave(40, { padrao: 1 }),
+    wave(55, { padrao: 1 }),
+    wave(68, { padrao: 2 }),
+    wave(82, { padrao: 2 }),
+    wave(95, { padrao: 2 }),
+    flag(112, { padrao: 5 }),
   ]),
-  dayGarden(2, [
-    wave(20, 1),
-    wave(36, 1),
-    wave(50, 2),
-    wave(63, 2),
-    wave(76, 3),
-    wave(89, 3),
-    wave(102, 3),
-    hugeWave(120, 8),
+  dayGarden(2, { start: 200, every: 7 }, [
+    wave(20, { padrao: 1 }),
+    wave(36, { padrao: 1 }),
+    wave(50, { padrao: 2 }),
+    wave(63, { padrao: 2 }),
+    wave(76, { padrao: 3 }),
+    wave(89, { padrao: 2, zumbinho: 1 }),
+    wave(102, { padrao: 3 }),
+    flag(120, { padrao: 6, zumbinho: 2 }),
   ]),
-  dayGarden(3, [
-    wave(20, 1),
-    wave(35, 2),
-    wave(49, 1, 1),
-    wave(62, 3),
-    hugeWave(76, 4, 2),
-    wave(94, 2, 1),
-    wave(107, 3, 1),
-    wave(120, 3, 2),
-    hugeWave(138, 6, 4),
+  dayGarden(3, { start: 200, every: 6 }, [
+    wave(20, { padrao: 1 }),
+    wave(35, { padrao: 1, zumbinho: 2 }),
+    wave(49, { padrao: 1, vaso: 1 }),
+    wave(62, { padrao: 3 }),
+    flag(76, { padrao: 3, zumbinho: 2, vaso: 2 }),
+    wave(94, { padrao: 2, vaso: 1 }),
+    wave(107, { padrao: 3, vaso: 1 }),
+    wave(120, { padrao: 2, zumbinho: 2, vaso: 2 }),
+    flag(138, { padrao: 5, zumbinho: 2, vaso: 4 }),
   ]),
-  dayGarden(4, [
-    wave(19, 1),
-    wave(33, 2),
-    wave(46, 2, 1),
-    wave(58, 2, 2),
-    hugeWave(72, 5, 3),
-    wave(89, 3, 2),
-    wave(101, 3, 3),
-    wave(113, 3, 3),
-    wave(125, 4, 3),
-    hugeWave(143, 7, 6),
+  dayGarden(4, { start: 325, every: 5 }, [
+    wave(19, { padrao: 1 }),
+    wave(33, { padrao: 1, zumbinho: 2 }),
+    wave(46, { padrao: 2, vaso: 1 }),
+    wave(58, { padrao: 2, vaso: 2 }),
+    flag(72, { padrao: 5, vaso: 3 }),
+    wave(89, { padrao: 2, vaso: 2, balao: 1 }),
+    wave(101, { padrao: 2, zumbinho: 2, vaso: 3 }),
+    wave(113, { padrao: 3, vaso: 2, balao: 1 }),
+    wave(125, { padrao: 4, vaso: 3 }),
+    flag(143, { padrao: 5, zumbinho: 1, vaso: 4, balao: 2 }),
   ]),
-  dayGarden(5, [
-    wave(18, 1),
-    wave(30, 2),
-    wave(42, 2, 1),
-    wave(54, 2, 2),
-    hugeWave(67, 5, 4),
-    wave(83, 3, 3),
-    wave(95, 3, 4),
-    hugeWave(108, 5, 6),
-    wave(124, 4, 4),
-    wave(136, 4, 5),
-    wave(148, 4, 5),
-    hugeWave(166, 7, 10),
+  dayGarden(5, { start: 350, every: 4 }, [
+    wave(18, { padrao: 1 }),
+    wave(30, { padrao: 2 }),
+    wave(42, { padrao: 2, vaso: 1 }),
+    wave(54, { padrao: 3, vaso: 2 }),
+    flag(67, { padrao: 6, vaso: 3 }),
+    wave(83, { padrao: 3, vaso: 2, balao: 1 }),
+    wave(95, { padrao: 3, zumbinho: 2, vaso: 3 }),
+    flag(108, { padrao: 6, zumbinho: 1, vaso: 4 }),
+    wave(124, { padrao: 4, vaso: 3, balao: 1 }),
+    wave(136, { padrao: 4, vaso: 4 }),
+    wave(148, { padrao: 4, zumbinho: 2, vaso: 3 }),
+    flag(166, { padrao: 9, vaso: 7, gigante: 1 }),
   ]),
+  dayGarden(6, { start: 400, every: 5 }, [
+    wave(19, { padrao: 1 }),
+    wave(32, { saltador: 1 }),
+    wave(45, { padrao: 2, zumbinho: 1 }),
+    wave(57, { padrao: 2, saltador: 1 }),
+    flag(71, { padrao: 5, vaso: 2, saltador: 2 }),
+    wave(88, { padrao: 3, vaso: 2 }),
+    wave(100, { padrao: 2, zumbinho: 2, saltador: 2 }),
+    wave(112, { padrao: 3, vaso: 3, balao: 1 }),
+    wave(124, { padrao: 3, vaso: 2, saltador: 2 }),
+    flag(142, { padrao: 6, zumbinho: 2, vaso: 4, saltador: 3 }),
+  ]),
+  dayGarden(7, { start: 350, every: 5 }, [
+    wave(19, { padrao: 1 }),
+    wave(32, { padrao: 2, zumbinho: 1 }),
+    wave(45, { padrao: 1, balde: 1 }),
+    wave(58, { padrao: 3, vaso: 1 }),
+    flag(72, { padrao: 5, vaso: 2, balde: 1 }),
+    wave(89, { padrao: 3, saltador: 2 }),
+    wave(101, { padrao: 2, zumbinho: 2, balde: 2 }),
+    wave(113, { padrao: 3, vaso: 2, balde: 1 }),
+    wave(125, { padrao: 3, saltador: 1, balde: 2 }),
+    flag(143, { padrao: 6, zumbinho: 2, vaso: 2, balde: 4 }),
+  ]),
+  dayGarden(8, { start: 550, every: 4 }, [
+    wave(18, { padrao: 2 }),
+    wave(30, { padrao: 1, saltador: 1 }),
+    wave(42, { padrao: 2, porta: 1 }),
+    wave(54, { padrao: 2, zumbinho: 1, balde: 1 }),
+    flag(67, { padrao: 5, vaso: 2, saltador: 2 }),
+    wave(83, { padrao: 3, vaso: 1, balao: 1 }),
+    wave(95, { padrao: 3, zumbinho: 2, balde: 2 }),
+    flag(108, { padrao: 5, vaso: 3, balde: 1 }),
+    wave(124, { padrao: 3, saltador: 1, balao: 1 }),
+    wave(136, { padrao: 4, vaso: 1, balde: 1, porta: 1 }),
+    flag(154, { padrao: 7, zumbinho: 2, saltador: 1, vaso: 1, balde: 1, porta: 2, balao: 1 }),
+  ]),
+  dayGarden(9, { start: 550, every: 4 }, [
+    wave(18, { padrao: 2 }),
+    wave(30, { padrao: 2, vaso: 1 }),
+    wave(42, { padrao: 2, saltador: 1, vaso: 1 }),
+    wave(54, { padrao: 2, zumbinho: 2, balde: 1 }),
+    flag(67, { padrao: 5, vaso: 3, balao: 1 }),
+    wave(83, { padrao: 3, saltador: 1, porta: 1 }),
+    wave(95, { padrao: 3, zumbinho: 2, vaso: 1 }),
+    flag(108, { padrao: 6, vaso: 3 }),
+    wave(124, { padrao: 3, vaso: 2, balao: 1 }),
+    wave(136, { padrao: 3, saltador: 1, balde: 1 }),
+    wave(148, { padrao: 4, zumbinho: 2, vaso: 1, porta: 2 }),
+    flag(166, { padrao: 8, zumbinho: 2, saltador: 1, vaso: 2, balde: 2, porta: 2, balao: 1 }),
+  ]),
+  beltGarden(
+    10,
+    {
+      every: 3.5,
+      capacity: 7,
+      cards: [
+        ...['dispara-ervilha', 'dispara-ervilha', 'duplaervilha', 'duplaervilha', 'cacto', 'cacto'],
+        ...['emaranhalga-lancadora', 'emaranhalga-lancadora', 'repolho-pulta', 'noz', 'noz'],
+        ...['batata-mina', 'carnivora', 'cacto'],
+      ],
+    },
+    [
+      wave(16, { padrao: 2 }),
+      wave(28, { padrao: 2, zumbinho: 1 }),
+      wave(40, { padrao: 2, saltador: 1 }),
+      flag(54, { padrao: 5, zumbinho: 2, vaso: 2 }),
+      wave(70, { padrao: 3, vaso: 2, balao: 1 }),
+      wave(82, { padrao: 3, saltador: 2, balde: 1 }),
+      flag(96, { padrao: 6, vaso: 3, balde: 2 }),
+      wave(112, { padrao: 3, zumbinho: 2, balao: 1 }),
+      wave(124, { padrao: 3, saltador: 2, porta: 1 }),
+      flag(140, { padrao: 6, vaso: 3, balde: 2, gigante: 1 }),
+      wave(158, { padrao: 3, vaso: 2, balao: 2 }),
+      wave(170, { padrao: 4, saltador: 2, balde: 1, porta: 1 }),
+      flag(188, {
+        padrao: 7,
+        zumbinho: 3,
+        saltador: 2,
+        vaso: 3,
+        balde: 2,
+        porta: 2,
+        balao: 1,
+        gigante: 1,
+      }),
+    ],
+  ),
 ];
 
 /** A fase que vem depois, se houver. */

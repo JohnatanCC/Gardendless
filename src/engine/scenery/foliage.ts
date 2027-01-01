@@ -11,12 +11,13 @@ import {
   type Object3D,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { smoothstep, TAU } from '@/core/math';
+import { damp, smoothstep, TAU } from '@/core/math';
 import type { Random } from '@/core/random';
 import type { Frame } from '../frame';
 import { bare, cartoonInstances, cartoonMesh, paint, placed, rounded } from '../render/cartoonMesh';
 import { THIN_INK } from '../render/ink';
 import { toon } from '../render/toon';
+import type { GardenWorld } from '../world/GardenWorld';
 import type { SceneryBuilder } from './types';
 
 /** Bolota de folhas: x, y, z e raio. */
@@ -25,6 +26,8 @@ type Ball = readonly [number, number, number, number];
 type LeafColors = readonly [low: string, high: string];
 
 const FORWARD = new Vector3(0, 0, 1);
+/** O que cai quando se sacode uma árvore ou um arbusto. */
+const LEAVES = ['#5fae3c', '#8fce55', '#3f8f35'];
 
 /** Copa feita de bolotas, com marquinhas de folha por cima. */
 function leafyBlob(balls: readonly Ball[], [low, high]: LeafColors, marks: number, random: Random) {
@@ -93,14 +96,31 @@ function leafMarks(balls: readonly Ball[], low: Color, high: Color, count: numbe
   return mesh;
 }
 
-/** Faz cada peça balançar de leve, fora de compasso com as outras. */
+/** Faz cada peça balançar de leve, fora de compasso com as outras. Um clique sacode a mais próxima. */
 function swayer(random: Random, amount: number) {
-  const list: { object: Object3D; phase: number }[] = [];
+  const list: { object: Object3D; phase: number; shake: number }[] = [];
   return {
-    add: (object: Object3D) => void list.push({ object, phase: random.range(0, 6) }),
-    update({ time }: Frame) {
-      for (const { object, phase } of list) {
-        object.rotation.z = Math.sin(time * 0.8 + phase) * amount;
+    add: (object: Object3D) => void list.push({ object, phase: random.range(0, 6), shake: 0 }),
+    tap(at: Vector3, world: GardenWorld) {
+      const point = new Vector3();
+      const farness = ({ object }: { object: Object3D }) =>
+        object.getWorldPosition(point).setY(at.y).distanceTo(at);
+      const nearest = list.reduce((a, b) => (farness(b) < farness(a) ? b : a));
+      nearest.shake = 1;
+      world.particles.burst(at, {
+        colors: LEAVES,
+        count: world.calm ? 3 : 14,
+        speed: 1.3,
+        lift: 1.4,
+        size: 0.07,
+      });
+    },
+    update({ time, dt }: Frame) {
+      for (const item of list) {
+        const { object, phase } = item;
+        item.shake = damp(item.shake, 0, 3, dt);
+        object.rotation.z =
+          Math.sin(time * 0.8 + phase) * amount + Math.sin(time * 24) * 0.05 * item.shake;
         object.rotation.x = Math.sin(time * 0.63 + phase) * amount * 0.6;
       }
     },
@@ -158,14 +178,12 @@ export const trees =
       trunk.translate(0, height / 2, 0).computeVertexNormals();
       const crown = leafyBlob(balls(height), colors, 150, random);
       const tree = new Group().add(cartoonMesh(trunk, toon({ color: '#a26b48' })), crown);
-      // ficam longe do gramado: a sombra delas não apareceria
-      tree.traverse((part) => (part.castShadow = part.receiveShadow = false));
       tree.scale.setScalar(size);
       tree.position.set(x, -0.05, z);
       object.add(tree);
       sway.add(crown);
     }
-    return { object, update: sway.update };
+    return { object, update: sway.update, tap: sway.tap };
   };
 
 export interface Bush {
@@ -213,5 +231,5 @@ export const bushes =
         }),
       );
     }
-    return { object, update: sway.update };
+    return { object, update: sway.update, tap: sway.tap };
   };

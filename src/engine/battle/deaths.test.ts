@@ -14,4 +14,10 @@ describe('morte do zumbi', () => {
     expect(seen.soul * 3).toBeLessThan(Math.min(seen.knees, seen.back));
     expect(seen.knees / seen.back).toBeCloseTo(1, 0);
   });
+
+  it('só usa os jeitos que o corpo dele permite', () => {
+    const random = createRandom(7);
+    const seen = new Set(Array.from({ length: 500 }, () => pickDeath(random, ['back'])));
+    expect(seen).toEqual(new Set(['back', 'soul']));
+  });
 });

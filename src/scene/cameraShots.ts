@@ -11,6 +11,7 @@ interface ShotInput {
   selected: PlacedPlant | undefined;
   poolCenter: Vector3 | null;
   tall: boolean;
+  screen: { width: number; height: number };
 }
 
 /** Vizinha de outra família: as duas podem interagir, então a câmera mostra as duas. */
@@ -22,14 +23,14 @@ const findCompanion = (plants: readonly PlacedPlant[], selected: PlacedPlant) =>
   });
 
 export function getShot(view: CameraView, input: ShotInput): CameraShot | null {
-  const { scenario, plants, selected, poolCenter, tall } = input;
+  const { scenario, plants, selected, poolCenter, tall, screen } = input;
   const at = (plant: PlacedPlant) => cellCenter(scenario.grid, plant.cell);
   const companion = selected && findCompanion(plants, selected);
   const middle = selected && companion && between(at(selected), at(companion));
 
   if (view !== 'close') {
     const focusX = middle?.x ?? (selected ? at(selected).x : 0);
-    return scenario.shot(view, { tall, focusX, poolCenter });
+    return scenario.shot(view, { tall, screen, focusX, poolCenter });
   }
   if (!selected) return null;
   if (middle) {

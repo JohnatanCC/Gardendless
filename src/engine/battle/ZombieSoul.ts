@@ -1,6 +1,6 @@
-import { Group, Mesh, MeshBasicMaterial, MeshToonMaterial, TorusGeometry, Vector3 } from 'three';
+import { Group, Mesh, MeshBasicMaterial, MeshToonMaterial, TorusGeometry } from 'three';
 import { smoothstep } from '@/core/math';
-import { PLANT_LIGHT } from '../render/toon';
+import { CHARACTER_LIGHT } from '../render/toon';
 import { ZombieRig, type ZombieLook } from './ZombieRig';
 
 export const SOUL_TIME = 3;
@@ -22,7 +22,7 @@ export class ZombieSoul {
   constructor(look: ZombieLook, body: ZombieRig) {
     this.skin = new MeshToonMaterial({
       map: look.painting,
-      gradientMap: PLANT_LIGHT,
+      gradientMap: CHARACTER_LIGHT,
       color: '#bfe9ff',
       emissive: '#4d8fb5',
       transparent: true,
@@ -30,12 +30,11 @@ export class ZombieSoul {
     });
     this.rig = new ZombieRig(look, HOLLOW, { ink: false });
     this.rig.copyPose(body);
-    this.rig.mesh.castShadow = false;
     this.rig.mesh.renderOrder = 1;
     this.rig.overlay(this.skin).renderOrder = 2;
 
     const halo = new Mesh(HALO, this.gold);
-    halo.position.copy(new Vector3(0, 0.5, -0.02));
+    halo.position.set(...look.body.halo);
     halo.rotation.x = Math.PI / 2 - 0.25;
     halo.renderOrder = 2;
     this.rig.bones.head.add(halo);

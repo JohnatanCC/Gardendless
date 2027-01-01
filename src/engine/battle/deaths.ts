@@ -11,7 +11,7 @@ export type Death =
 /** Uma alma a cada tantas mortes. */
 export const SOUL_ODDS = 12;
 
-export function pickDeath(random: Random): Death {
-  if (random.next() < 1 / SOUL_ODDS) return 'soul';
-  return random.pick(['knees', 'back'] as const);
+/** `ways` são os jeitos comuns de cair que o corpo dele permite. */
+export function pickDeath(random: Random, ways: readonly Death[] = ['knees', 'back']): Death {
+  return random.next() < 1 / SOUL_ODDS ? 'soul' : random.pick(ways);
 }

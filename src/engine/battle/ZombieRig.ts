@@ -12,9 +12,11 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneModel } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { onlyDetail, setDetail } from '../render/detail';
 import { PLANT_INK } from '../render/ink';
+import type { ZombieBody } from './zombieBody';
 
-/** O modelo e a pintura, carregados uma vez e divididos por todos os zumbis. */
+/** O modelo, a pintura e as medidas, carregados uma vez e divididos por todos os zumbis iguais. */
 export interface ZombieLook {
+  body: ZombieBody;
   model: GLTF;
   painting: Texture;
 }
@@ -38,8 +40,8 @@ const BONES = {
 } as const;
 export type ZombieBone = keyof typeof BONES;
 
-/** Cabe o zumbi inteiro em qualquer pose, até com a cabeça rolando ao lado. */
-const REACH = new Sphere(new Vector3(0, 0.6, 0), 2.2);
+/** Cabe qualquer zumbi em qualquer pose, até com a cabeça rolando ao lado ou o tronco erguido. */
+const REACH = new Sphere(new Vector3(0, 0.9, 0), 3.4);
 
 const inkShapes = new WeakMap<BufferGeometry, BufferGeometry>();
 
@@ -61,6 +63,10 @@ function inkShape(geometry: BufferGeometry) {
 export class ZombieRig {
   readonly root = new Group();
   readonly bones = {} as Record<ZombieBone, Bone>;
+  /** O balão de quem voa. */
+  readonly balloon: Bone | undefined;
+  /** A vara de quem salta. */
+  readonly pole: Bone | undefined;
   readonly mesh: SkinnedMesh;
   private readonly restY = new Map<Bone, number>();
 
@@ -79,13 +85,14 @@ export class ZombieRig {
       this.restY.set(bone, bone.position.y);
     }
 
+    this.balloon = byName.get('balao');
+    this.pole = byName.get('vara');
+
     [this.mesh] = meshes;
     const { mesh } = this;
     mesh.material = material;
-    mesh.castShadow = true;
     mesh.boundingSphere = REACH;
     mesh.onBeforeRender = () => setDetail(mesh.geometry, 'near');
-    mesh.onBeforeShadow = () => setDetail(mesh.geometry, 'shadow');
     this.root.add(scene);
     if (ink) this.overlay(PLANT_INK, inkShape(mesh.geometry));
   }
@@ -110,6 +117,7 @@ export class ZombieRig {
     for (const key of Object.keys(BONES) as ZombieBone[]) {
       this.bones[key].quaternion.copy(other.bones[key].quaternion);
     }
+    if (this.balloon && other.balloon) this.balloon.scale.copy(other.balloon.scale);
   }
 
   dispose() {

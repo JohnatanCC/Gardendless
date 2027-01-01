@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { MathUtils, Vector3, type PerspectiveCamera } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { useBattle } from '@/state/battleStore';
 import { useGame, useScenario, useSelectedPlant } from '@/state/gameStore';
 import { useWorld } from '@/state/worldContext';
 import { getShot } from './cameraShots';
@@ -25,7 +26,9 @@ export function CameraRig() {
   );
   const scenario = useScenario();
   const plants = useGame((state) => state.plants);
-  const view = useGame((state) => state.view);
+  const chosenView = useGame((state) => state.view);
+  const choosing = useBattle((state) => state.status === 'choosing');
+  const view = chosenView === 'battle' && choosing ? 'lineup' : chosenView;
   const selected = useSelectedPlant();
 
   const controls = useRef<OrbitControls | null>(null);
@@ -41,8 +44,9 @@ export function CameraRig() {
     orbit.enableDamping = true;
     orbit.enablePan = false;
     orbit.minDistance = 2.6;
-    orbit.maxDistance = world.battle ? 40 : 17;
-    orbit.minPolarAngle = 0.55;
+    // na batalha a distância sai do tamanho da tela
+    orbit.maxDistance = world.battle ? Infinity : 17;
+    orbit.minPolarAngle = world.battle ? 0 : 0.55;
     orbit.maxPolarAngle = 1.5;
     orbit.minAzimuthAngle = -0.62;
     orbit.maxAzimuthAngle = 0.62;
@@ -59,22 +63,39 @@ export function CameraRig() {
     };
   }, [world, camera, surface]);
 
-  // mantém a mesma largura de jardim visível em qualquer formato de tela
+  // no jardim, mantém a mesma largura de jardim visível em qualquer formato de tela
   useEffect(() => {
+    if (world.battle) return;
     const width = tall ? 31 : 46;
     const fov = 2 * Math.atan(Math.tan(MathUtils.degToRad(width / 2)) / aspect);
     camera.fov = MathUtils.clamp(MathUtils.radToDeg(fov), 30, 60);
     camera.updateProjectionMatrix();
-  }, [camera, aspect, tall]);
+  }, [world, camera, aspect, tall]);
 
   // de perto, a câmera segue a planta; nas outras vistas, mudar a planta não mexe nela
   const followed =
     view === 'close' && selected ? `${selected.id}:${JSON.stringify(selected.cell)}` : '';
+  // o gramado da batalha precisa caber inteiro, então mudar a janela refaz a conta
+  const fitted = view === 'battle' || view === 'lineup' ? `${size.width}x${size.height}` : '';
   useEffect(() => {
     if (!view || !controls.current) return;
     const { pool, calm } = world;
-    const shot = getShot(view, { scenario, plants, selected, poolCenter: pool.center, tall });
+    const shot = getShot(view, {
+      scenario,
+      plants,
+      selected,
+      poolCenter: pool.center,
+      tall,
+      screen: size,
+    });
     if (!shot) return;
+    if (shot.fov) {
+      camera.fov = shot.fov;
+      // ela fica longe e com pouca abertura: precisa enxergar até o céu
+      camera.near = 20;
+      camera.far = 420;
+      camera.updateProjectionMatrix();
+    }
     const { target } = controls.current;
     const isFirst = !hasOpened.current;
     hasOpened.current = true;
@@ -92,9 +113,10 @@ export function CameraRig() {
       progress: 0,
       seconds: calm ? 0.001 : isFirst ? 2 : 1.1,
     };
-    // só estas mudanças pedem um movimento novo; `plants` e `selected` chegam por `followed`
+    // só estas mudanças pedem um movimento novo; `plants` e `selected` chegam por `followed`,
+    // e `size` por `fitted`
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, followed, tall, world, camera, scenario]);
+  }, [view, followed, fitted, tall, world, camera, scenario]);
 
   useFrame((_, dt) => {
     const orbit = controls.current;

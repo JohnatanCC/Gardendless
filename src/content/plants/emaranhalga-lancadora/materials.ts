@@ -2,11 +2,11 @@ import { MeshBasicMaterial, type Texture } from 'three';
 import type { EyeUniforms } from '@/engine/actors/EyeController';
 import type { Uniform } from '@/engine/frame';
 import { patchMaterial } from '@/engine/render/patchMaterial';
-import { plantToon } from '@/engine/render/toon';
+import { characterToon } from '@/engine/render/toon';
 
 /** Pintura do corpo: desbotada quando `vivid` é 0, viva quando é 1. */
 export const createBodyMaterial = (painting: Texture, vivid: Uniform<number>) =>
-  patchMaterial(plantToon({ map: painting }), 'emaranhalga-body', (shader) => {
+  patchMaterial(characterToon({ map: painting }), 'emaranhalga-body', (shader) => {
     shader.uniforms.uVivid = vivid;
     shader.fragmentShader =
       'uniform float uVivid;\n' +

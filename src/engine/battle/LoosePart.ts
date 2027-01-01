@@ -1,4 +1,4 @@
-import { Group, Vector3, type Bone, type Object3D } from 'three';
+import { Group, Vector3, type Object3D } from 'three';
 import { smoothstep } from '@/core/math';
 
 const GRAVITY = 7.5;
@@ -25,7 +25,7 @@ export class LoosePart {
 
   /** Tira o osso do corpo sem mudar o lugar em que ele está na tela. */
   constructor(
-    bone: Bone,
+    bone: Object3D,
     ground: Object3D,
     private readonly toss: Toss,
   ) {

@@ -12,6 +12,7 @@ export const disparaErvilhaSolar: PlantSpecies = {
   name: 'Dispara-ervilha-solar',
   traits: ['pea'],
   habitat: { favorite: 'land', lives: ['land'] },
+  about: 'Atira bolas de sol e ainda dá 25 de sol a cada 10 segundos.',
   attackLabel: 'Atirar',
   refusal: 'Eu não sei nadar!',
   battle: {
@@ -19,12 +20,12 @@ export const disparaErvilhaSolar: PlantSpecies = {
     recharge: 7.5,
     health: 300,
     attack: { kind: 'shot', damage: 40, every: 2.4, windup: 1.02, speed: SHOT_SPEED },
-    sun: { amount: 50, every: 6 },
+    sun: { amount: 25, every: 10 },
   },
 
   card: {
     colors: ['#7fdcf2', '#2a83c4'],
-    portrait: { yaw: 0.4, camera: [0.35, 0.86, 2.16], lookAt: [0.015, 0.765, 0], time: 0.42 },
+    portrait: { face: [0.06, 0.76, 0.1], size: 0.86, time: 0.42 },
   },
   closeUp: ({ tall }) =>
     tall

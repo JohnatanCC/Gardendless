@@ -1,5 +1,8 @@
 /* ---------- sol e cartas ---------- */
 .seed-bar {
+  --scale: 0.82;
+  /* espaço do menu, no canto direito */
+  --menu: 212px;
   position: fixed;
   left: max(12px, env(safe-area-inset-left));
   top: max(10px, env(safe-area-inset-top));
@@ -11,10 +14,19 @@
   border: 3px solid #2a1710;
   border-radius: 16px;
   box-shadow: 0 6px 0 #4f2816;
-  transform: scale(0.82);
+  width: max-content;
+  max-width: calc((100vw - 28px - var(--menu)) / var(--scale));
+  box-sizing: border-box;
+  transform: scale(var(--scale));
   transform-origin: left top;
 }
+.seed-bar__cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
 .sun-counter {
+  flex: none;
   display: grid;
   justify-items: center;
   width: 88px;
@@ -75,6 +87,50 @@
 }
 .plant-card--dimmed .plant-card__cost {
   color: #a5231c;
+}
+
+/* ---------- pá ---------- */
+.shovel {
+  position: relative;
+  flex: none;
+  width: 84px;
+  height: 96px;
+  background: linear-gradient(#6e3d22, #532b17);
+  border: 3px solid #2a1710;
+  border-radius: 12px;
+  box-shadow: inset 0 4px 0 rgba(0, 0, 0, 0.28);
+  transition: transform 0.15s;
+}
+.shovel svg {
+  display: block;
+  width: 78px;
+  height: 84px;
+  overflow: visible;
+  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.shovel:hover svg {
+  transform: translateY(-4px) rotate(-6deg);
+}
+.shovel[aria-pressed='true'] {
+  background: linear-gradient(#ffe48a, #f5b93c);
+}
+.shovel[aria-pressed='true'] svg {
+  transform: translateY(-8px) rotate(-10deg) scale(1.08);
+}
+.shovel:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.shovel kbd {
+  position: absolute;
+  right: 5px;
+  bottom: 3px;
+  font: inherit;
+  font-size: 15px;
+  color: #f7e7c0;
+}
+.shovel[aria-pressed='true'] kbd {
+  color: #5b3418;
 }
 
 /* ---------- sóis no gramado ---------- */
@@ -219,6 +275,10 @@
   font-size: 34px;
   font-weight: 400;
 }
+.battle-panel p {
+  margin: 0 0 22px;
+  font-size: 19px;
+}
 .battle-panel__levels {
   display: flex;
   flex-wrap: wrap;
@@ -245,17 +305,315 @@
   gap: 12px;
 }
 
+/* ---------- escolha das plantas ---------- */
+/* o lugar e o tamanho acompanham `chooserSpace`, em content/scenarios/battleShot.ts */
+.chooser {
+  --card: 1;
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 60vw;
+  box-sizing: border-box;
+  padding: 14px 0 14px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  animation: pop 0.25s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.chooser .plant-card {
+  zoom: var(--card);
+}
+.chooser__hand,
+.chooser__book {
+  box-sizing: border-box;
+  border: 4px solid #2a1710;
+  border-radius: 20px;
+  box-shadow: 0 8px 0 #4f2816;
+}
+.chooser__hand {
+  flex: none;
+  display: grid;
+  gap: calc(10px * var(--card));
+  padding: calc(12px * var(--card));
+  background: linear-gradient(#b9744a, #8d5130);
+}
+.chooser__slot {
+  width: calc(104px * var(--card));
+  height: calc(112px * var(--card));
+  background: rgba(42, 23, 16, 0.35);
+  border-radius: 10px;
+}
+.chooser__book {
+  flex: 0 1 680px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: linear-gradient(#a5673f, #7d4629);
+}
+.chooser__cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(14px * var(--card)) calc(12px * var(--card));
+  padding: 18px 12px 20px;
+  overflow-y: auto;
+}
+.chooser .plant-card:not(.plant-card--empty):hover {
+  transform: translateY(-4px);
+}
+.chooser__cards .plant-card[aria-pressed='true'],
+.chooser__cards .plant-card[aria-pressed='true']:hover {
+  opacity: 0.38;
+  transform: none;
+}
+.chooser__cards .plant-card[aria-pressed='false']:not(.plant-card--dimmed) .plant-card__portrait {
+  filter: none;
+}
+.sheet {
+  flex: none;
+  display: grid;
+  grid-template: auto 1fr auto / auto 1fr;
+  gap: 0 18px;
+  padding-bottom: 16px;
+  color: #5b3418;
+  background: linear-gradient(#fff6da, #ecd5a0);
+  border-bottom: 4px solid #2a1710;
+}
+.sheet h2 {
+  grid-column: 1 / -1;
+  margin: 0 0 14px;
+  padding: 9px 16px 11px;
+  text-align: center;
+  font-size: 29px;
+  font-weight: 400;
+  color: #fff;
+  -webkit-text-stroke: 5px #1f4d17;
+  paint-order: stroke fill;
+  background: linear-gradient(#7fd043, #3f9a2c);
+  border-bottom: 4px solid #2a1710;
+}
+.sheet__portrait {
+  grid-row: 2 / 4;
+  width: 138px;
+  height: 138px;
+  margin-left: 18px;
+  overflow: hidden;
+  border: 3px solid #2a1710;
+  border-radius: 14px;
+}
+.sheet__portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.sheet p {
+  /* cabe a frase mais longa, para a ficha não mudar de tamanho */
+  min-height: 78px;
+  margin: 0 18px 0 0;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.sheet dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+}
+.sheet dl div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 6px;
+  font-size: 17px;
+  background: #ffe9a8;
+  border: 2.5px solid #2a1710;
+  border-radius: 11px;
+}
+.sheet dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sheet dt svg {
+  width: 24px;
+  height: 24px;
+}
+.sheet dd {
+  margin: 0;
+}
+.chooser__title {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  top: max(14px, env(safe-area-inset-top));
+  margin: 0;
+  font-size: 27px;
+  color: #fff6da;
+  -webkit-text-stroke: 6px #2a1710;
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+/* na tela quem conta isso são os próprios zumbis; o texto fica para o leitor de tela */
+.chooser__zombies {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.chooser__buttons {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 10px;
+}
+.chooser__buttons .wood-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 1100px), (max-height: 760px) {
+  .chooser {
+    --card: 0.76;
+  }
+  .sheet h2 {
+    margin-bottom: 10px;
+    padding-block: 5px 7px;
+    font-size: 23px;
+  }
+  .sheet__portrait {
+    width: 100px;
+    height: 100px;
+  }
+  .sheet p {
+    min-height: 60px;
+    font-size: 15px;
+  }
+  .sheet dl div {
+    padding-block: 2px 3px;
+    font-size: 14px;
+  }
+}
+@media (max-height: 520px) {
+  .chooser {
+    --card: 0.5;
+    padding-block: 8px;
+  }
+  .sheet {
+    padding-bottom: 8px;
+  }
+  .sheet__portrait {
+    width: 72px;
+    height: 72px;
+  }
+  .sheet p {
+    min-height: 51px;
+    font-size: 12px;
+  }
+  .chooser__cards {
+    padding-block: 10px;
+  }
+}
+/* tela em pé: os zumbis em cima, o painel embaixo */
+@media (max-aspect-ratio: 85/100) {
+  .chooser {
+    --card: 0.6;
+    inset: auto 0 0;
+    width: auto;
+    height: 62vh;
+    padding: 0 10px 76px;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .chooser__hand {
+    display: flex;
+  }
+  .chooser__book {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+  .sheet h2 {
+    margin-bottom: 8px;
+    padding-block: 3px 5px;
+    font-size: 20px;
+  }
+  .sheet {
+    gap: 0 12px;
+    padding-bottom: 9px;
+  }
+  .sheet__portrait {
+    width: 84px;
+    height: 84px;
+    margin-left: 12px;
+  }
+  .sheet p {
+    min-height: 57px;
+    margin-right: 10px;
+    font-size: 13.5px;
+  }
+  .sheet dl {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .sheet dl div {
+    padding-inline: 8px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .chooser__cards {
+    padding-block: 10px 12px;
+  }
+  .chooser__buttons {
+    left: 10px;
+    right: 10px;
+    justify-content: center;
+  }
+}
+
+/* ---------- esteira ---------- */
+.belt__cards {
+  --slot: 114px;
+  display: flex;
+  gap: 10px;
+  width: calc(var(--capacity) * var(--slot));
+  max-width: 100%;
+  min-height: 121px;
+  padding: 4px 8px 8px;
+  background: repeating-linear-gradient(90deg, #4b4f58 0 26px, #3b3e46 26px 30px);
+  border: 3px solid #2a1710;
+  border-radius: 12px;
+}
+.belt__card {
+  animation: belt-in 0.9s ease-out;
+}
+@keyframes belt-in {
+  from {
+    transform: translateX(420px);
+    opacity: 0;
+  }
+}
+
 /* ---------- telas menores ---------- */
-@media (max-width: 960px) {
+@media (max-width: 1220px) {
   .seed-bar {
-    transform: scale(0.64);
+    --scale: 0.64;
+  }
+}
+@media (max-width: 990px) {
+  .seed-bar {
+    --scale: 0.5;
   }
 }
 @media (max-width: 620px) {
   .seed-bar {
     top: calc(max(10px, env(safe-area-inset-top)) + 52px);
+    --menu: 0px;
+  }
+  .seed-bar,
+  .seed-bar__cards {
     gap: 7px;
-    transform: scale(0.5);
   }
   .sun svg {
     width: 50px;
@@ -267,7 +625,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .battle-alert,
-  .battle-panel__card {
+  .belt__card,
+  .battle-panel__card,
+  .chooser {
     animation: none;
   }
 }

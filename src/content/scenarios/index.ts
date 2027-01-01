@@ -1,4 +1,5 @@
-import { gramado, jardimDeDia } from './gramado';
+import { gramado } from './gramado';
+import { jardimDeDia } from './jardim-de-dia';
 import type { ScenarioDefinition } from './types';
 
 /** Todos os jardins. O primeiro é onde o jogo começa. */

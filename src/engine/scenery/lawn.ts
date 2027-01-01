@@ -17,12 +17,7 @@ import { TAU } from '@/core/math';
 import type { Random } from '@/core/random';
 import { gridDepth, gridWidth } from '@/domain/grid';
 import type { Grid } from '@/domain/types';
-import {
-  withCloudShadow,
-  withPlantClearing,
-  withSimpleShadow,
-  withWind,
-} from '../render/atmosphere';
+import { withCloudShadow, withPlantClearing, withWind } from '../render/atmosphere';
 import { bare, cartoonInstances, placed, rounded } from '../render/cartoonMesh';
 import { THIN_INK } from '../render/ink';
 import { toon } from '../render/toon';
@@ -43,11 +38,89 @@ export const ground =
       withCloudShadow(toon({ color }), time),
     );
     object.position.y = -0.03;
-    object.receiveShadow = true;
     return { object };
   };
 
-function lawnTexture(grid: Grid, random: Random, lowDetail: boolean) {
+interface LawnLook {
+  /** Cor do quadrado e das duas pinceladas de grama, no claro e no escuro. */
+  light: readonly [square: string, ...strokes: string[]];
+  dark: readonly [square: string, ...strokes: string[]];
+  /** Pinceladas por quadrado. */
+  strokes: number;
+  /** Trevos, pedrinhas e flores pintados, e a borda dos quadrados desfiada. */
+  details?: boolean;
+}
+
+const GARDEN_LAWN: LawnLook = {
+  light: ['#aedd57', '#9bd04c', '#b7e264'],
+  dark: ['#82c03f', '#7ebd3f', '#98d251'],
+  strokes: 34,
+};
+
+/** Folhinhas que passam da borda, para os quadrados não parecerem azulejo. */
+function frayEdges(pen: CanvasRenderingContext2D, grid: Grid, tile: number, random: Random) {
+  for (let row = 0; row < grid.rows; row++) {
+    for (let col = 0; col < grid.cols; col++) {
+      if ((row + col) % 2 === 0) continue;
+      for (let i = 0; i < 64; i++) {
+        const along = random.next() * tile;
+        const reach = random.range(0.015, 0.055) * tile;
+        const half = random.range(0.012, 0.03) * tile;
+        const [x, y] = [col * tile, row * tile];
+        const side = i % 4;
+        pen.beginPath();
+        if (side < 2) {
+          const edge = side ? y + tile - 1 : y + 1;
+          pen.moveTo(x + along - half, edge);
+          pen.lineTo(x + along, edge + (side ? reach : -reach));
+          pen.lineTo(x + along + half, edge);
+        } else {
+          const edge = side === 3 ? x + tile - 1 : x + 1;
+          pen.moveTo(edge, y + along - half);
+          pen.lineTo(edge + (side === 3 ? reach : -reach), y + along);
+          pen.lineTo(edge, y + along + half);
+        }
+        pen.fill();
+      }
+    }
+  }
+}
+
+function paintDetails(pen: CanvasRenderingContext2D, grid: Grid, tile: number, random: Random) {
+  const dot = (x: number, y: number, radius: number, color: string) => {
+    pen.fillStyle = color;
+    pen.beginPath();
+    pen.arc(x, y, radius * tile, 0, TAU);
+    pen.fill();
+  };
+  for (let i = 0; i < grid.cols * grid.rows * 1.5; i++) {
+    const x = random.range(0.15, grid.cols - 0.15) * tile;
+    const y = random.range(0.15, grid.rows - 0.15) * tile;
+    const kind = random.next();
+    if (kind < 0.6) {
+      for (let k = 0; k < 3; k++) {
+        const angle = (k / 3) * TAU + x;
+        dot(x + Math.cos(angle) * 0.03 * tile, y + Math.sin(angle) * 0.03 * tile, 0.028, '#4fa85c');
+      }
+    } else if (kind < 0.8) {
+      for (let k = 0; k < 6; k++) {
+        const angle = (k / 6) * TAU;
+        dot(
+          x + Math.cos(angle) * 0.045 * tile,
+          y + Math.sin(angle) * 0.045 * tile,
+          0.03,
+          '#fdf3b4',
+        );
+      }
+      dot(x, y, 0.032, '#f6b93b');
+    } else {
+      dot(x, y, 0.055, '#5f9c62');
+      dot(x - 0.012 * tile, y - 0.018 * tile, 0.04, '#8dba84');
+    }
+  }
+}
+
+function lawnTexture(grid: Grid, random: Random, lowDetail: boolean, look: LawnLook) {
   const scale = lowDetail ? 110 : 180;
   const tile = grid.tile * scale;
   const canvas = document.createElement('canvas');
@@ -58,10 +131,10 @@ function lawnTexture(grid: Grid, random: Random, lowDetail: boolean) {
   for (let row = 0; row < grid.rows; row++) {
     for (let col = 0; col < grid.cols; col++) {
       const light = (row + col) % 2 === 1;
-      const strokes = light ? ['#9bd04c', '#b7e264'] : ['#7ebd3f', '#98d251'];
-      pen.fillStyle = light ? '#aedd57' : '#82c03f';
+      const [square, ...strokes] = light ? look.light : look.dark;
+      pen.fillStyle = square;
       pen.fillRect(col * tile, row * tile, tile + 1, tile + 1);
-      for (let i = 0; i < 34; i++) {
+      for (let i = 0; i < look.strokes; i++) {
         const x = (col + random.range(0.05, 0.95)) * tile;
         const y = (row + random.range(0.08, 0.92)) * tile;
         const length = random.range(0.05, 0.13) * tile;
@@ -79,6 +152,11 @@ function lawnTexture(grid: Grid, random: Random, lowDetail: boolean) {
       }
     }
   }
+  if (look.details) {
+    pen.fillStyle = look.light[0];
+    frayEdges(pen, grid, tile, random);
+    paintDetails(pen, grid, tile, random);
+  }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
@@ -86,33 +164,36 @@ function lawnTexture(grid: Grid, random: Random, lowDetail: boolean) {
 }
 
 /** O gramado quadriculado onde se planta. */
-export const checkeredLawn: SceneryBuilder = ({ grid, pool, random, time, lowDetail }) => {
-  const width = gridWidth(grid);
-  const depth = gridDepth(grid);
-  const x = width / 2;
-  const y = depth / 2;
-  const corner = 0.22;
-  const shape = new Shape();
-  shape.moveTo(-x + corner, -y);
-  shape.lineTo(x - corner, -y).quadraticCurveTo(x, -y, x, -y + corner);
-  shape.lineTo(x, y - corner).quadraticCurveTo(x, y, x - corner, y);
-  shape.lineTo(-x + corner, y).quadraticCurveTo(-x, y, -x, y - corner);
-  shape.lineTo(-x, -y + corner).quadraticCurveTo(-x, -y, -x + corner, -y);
-  shape.holes.push(...pool.holes(POOL_INSET));
+export const lawn =
+  (look: LawnLook): SceneryBuilder =>
+  ({ grid, pool, random, time, lowDetail }) => {
+    const width = gridWidth(grid);
+    const depth = gridDepth(grid);
+    const x = width / 2;
+    const y = depth / 2;
+    const corner = 0.22;
+    const shape = new Shape();
+    shape.moveTo(-x + corner, -y);
+    shape.lineTo(x - corner, -y).quadraticCurveTo(x, -y, x, -y + corner);
+    shape.lineTo(x, y - corner).quadraticCurveTo(x, y, x - corner, y);
+    shape.lineTo(-x + corner, y).quadraticCurveTo(-x, y, -x, y - corner);
+    shape.lineTo(-x, -y + corner).quadraticCurveTo(-x, -y, -x + corner, -y);
+    shape.holes.push(...pool.holes(POOL_INSET));
 
-  const geometry = new ShapeGeometry(shape, 8);
-  const points = geometry.attributes.position;
-  for (let i = 0; i < points.count; i++) {
-    geometry.attributes.uv.setXY(i, (points.getX(i) + x) / width, (points.getY(i) + y) / depth);
-  }
-  const object = new Mesh(
-    geometry.rotateX(-Math.PI / 2),
-    withCloudShadow(toon({ map: lawnTexture(grid, random, lowDetail) }), time),
-  );
-  object.position.y = 0.004;
-  object.receiveShadow = true;
-  return { object };
-};
+    const geometry = new ShapeGeometry(shape, 8);
+    const points = geometry.attributes.position;
+    for (let i = 0; i < points.count; i++) {
+      geometry.attributes.uv.setXY(i, (points.getX(i) + x) / width, (points.getY(i) + y) / depth);
+    }
+    const object = new Mesh(
+      geometry.rotateX(-Math.PI / 2),
+      withCloudShadow(toon({ map: lawnTexture(grid, random, lowDetail, look) }), time),
+    );
+    object.position.y = 0.004;
+    return { object };
+  };
+
+export const checkeredLawn = lawn(GARDEN_LAWN);
 
 /** Pedras em volta do gramado. */
 export const stoneBorder: SceneryBuilder = ({ grid, random }) => {
@@ -210,7 +291,7 @@ export const grass: SceneryBuilder = ({ grid, pool, planted, random, time, lowDe
   const material = (strength: number) =>
     withCloudShadow(
       withPlantClearing(
-        withWind(withSimpleShadow(toon({ vertexColors: true, side: DoubleSide })), time, strength),
+        withWind(toon({ vertexColors: true, side: DoubleSide }), time, strength),
         planted,
       ),
       time,
@@ -253,7 +334,7 @@ export const grass: SceneryBuilder = ({ grid, pool, planted, random, time, lowDe
     );
   }
 
-  const flat = { ink: null, castShadow: false };
+  const flat = { ink: null };
   return {
     object: new Group().add(
       cartoonInstances(tuft, material(0.22), short, { ...flat, colors: shortColors }),

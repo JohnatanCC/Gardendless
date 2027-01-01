@@ -9,6 +9,13 @@ export interface Sound {
 }
 export type SoundBank = Readonly<Record<string, Sound>>;
 
+/** Uma música, tocada do arquivo aos poucos em vez de carregada inteira. */
+export interface Music {
+  file: string;
+  volume: number;
+  loop: boolean;
+}
+
 export interface PlayOptions {
   /** De -1 (esquerda da tela) a 1 (direita). */
   pan?: number;
@@ -27,6 +34,10 @@ interface Voice {
 }
 
 const MASTER_VOLUME = 0.5;
+/** Quanto da música fica com o jogo pausado. */
+const DUCKED = 0.35;
+/** Segundos para uma música sumir quando outra entra. */
+const MUSIC_FADE = 0.35;
 const UNLOCK_EVENTS = ['pointerdown', 'pointerup', 'keydown', 'click'] as const;
 
 export class AudioEngine {
@@ -38,15 +49,23 @@ export class AudioEngine {
   private readonly volumes = new Map<string, number>();
   private readonly lastVersion = new Map<string, number>();
   private readonly voices = new Set<Voice>();
+  /** A música pedida. Ela só começa quando o navegador libera o som. */
+  private music: Music | null = null;
+  private track: { element: HTMLAudioElement; gain: GainNode } | null = null;
+  private ducked = false;
 
   /** O navegador só libera som depois de um clique, toque ou tecla. */
   start() {
     const options = { capture: true, passive: true };
     UNLOCK_EVENTS.forEach((name) => addEventListener(name, this.unlock, options));
     document.addEventListener('visibilitychange', this.followTab);
+    // quem acabou de clicar em "Jogar" já liberou o som
+    if (navigator.userActivation?.hasBeenActive) this.unlock();
     return () => {
       UNLOCK_EVENTS.forEach((name) => removeEventListener(name, this.unlock, options));
       document.removeEventListener('visibilitychange', this.followTab);
+      this.track?.element.pause();
+      this.track = this.music = null;
       void this.context?.close().catch(() => undefined);
       this.context = this.master = null;
     };
@@ -110,6 +129,26 @@ export class AudioEngine {
     };
   }
 
+  /** Troca a música. Pedir a que já está tocando não muda nada; `null` deixa só os sons. */
+  playMusic(music: Music | null) {
+    if (music?.file === this.music?.file) return;
+    this.music = music;
+    const { context, track } = this;
+    if (track && context) {
+      track.gain.gain.setTargetAtTime(0, context.currentTime, MUSIC_FADE / 3);
+      setTimeout(() => track.element.pause(), MUSIC_FADE * 1000);
+    }
+    this.track = null;
+    this.startMusic();
+  }
+
+  /** Abaixa a música, com o jogo pausado. */
+  duckMusic(ducked: boolean) {
+    this.ducked = ducked;
+    if (!this.context || !this.music) return;
+    this.track?.gain.gain.setTargetAtTime(this.musicVolume, this.context.currentTime, 0.08);
+  }
+
   setEnabled(enabled: boolean) {
     this.enabled = enabled;
     if (this.context && this.master) {
@@ -130,6 +169,29 @@ export class AudioEngine {
     return baseRate * (tied ? this.timeScale : Math.sqrt(this.timeScale));
   }
 
+  private get musicVolume() {
+    return (this.music?.volume ?? 0) * (this.ducked ? DUCKED : 1);
+  }
+
+  private startMusic() {
+    const { context, master, music } = this;
+    if (!context || !master || !music || this.track) return;
+    const element = new Audio(assetUrl(music.file));
+    const gain = context.createGain();
+    element.loop = music.loop;
+    gain.gain.value = this.musicVolume;
+    context.createMediaElementSource(element).connect(gain).connect(master);
+    this.track = { element, gain };
+    this.resumeMusic();
+  }
+
+  private resumeMusic() {
+    const { track } = this;
+    if (!track || track.element.ended || document.hidden) return;
+    // sem a música, o jogo continua
+    track.element.play().catch((error: unknown) => console.warn('A música não tocou.', error));
+  }
+
   private readonly unlock = () => {
     if (!this.context) {
       this.context = new AudioContext();
@@ -143,10 +205,13 @@ export class AudioEngine {
       this.master.connect(compressor).connect(this.context.destination);
     }
     if (this.context.state !== 'running') void this.context.resume().catch(() => undefined);
+    this.startMusic();
   };
 
   private readonly followTab = () => {
     if (!this.context) return;
+    if (document.hidden) this.track?.element.pause();
+    else this.resumeMusic();
     void (document.hidden ? this.context.suspend() : this.context.resume()).catch(() => undefined);
   };
 }

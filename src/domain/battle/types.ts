@@ -6,12 +6,52 @@ import type { Cell, PlacedPlant, PlantRules } from '../types';
  */
 
 export type PlantAttack =
-  /** Tiro reto: acerta o primeiro zumbi da fileira. `windup` é o tempo até o tiro sair. */
-  | { kind: 'shot'; damage: number; every: number; windup: number; speed: number }
+  /**
+   * Tiro reto: acerta o primeiro zumbi da fileira. `windup` é o tempo até o tiro sair. Com `volley`, cada
+   * ataque solta vários tiros, um a cada `gap` segundos. Com `pierce`, o tiro atravessa e acerta até
+   * `targets` zumbis, perdendo `loss` de dano a cada um. Com `sky`, ela mira no alto enquanto houver alguém
+   * voando na fileira: esse tiro só acerta quem voa.
+   */
+  | {
+      kind: 'shot';
+      damage: number;
+      every: number;
+      windup: number;
+      speed: number;
+      volley?: { shots: number; gap: number };
+      pierce?: { targets: number; loss: number };
+      sky?: true;
+    }
   /** Arremesso em arco: cai em cima do primeiro zumbi da fileira. */
   | { kind: 'lob'; damage: number; every: number; windup: number }
-  /** Engole um zumbi inteiro e fica `digest` segundos mastigando, sem defesa. */
-  | { kind: 'swallow'; reach: number; windup: number; digest: number; rest: number };
+  /**
+   * Engole um zumbi inteiro e fica `digest` segundos mastigando, sem defesa. Quem é grande demais para
+   * caber na boca leva só uma mordida, de `bite` de dano.
+   */
+  | {
+      kind: 'swallow';
+      reach: number;
+      windup: number;
+      digest: number;
+      rest: number;
+      bite: number;
+    }
+  /**
+   * Fica `arming` segundos enterrada, sem defesa. Depois, o primeiro zumbi que chega a `reach` faz a mina
+   * explodir: acerta todos os do quadrado e some junto.
+   */
+  | { kind: 'mine'; arming: number; windup: number; reach: number; damage: number };
+
+/**
+ * Entra na terra quando um zumbi chega a `reach`. Lá embaixo ninguém a morde, ela para de atacar de longe
+ * e fere todos os que estão em cima, a cada `every` segundos. Sai depois de `calm` segundos sem ninguém.
+ */
+export interface Burrow {
+  reach: number;
+  damage: number;
+  every: number;
+  calm: number;
+}
 
 export interface PlantStats {
   /** Preço em sol. */
@@ -20,22 +60,75 @@ export interface PlantStats {
   recharge: number;
   health: number;
   attack?: PlantAttack;
-  /** Sol que ela produz. */
-  sun?: { amount: number; every: number };
+  burrow?: Burrow;
+  /** Sol que ela produz. Quem se prepara antes de soltar avisa `windup` segundos antes. */
+  sun?: { amount: number; every: number; windup?: number };
 }
 
 export type BattlePlantRules = PlantRules & { battle: PlantStats };
 
-export interface ZombieStats {
+export type HatKind = 'pot' | 'bucket';
+
+/** Chega correndo com uma vara, a `speed`. A `reach` da primeira planta, salta por cima dela em `time`. */
+export interface Vault {
+  speed: number;
+  reach: number;
+  time: number;
+}
+
+/**
+ * Fortalece os outros zumbis a até `reach` quadrados, na fileira dele e nas vizinhas: 1,5 dá um 3x3. Velocidade
+ * e mordida são multiplicadas só enquanto estão perto; a vida extra vem uma vez e fica.
+ */
+export interface Rally {
+  reach: number;
+  speed: number;
+  damage: number;
+  health: number;
+}
+
+interface ZombieBasics {
   id: string;
   name: string;
   health: number;
   /** Quadrados por segundo. */
   speed: number;
-  bite: { damage: number; every: number };
   /** O que ele usa na cabeça. Quebra quando a vida chega a `breaksAt`. */
-  hat?: { kind: 'pot'; breaksAt: number };
+  hat?: { kind: HatKind; breaksAt: number };
+  /**
+   * Entra voando, a `speed` quadrados por segundo, por cima de plantas e cortadores. Qualquer golpe que o
+   * alcance estoura o balão, sem ferir: ele cai e segue a pé.
+   */
+  balloon?: { speed: number };
+  /** Salta uma planta, larga a vara e segue a pé. No ar, só uma explosão o alcança. */
+  vault?: Vault;
+  /** Carrega uma bandeira que fortalece quem está em volta. */
+  rally?: Rally;
+  /**
+   * Anda atrás de uma porta. Das plantas, só o ferem os tiros que perfuram, os arremessos, que caem por cima, e
+   * quem espeta de baixo da terra. Os outros tiros param nela, e bocas e minas o ignoram.
+   */
+  shield?: true;
+  /** Não cabe na boca de nenhuma planta. */
+  tooBig?: true;
 }
+
+/**
+ * O golpe de quem carrega algo pesado: para a `reach` da planta, leva `windup` segundos para bater, acaba
+ * com ela de uma vez e descansa `rest` segundos.
+ */
+export interface Smash {
+  reach: number;
+  windup: number;
+  rest: number;
+}
+
+/** Um zumbi come a planta aos poucos ou a esmaga de um golpe. */
+export type ZombieStats = ZombieBasics &
+  (
+    | { bite: { damage: number; every: number }; smash?: undefined }
+    | { smash: Smash; bite?: undefined }
+  );
 
 export interface Wave {
   /** Segundos desde o começo da fase. */
@@ -46,12 +139,30 @@ export interface Wave {
   huge?: boolean;
 }
 
+/** Entrega uma das `cards`, sorteada, a cada `every` segundos, enquanto couber. */
+export interface Conveyor {
+  every: number;
+  capacity: number;
+  /** Repetir uma planta aqui faz ela vir mais vezes. */
+  cards: readonly string[];
+}
+
+/** Uma planta esperando na esteira. */
+export interface BeltCard {
+  readonly id: string;
+  readonly speciesId: string;
+}
+
 export interface BattleLevel {
   id: string;
   name: string;
   scenarioId: string;
-  /** Plantas à disposição. São no máximo 5 por fase. */
+  /** Plantas à disposição. */
   cards: readonly string[];
+  /** Quantas delas a pessoa leva. Com isto, a fase só começa depois da escolha. */
+  slots?: number;
+  /** Fase de esteira: as plantas chegam sozinhas e de graça, e não cai sol do céu. */
+  conveyor?: Conveyor;
   startingSun: number;
   /** Sol que cai do céu. */
   skySun: { amount: number; every: number };
@@ -69,6 +180,13 @@ export interface PlantInBattle extends PlacedPlant {
   windup: number | null;
   /** Segundos que faltam para terminar de mastigar. */
   digesting: number;
+  /** Mira em quem voa. */
+  aimsHigh: boolean;
+  /** Está embaixo da terra. */
+  burrowed: boolean;
+  /** Enterrada: segundos até o próximo golpe e até sair. */
+  stabIn: number;
+  calmFor: number;
 }
 
 export interface ZombieInBattle {
@@ -77,9 +195,30 @@ export interface ZombieInBattle {
   readonly row: number;
   x: number;
   health: number;
-  /** Id da planta que ele está comendo. */
+  /** Pendurado no balão, fora do alcance de quase tudo. */
+  flying: boolean;
+  /** A força que recebe da bandeira perto dele, se houver. */
+  boost: Rally | null;
+  /** Já ganhou a vida extra. */
+  toughened: boolean;
+  /** Ainda corre com a vara na mão. */
+  hasPole: boolean;
+  /** Salto em andamento: de onde, até onde e quantos segundos já passaram. */
+  jump: { from: number; to: number; clock: number } | null;
+  /** Id da planta que ele está comendo ou vai esmagar. */
   eating: string | null;
   biteIn: number;
+  /** Golpe em preparo: segundos até bater. */
+  smashIn: number | null;
+  /** Segundos que faltam para se mexer de novo, depois do golpe ou da queda. */
+  resting: number;
+}
+
+/** O cortador de grama de uma fileira: a última defesa, que só funciona uma vez. */
+export interface Mower {
+  readonly row: number;
+  x: number;
+  running: boolean;
 }
 
 export interface SunDrop {
@@ -92,16 +231,41 @@ export interface SunDrop {
 export interface BattleEvents {
   planted: PlantInBattle;
   attack: { plantId: string };
+  /** A planta começou a se preparar para soltar um sol. */
+  sunComing: { plantId: string };
   caught: { plantId: string; zombieId: string };
   missed: { plantId: string };
   digested: { plantId: string };
+  /** A mina saiu da terra e já pode explodir. */
+  armed: { plantId: string };
+  exploded: { plantId: string };
+  burrowed: { plantId: string };
+  surfaced: { plantId: string };
+  /** Enterrada, feriu quem estava em cima. */
+  stabbed: { plantId: string };
   spawned: ZombieInBattle;
-  /** Um tiro reto acertou. */
-  shotLanded: { plantId: string; zombieId: string };
+  /** Um tiro reto acertou. `stops` é falso quando ele atravessa e segue em frente. */
+  shotLanded: { plantId: string; zombieId: string; stops: boolean };
+  /** O tiro parou na porta, sem ferir. */
+  blocked: { zombieId: string };
+  /** A planta passou a mirar em quem voa, ou voltou a mirar no chão. */
+  aimed: { plantId: string; high: boolean };
+  /** O balão estourou, e ele está caindo. */
+  popped: { zombieId: string };
+  /** Fincou a vara e saiu do chão. */
+  vaulting: { zombieId: string };
   zombieHurt: { zombieId: string };
   zombieDied: { zombieId: string };
-  bitten: { plantId: string; zombieId: string };
+  mowerStarted: Mower;
+  /** `left` é quanto sobrou da vida da planta, de 1 a 0. */
+  bitten: { plantId: string; zombieId: string; left: number };
+  /** O zumbi começou a erguer o que carrega. */
+  smashing: { zombieId: string };
+  /** O golpe caiu. Sem `plantId`, só acertou o chão. */
+  smashed: { zombieId: string; plantId: string | null };
   plantEaten: { plantId: string };
+  /** A pá arrancou uma planta. */
+  dugUp: { plantId: string; cell: Cell };
   sunCollected: SunDrop;
   hugeWave: null;
   finished: { won: boolean };
@@ -109,6 +273,7 @@ export interface BattleEvents {
   changed: null;
 }
 
-export type BattleStatus = 'playing' | 'won' | 'lost';
+/** `choosing`: esperando a pessoa escolher as plantas. */
+export type BattleStatus = 'choosing' | 'playing' | 'won' | 'lost';
 export type PlantingResult =
   'ok' | 'unavailable' | 'expensive' | 'recharging' | 'outside' | 'occupied' | 'wrong-terrain';

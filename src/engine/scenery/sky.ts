@@ -43,11 +43,24 @@ export const sky: SceneryBuilder = ({ time }) => {
   return { object };
 };
 
-const CLOUD_LIMIT = 74;
+interface CloudOptions {
+  count?: number;
+  size?: readonly [number, number];
+  height?: readonly [number, number];
+  depth?: number;
+  /** Ao passar daqui, a nuvem volta pelo outro lado. */
+  limit?: number;
+}
 
 /** Nuvens fofas que atravessam o céu. */
 export const clouds =
-  (count = 9): SceneryBuilder =>
+  ({
+    count = 9,
+    size: sizes = [0.85, 1.5],
+    height = [10, 25],
+    depth = -61,
+    limit = 74,
+  }: CloudOptions = {}): SceneryBuilder =>
   ({ random }) => {
     const material = new ShaderMaterial({
       vertexShader: `
@@ -78,12 +91,12 @@ export const clouds =
           );
       });
       const cloud = new Mesh(mergeGeometries(parts), material);
-      const size = random.range(0.85, 1.5);
+      const size = random.range(...sizes);
       cloud.scale.set(size, size * 0.82, size);
       cloud.position.set(
-        -62 + (i * 140) / count + random.range(-3, 3),
-        random.range(10, 25),
-        random.range(-66, -56),
+        limit * (-0.84 + (i * 1.89) / count + random.range(-0.04, 0.04)),
+        random.range(...height),
+        depth + random.range(-5, 5),
       );
       object.add(cloud);
     }
@@ -91,8 +104,8 @@ export const clouds =
       object,
       update({ dt }) {
         for (const cloud of object.children) {
-          cloud.position.x += dt * 0.28;
-          if (cloud.position.x > CLOUD_LIMIT) cloud.position.x = -CLOUD_LIMIT;
+          cloud.position.x += dt * limit * 0.0038;
+          if (cloud.position.x > limit) cloud.position.x = -limit;
         }
       },
     };
@@ -104,6 +117,8 @@ export interface Hill {
   radius: number;
   height: number;
   color: string;
+  /** Cor do lado iluminado. Sem ela, a mesma cor com sol. */
+  light?: string;
   /** Achatamento na profundidade. */
   depth: number;
 }
@@ -114,12 +129,14 @@ export const hills =
   () => {
     const object = new Group();
     const dome = new SphereGeometry(1, 48, 20, 0, TAU, 0, Math.PI / 2);
-    for (const { x, z, radius, height, color, depth } of list) {
+    for (const { x, z, radius, height, color, light, depth } of list) {
       const base = new Color(color);
       const material = new ShaderMaterial({
         uniforms: {
           uShade: { value: base },
-          uLight: { value: base.clone().lerp(new Color('#fbffdf'), 0.42) },
+          uLight: {
+            value: light ? new Color(light) : base.clone().lerp(new Color('#fbffdf'), 0.42),
+          },
         },
         vertexShader: `
           varying vec3 vN, vP;

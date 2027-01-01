@@ -119,7 +119,7 @@
   display: block;
   overflow: visible;
 }
-/* até quatro cartões por coluna (por fileira, no celular); depois disso, abre outra */
+/* quantos cartões couberem por coluna (seis por fileira, no celular, menores se precisar); depois disso, abre outra */
 .plant-tray__cards {
   position: relative;
   display: grid;
@@ -301,7 +301,8 @@
   .plant-tray {
     top: auto;
     bottom: calc(max(18px, env(safe-area-inset-bottom)) + 124px);
-    transform: scale(0.74);
+    /* 119px por cartão e 28px de borda */
+    transform: scale(min(0.74, calc((100vw - 24px) / (var(--lane) * 119px + 28px))));
     transform-origin: left bottom;
   }
   .plant-tray__cards {

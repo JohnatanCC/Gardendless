@@ -1,26 +1,24 @@
-import { Group, MathUtils, Mesh, Vector3, type MeshToonMaterial } from 'three';
-import { damp, keyframes, smoothstep } from '@/core/math';
+import { Group, MathUtils, Mesh, MeshBasicMaterial, Vector3, type MeshToonMaterial } from 'three';
+import { damp, keyframes, smoothstep, TAU } from '@/core/math';
 import { dice } from '@/core/random';
-import type { ZombieInBattle } from '@/domain/battle/types';
+import { speedOf } from '@/domain/battle/Battle';
+import type { HatKind, ZombieInBattle } from '@/domain/battle/types';
 import { cellCenter } from '@/domain/grid';
 import type { Frame } from '../frame';
 import { THIN_INK } from '../render/ink';
-import { plantToon } from '../render/toon';
+import { characterToon } from '../render/toon';
 import type { GardenWorld } from '../world/GardenWorld';
 import { pickDeath, type Death } from './deaths';
 import { LoosePart } from './LoosePart';
-import { potShape } from './potShape';
+import { HAT_PAINT, HAT_SHARDS, hatShape } from './hats';
+import { createDoor } from './screenDoor';
+import { createFlag, FLAG_CENTER } from './rallyFlag';
+import { addSmash } from './smashPose';
+import { poseVault, RELEASE } from './vaultPose';
+import type { ZombieBody } from './zombieBody';
 import { ZombieRig, type ZombieLook } from './ZombieRig';
 import { SOUL_TIME, ZombieSoul } from './ZombieSoul';
 
-/** Vira um pouco para a câmera, para o rosto aparecer. */
-const YAW = MathUtils.degToRad(-62);
-/** Do quadril ao tornozelo. */
-const LEG = 0.33;
-/** Quanto a coxa vai para cada lado no passo. */
-const STRIDE = 0.4;
-/** Quanto o corpo desce para ficar de joelhos. */
-const KNEEL = 0.25;
 const GULP_TIME = 0.16;
 /** Segundos até o corpo começar a sumir e até ele sair de cena. */
 const DEATH_TIME: Record<Death, { sink: number; gone: number }> = {
@@ -29,16 +27,31 @@ const DEATH_TIME: Record<Death, { sink: number; gone: number }> = {
   soul: { sink: 1.8, gone: SOUL_TIME },
 };
 const SCRAPS = ['#6b4220', '#9db08e', '#e6dfc9'];
-const SHARDS = ['#c96f45', '#dd8354', '#8f4a2c', '#fffaf0'];
+const DUST = ['#8a6a43', '#b89a6a', '#7fb957'];
+const RUBBER = ['#dc1a1e', '#f04a44', '#a80f14'];
+/** A porta vira para a câmera mais do que ele, para aparecer inteira. */
+const DOOR_TURN = MathUtils.degToRad(24);
+const DOOR_TILT = -0.07;
+/** Quanto se ergue o braço de quem carrega a bandeira ou a porta, em radianos. */
+const CARRY = { arm: 0.75, hand: 0.55 };
+const RAGE = new MeshBasicMaterial({ color: '#ff3b2e' });
+/** Segundos que ele leva para cair do balão e para se recompor. */
+const DROP_TIME = 0.32;
+const LANDING_TIME = 0.5;
+/** Quase nada: um osso com escala zero estraga as contas da luz. */
+const GONE = 1e-4;
 
 type State = 'alive' | 'dying' | 'gulped';
 
 /** O corpo de um zumbi. Onde ele está e quanto aguenta vêm sempre das regras da batalha. */
 export class ZombieActor {
   readonly root = new Group();
+  /** Onde caem os pedaços e por onde a alma sobe: inclinado como ele, mas parado no lugar. */
+  private readonly field = new Group();
   private readonly rig: ZombieRig;
   private readonly material: MeshToonMaterial;
   private readonly z: number;
+  private readonly body: ZombieBody;
   /** Cada zumbi tem um jeito de andar um pouco diferente. */
   private readonly manner = { tilt: dice.range(-0.08, 0.08), sway: dice.range(0.8, 1.25) };
   private readonly loose: LoosePart[] = [];
@@ -49,12 +62,32 @@ export class ZombieActor {
   private walk = dice.range(0, 6);
   /** 0 = andando, 1 = comendo. */
   private hunger = 0;
+  /** 1 = parado para bater ou descansando do golpe. */
+  private still = 0;
+  /** Para que lado ele tombou: -1 para a frente, 1 para trás. A sombra vai junto. */
+  private toppled = 0;
   private flash = 0;
   /** Tranco para trás de cada golpe. */
   private recoil = 0;
   private hasArm = true;
-  /** O vaso na cabeça, enquanto não quebra. */
+  /** Segundos desde que começou a erguer o tronco. */
+  private smashing: number | null = null;
+  /** Segundos desde que o balão estourou. */
+  private falling: number | null = null;
+  /** A vara ainda está na mão. */
+  private hasPole: boolean;
+  /** 1 = o braço que segurava a vara já desceu. */
+  private relaxed = 0;
+  /** 1 = fortalecido por uma bandeira. */
+  private boost = 0;
+  /** A bandeira na mão de quem fortalece os outros. */
+  private flag: Group | null = null;
+  /** A porta que ele empurra na frente e o tremor de cada tiro que ela segura. */
+  private door: Group | null = null;
+  private knock = 0;
+  /** O que ele usa na cabeça, enquanto não quebra. */
   private hat: Group | null = null;
+  private nextSpark = 0;
   private nextGroan = dice.range(1, 6);
   private mouth: (() => Vector3) | null = null;
 
@@ -62,15 +95,23 @@ export class ZombieActor {
     private readonly world: GardenWorld,
     private readonly zombie: ZombieInBattle,
     private readonly look: ZombieLook,
+    /** `waiting`: à mostra antes da fase, balançando no lugar. */
+    private readonly options: { waiting?: boolean } = {},
   ) {
-    this.material = plantToon({ map: look.painting });
+    this.body = look.body;
+    this.material = characterToon({ map: look.painting });
     this.rig = new ZombieRig(look, this.material);
-    if (zombie.stats.hat) this.hat = this.wearPot();
+    this.hasPole = zombie.hasPole && !!this.rig.pole;
+    if (zombie.stats.rally) this.flag = this.holdFlag();
+    if (zombie.stats.shield) this.door = this.holdDoor();
+    if (zombie.stats.hat) this.hat = this.wearHat(zombie.stats.hat.kind);
     this.z = cellCenter(world.map.grid, { col: 0, row: zombie.row }).z;
     this.root.add(this.rig.root);
-    this.root.rotation.y = YAW;
+    this.root.rotation.set(-world.lean.angle, this.body.yaw, 0);
+    this.field.rotation.x = -world.lean.angle;
     this.follow();
-    this.updateWalk(0);
+    if (zombie.flying) this.updateFlight(0);
+    else this.updateWalk(0);
   }
 
   hurt() {
@@ -82,12 +123,78 @@ export class ZombieActor {
     if (this.hasArm && health <= bodyHealth / 2) this.dropArm();
   }
 
-  /** Morre de um dos três jeitos. Sem dizer qual, sorteia. */
-  fall(death = pickDeath(dice)) {
+  /** Começa a erguer o que carrega para esmagar uma planta. */
+  smash() {
+    this.smashing = 0;
+  }
+
+  /** Finca a vara no chão e salta. */
+  vault() {
+    this.world.sound('vault', this.root.position);
+  }
+
+  /** O meio da cabeça, para o retrato. */
+  faceCenter() {
+    this.root.updateWorldMatrix(true, true);
+    const [x, y, z] = this.body.loose?.head.center ?? ([0, 0.2, 0] as const);
+    return this.rig.bones.head.localToWorld(new Vector3(x, y, z));
+  }
+
+  /** Algo pesado bateu no chão: levanta poeira. */
+  land(at: Vector3, sound = 'smash') {
+    this.world.sound(sound, at);
+    this.world.particles.burst(at, {
+      colors: DUST,
+      count: this.world.calm ? 4 : 18,
+      speed: 1.7,
+      lift: 1.6,
+      size: 0.07,
+    });
+  }
+
+  /** Um tiro parou na porta. */
+  block() {
+    this.knock = 1;
+    this.world.sound('door', this.root.position);
+  }
+
+  /** O balão estoura e ele despenca. */
+  pop() {
+    const { balloon } = this.rig;
+    const { flight } = this.body;
+    if (!balloon || !flight) return;
+    this.falling = 0;
+    this.rig.root.updateWorldMatrix(true, false);
+    const at = this.rig.root.localToWorld(new Vector3(...flight.balloon));
+    const pieces = this.world.calm ? 2 : 8;
+    for (const [x, y] of [
+      [0, 0],
+      [-1, 0.4],
+      [1, 0.4],
+      [0, -1],
+    ]) {
+      const from = new Vector3(x, y, 0).multiplyScalar(flight.radius * 0.6).add(at);
+      this.world.particles.burst(from, {
+        colors: RUBBER,
+        count: pieces,
+        speed: 2.1,
+        lift: 1.3,
+        size: 0.075,
+      });
+    }
+    balloon.scale.setScalar(GONE);
+    this.world.sound('burst', at);
+  }
+
+  /** Morre de um dos jeitos que o corpo dele permite. Sem dizer qual, sorteia. */
+  fall(death = pickDeath(dice, this.body.deaths)) {
     this.state = 'dying';
     this.death = death;
     this.clock = 0;
     this.flash = 1;
+    if (this.hasPole) this.dropPole();
+    if (this.flag) this.dropFlag(this.flag);
+    if (this.door) this.dropDoor(this.door);
     if (death === 'soul') this.releaseSoul();
     else this.dropHead(death);
   }
@@ -104,19 +211,25 @@ export class ZombieActor {
     this.clock += dt;
     this.flash = damp(this.flash, 0, 9, dt);
     this.recoil = damp(this.recoil, 0, 8, dt);
-    this.material.emissive.setScalar(this.flash * 0.4);
+    this.updateBoost(dt);
     this.loose.forEach((part) => part.update(dt));
     if (this.state === 'gulped') return this.updateGulp();
+    const { shadow } = this.body;
+    const x = this.root.position.x + this.toppled * shadow;
+    this.world.shadows.cast(x, this.z, shadow * this.rig.root.scale.x);
     if (this.state === 'dying') return this.updateDeath(dt);
     this.follow();
-    this.updateWalk(dt);
+    if (this.zombie.flying) this.updateFlight(dt);
+    else this.updateWalk(dt);
+    if (this.body.pole) this.updateVault(dt);
+    if (this.falling !== null) this.updateFall(dt, this.falling);
     this.updateGroan(dt);
     return true;
   }
 
   dispose() {
     this.loose.forEach((part) => part.dispose());
-    this.soul?.root.removeFromParent();
+    this.field.removeFromParent();
     this.soul?.dispose();
     this.rig.dispose();
     this.material.dispose();
@@ -124,56 +237,245 @@ export class ZombieActor {
 
   private follow() {
     const { x } = cellCenter(this.world.map.grid, { col: this.zombie.x, row: 0 });
-    this.root.position.set(x, 0.02, this.z);
+    this.world.lean.apply(this.root.position.set(x, 0.02, this.z));
+  }
+
+  /** Velocidade do passo, para o pé não escorregar no gramado. */
+  private get pace() {
+    const speed = speedOf(this.zombie);
+    const { leg, stride } = this.body;
+    return (TAU * speed * this.world.map.grid.tile) / (4 * leg * Math.sin(stride));
   }
 
   private updateWalk(dt: number) {
-    const { rig, manner, recoil } = this;
+    const { rig, manner, body } = this;
+    const { leg, stride } = body;
+    const recoil = this.recoil * body.recoil;
     const { bones } = rig;
-    const eating = this.zombie.eating !== null;
+    const { eating: meal, stats, resting } = this.zombie;
+    const eating = !!stats.bite && meal !== null;
+    const standing = !!stats.smash && (meal !== null || resting > 0);
     const playing = this.world.battle?.rules.status === 'playing';
     this.hunger = damp(this.hunger, eating ? 1 : 0, 7, dt);
-    if (playing) this.walk += dt * (eating ? 12.5 : 3.7);
+    this.still = damp(this.still, standing ? 1 : 0, 7, dt);
+    const down = this.falling !== null;
+    if (playing && !down) this.walk += dt * (eating ? 12.5 : this.pace * (1 - this.still));
+    const waiting = this.options.waiting && !playing;
+    if (waiting) this.walk += dt * (eating ? 12.5 : 2.3);
     const { hunger } = this;
-    const walking = 1 - hunger;
+    const walking = (1 - hunger) * (1 - 0.8 * this.still) * (waiting ? 0.3 : 1);
     const swing = Math.sin(this.walk);
     const drive = Math.cos(this.walk);
 
     this.step('left', swing, drive, walking);
     this.step('right', -swing, -drive, walking);
     // o quadril desce o tanto que as pernas abertas encurtam
-    rig.root.position.y = -LEG * (1 - Math.cos(swing * STRIDE * walking)) - 0.012 * hunger;
+    rig.root.position.y = -leg * (1 - Math.cos(swing * stride * walking)) - 0.012 * hunger;
 
-    const sway = swing * manner.sway * walking;
+    const sway = swing * manner.sway * body.sway * walking;
     bones.hips.rotation.set(0, sway * 0.1, sway * 0.05);
     bones.torso.rotation.set(
-      0.1 + 0.2 * hunger + Math.abs(drive) * 0.05 * walking - recoil * 0.16,
+      0.14 * hunger + Math.abs(drive) * 0.05 * walking - recoil * 0.16,
       -sway * 0.16,
       sway * 0.07 + manner.tilt,
     );
     // a cabeça pesa: balança atrasada em relação ao corpo
-    const late = Math.sin(this.walk - 0.9) * walking;
+    const late = Math.sin(this.walk - 0.9) * walking * body.sway;
     bones.head.rotation.set(
-      -0.06 + 0.1 * hunger * swing - recoil * 0.12,
+      0.1 * hunger * swing - recoil * 0.12,
       late * 0.05,
       late * 0.09 - manner.tilt,
     );
-    bones.jaw.rotation.x = -0.16 * hunger * (1 + swing) - 0.05 * (1 + late) * walking;
+    bones.jaw.rotation.x = -body.chew * hunger * (1 + swing) - 0.03 * (1 + late) * walking;
 
-    // braços soltos andando, para a frente quando agarra a planta
-    bones.leftArm.rotation.set(-0.16 - 0.75 * hunger + sway * 0.26, 0, 0.05);
-    bones.rightArm.rotation.set(-0.3 - 0.7 * hunger - sway * 0.26, 0, -0.05);
-    bones.rightHand.rotation.set(-0.3 - (0.35 + swing * 0.18) * hunger + late * 0.12, 0, 0);
+    // braços esticados balançam andando e vão para a frente quando agarra a planta
+    const grab = body.grab * hunger;
+    // com a bandeira ou a porta, o braço fica erguido o tempo todo
+    const loose = { arm: grab, hand: 0 };
+    const left = this.door ? CARRY : loose;
+    const right = this.door || this.flag ? CARRY : loose;
+    const swingArm = this.door ? 0.05 : 0.22;
+    bones.leftArm.rotation.set(sway * swingArm - left.arm, 0, 0);
+    bones.rightArm.rotation.set(-sway * swingArm - right.arm, 0, 0);
+    bones.rightHand.rotation.set(late * 0.12 - swing * 0.18 * hunger - right.hand, 0, 0);
     if (this.hasArm) {
-      bones.leftHand.rotation.set(-0.18 - (0.35 - swing * 0.18) * hunger - late * 0.12, 0, 0);
+      bones.leftHand.rotation.set(swing * 0.18 * hunger - late * 0.12 - left.hand, 0, 0);
     }
+    this.knock = damp(this.knock, 0, 7, dt);
+    const rattle = this.knock * Math.sin(this.clock * 42);
+    this.door?.rotation.set(
+      DOOR_TILT - this.knock * 0.1 - bones.torso.rotation.x,
+      DOOR_TURN + rattle * 0.05,
+      rattle * 0.04 - bones.torso.rotation.z + late * 0.03,
+    );
+
+    rig.root.rotation.x = 0;
+    // o mastro fica em pé, com o pano balançando atrasado em relação ao passo
+    const { rightArm, rightHand, torso } = bones;
+    this.flag?.rotation.set(
+      -torso.rotation.x - rightArm.rotation.x - rightHand.rotation.x,
+      -body.yaw + late * 0.12,
+      late * 0.07,
+    );
+    const { smash } = stats;
+    if (this.smashing === null || !smash) return;
+    this.smashing += dt;
+    if (!addSmash(rig, this.smashing, smash.windup, smash.rest)) this.smashing = null;
+  }
+
+  /** Pendurado pela corda: o corpo balança como um pêndulo, com as pernas e os braços soltos. */
+  private updateFlight(dt: number) {
+    const { rig, manner, body } = this;
+    const { bones, balloon } = rig;
+    this.walk += dt * 2.1;
+    const swing = Math.sin(this.walk) * manner.sway;
+    const late = Math.sin(this.walk - 0.8) * manner.sway;
+    const paddle = Math.sin(this.walk * 2.3);
+    rig.root.position.y = (body.flight?.height ?? 0) + 0.05 * Math.sin(this.walk * 0.8);
+    bones.torso.rotation.set(0.05 * swing, 0.05 * late, 0.04 * swing);
+    bones.head.rotation.set(-0.06 * late, 0.08 * late, 0.05 * late);
+    bones.jaw.rotation.x = -0.03 * (1 + late);
+    // o balão fica quase parado; quem balança embaixo dele é o zumbi
+    balloon?.rotation.set(-0.05 * swing, 0, -0.06 * swing);
+    bones.hips.rotation.set(0.12 + 0.05 * late, 0, 0);
+    for (const side of ['left', 'right'] as const) {
+      const way = side === 'left' ? 1 : -1;
+      bones[`${side}Thigh`].rotation.x = 0.2 + way * 0.22 * paddle;
+      bones[`${side}Shin`].rotation.x = 0.4 - way * 0.18 * paddle;
+      bones[`${side}Foot`].rotation.x = 0.35;
+      bones[`${side}Arm`].rotation.set(-0.12 + 0.12 * late * way, 0, 0);
+      bones[`${side}Hand`].rotation.set(0.1 * late, 0, 0);
+    }
+  }
+
+  /** Despenca de pernas abertas, amassa no chão e se ajeita para andar. */
+  private updateFall(dt: number, clock: number) {
+    const { rig, body } = this;
+    const { bones } = rig;
+    const time = clock + dt;
+    const drop = Math.min(1, time / DROP_TIME);
+    const landed = time - DROP_TIME;
+    if (clock < DROP_TIME && landed >= 0) this.land(this.root.position, 'fall');
+    const squash = landed < 0 ? 0 : keyframes(landed, [0, 0.1, LANDING_TIME], [0.35, 1, 0]);
+    const panic = 1 - smoothstep(landed, 0, 0.2);
+    const flail = Math.sin(time * 34) * panic;
+    rig.root.position.y += (body.flight?.height ?? 0) * (1 - drop * drop) - body.kneel * squash;
+    for (const side of ['left', 'right'] as const) {
+      const way = side === 'left' ? 1 : -1;
+      bones[`${side}Arm`].rotation.x += -0.5 * panic + 0.3 * flail * way;
+      bones[`${side}Thigh`].rotation.x += -0.75 * squash + 0.35 * flail * way;
+      bones[`${side}Shin`].rotation.x += 1.35 * squash + 0.3 * panic;
+      bones[`${side}Foot`].rotation.x += -0.6 * squash;
+    }
+    bones.torso.rotation.x += 0.12 * squash;
+    bones.head.rotation.x += 0.2 * squash;
+    this.falling = landed < LANDING_TIME ? time : null;
+  }
+
+  /** Segura a vara firme na corrida, salta apoiado nela e, depois de largá-la, baixa o braço. */
+  private updateVault(dt: number) {
+    const { rig, zombie, body } = this;
+    const { bones } = rig;
+    const { jump, stats } = zombie;
+    this.relaxed = damp(this.relaxed, this.hasPole ? 0 : 1, 6, dt);
+    if (this.hasPole) {
+      bones.rightArm.rotation.x = 0;
+      bones.rightHand.rotation.x = 0;
+    }
+    bones.rightHand.rotation.x += 1.15 * this.relaxed * (1 - 0.5 * this.hunger);
+    if (!jump || !stats.vault || !body.pole) return;
+    const k = Math.min(1, jump.clock / stats.vault.time);
+    poseVault(rig, k, body.pole.height, body.kneel);
+    if (this.hasPole && k >= RELEASE) this.dropPole();
+  }
+
+  /** Brilho do golpe e, perto de uma bandeira, um pulso vermelho com faíscas subindo. */
+  private updateBoost(dt: number) {
+    const { boost, x } = this.zombie;
+    this.boost = damp(this.boost, boost && this.state === 'alive' ? 1 : 0, 6, dt);
+    const pulse = this.boost * (0.17 + 0.07 * Math.sin(this.clock * 6));
+    const flash = this.flash * 0.4;
+    this.material.emissive.setRGB(flash + pulse, flash, flash);
+    if (!boost || this.state !== 'alive' || this.world.calm) return;
+    this.nextSpark -= dt;
+    if (this.nextSpark > 0 || x > this.world.map.grid.cols) return;
+    this.nextSpark = dice.range(0.14, 0.26);
+    const { shadow } = this.body;
+    const position = this.root.position.clone();
+    position.x += dice.range(-1.1, 1.1) * shadow;
+    position.y += dice.range(0.1, 0.7);
+    position.z += shadow;
+    this.world.particles.spark({
+      position,
+      velocity: new Vector3(0, dice.range(0.7, 1.2), 0),
+      life: 0.6,
+      size: dice.range(0.03, 0.05),
+      material: RAGE,
+    });
+  }
+
+  private holdFlag() {
+    const flag = createFlag();
+    flag.position.set(...(this.body.grip ?? ([0, 0, 0] as const)));
+    flag.rotation.y = -this.body.yaw;
+    this.rig.bones.rightHand.add(flag);
+    return flag;
+  }
+
+  private dropFlag(flag: Group) {
+    this.flag = null;
+    this.loose.push(
+      new LoosePart(flag, this.placeField(), {
+        center: new Vector3(...FLAG_CENTER),
+        velocity: new Vector3(0.3, 0.8, 0.3),
+        spin: new Vector3(-1.6, 0, -0.9),
+        rest: 0.08,
+        life: 2,
+      }),
+    );
+  }
+
+  private holdDoor() {
+    const door = createDoor();
+    door.position.set(...(this.body.door ?? ([0, 0, 0.5] as const)));
+    door.rotation.set(DOOR_TILT, DOOR_TURN, 0);
+    this.rig.bones.torso.add(door);
+    return door;
+  }
+
+  private dropDoor(door: Group) {
+    this.door = null;
+    this.loose.push(
+      new LoosePart(door, this.placeField(), {
+        center: new Vector3(),
+        velocity: new Vector3(-0.5, 0.9, 0.3),
+        spin: new Vector3(-2.4, 0, 0.5),
+        rest: 0.12,
+        life: 2,
+      }),
+    );
+  }
+
+  private dropPole() {
+    const { pole } = this.rig;
+    if (!pole || !this.body.pole) return;
+    this.hasPole = false;
+    this.loose.push(
+      new LoosePart(pole, this.placeField(), {
+        center: new Vector3(...this.body.pole.center),
+        velocity: new Vector3(0.5, 0.7, 0),
+        spin: new Vector3(0, 0, -1.6),
+        rest: 0.05,
+        life: 1.8,
+      }),
+    );
   }
 
   /** Uma perna do passo. A que vai para a frente dobra o joelho; a do chão fica reta. */
   private step(side: 'left' | 'right', swing: number, drive: number, walking: number) {
     const { bones } = this.rig;
     const forward = Math.max(0, drive);
-    const thigh = -swing * STRIDE - forward * 0.22;
+    const thigh = -swing * this.body.stride - forward * 0.22;
     const knee = forward * 0.62;
     bones[`${side}Thigh`].rotation.x = thigh * walking;
     bones[`${side}Shin`].rotation.x = knee * walking;
@@ -182,9 +484,10 @@ export class ZombieActor {
 
   private updateGroan(dt: number) {
     this.nextGroan -= dt;
-    if (this.nextGroan > 0 || this.world.battle?.rules.status !== 'playing') return;
+    if (this.nextGroan > 0 || this.options.waiting) return;
+    if (this.world.battle?.rules.status !== 'playing') return;
     this.nextGroan = dice.range(7, 15);
-    this.world.battle.say('groan', this.root.position);
+    this.world.sound('groan', this.root.position);
   }
 
   private updateDeath(dt: number) {
@@ -209,11 +512,13 @@ export class ZombieActor {
       bones[`${side}Foot`].rotation.set(0.5 * kneel, 0, 0);
     }
     bones.hips.rotation.set(0, 0, wobble);
-    bones.torso.rotation.set(0.1 + 0.12 * kneel, 0, wobble);
-    bones.leftArm.rotation.set(0.1 * kneel - 1.3 * topple, 0, 0.12);
-    bones.rightArm.rotation.set(0.1 * kneel - 1.1 * topple, 0, -0.12);
+    bones.torso.rotation.set(0.12 * kneel, 0, wobble);
+    bones.leftArm.rotation.set(0.1 * kneel - 0.9 * topple, 0, 0.12);
+    bones.rightArm.rotation.set(0.1 * kneel - 0.7 * topple, 0, -0.12);
+    this.lieDown(topple);
+    this.toppled = -topple;
     rig.root.rotation.x = 1.42 * topple;
-    rig.root.position.y = -KNEEL * kneel * (1 - topple) + 0.1 * topple;
+    rig.root.position.y = -this.body.kneel * kneel * (1 - topple) + this.body.lying * topple;
   }
 
   /** Cai duro de costas, com os braços para o alto. */
@@ -229,10 +534,17 @@ export class ZombieActor {
       bones[`${side}Foot`].rotation.set(0.2 * topple, 0, 0);
       bones[`${side}Arm`].rotation.set(-0.3 - 0.9 * kick, 0, (0.15 + 0.75 * topple) * spread);
     }
-    bones.torso.rotation.set(0.1 - 0.16 * topple, 0, 0);
+    bones.torso.rotation.set(-0.12 * topple, 0, 0);
     if (this.death === 'soul') bones.head.rotation.set(-0.1 - 0.15 * topple, 0, 0.2 * topple);
+    this.lieDown(topple);
+    this.toppled = topple;
     rig.root.rotation.x = -1.5 * topple;
-    rig.root.position.y = 0.13 * topple;
+    rig.root.position.y = this.body.lying * topple;
+  }
+
+  /** Quem está deitado já é bem visto de cima, então a inclinação some enquanto ele cai. */
+  private lieDown(k: number) {
+    this.root.rotation.x = -this.world.lean.angle * (1 - k);
   }
 
   private updateGulp() {
@@ -242,65 +554,80 @@ export class ZombieActor {
     return k < 1;
   }
 
-  private wearPot() {
-    const pot = new Group();
-    const mesh = new Mesh(potShape(), plantToon({ vertexColors: true }));
-    mesh.castShadow = true;
-    pot.add(mesh, new Mesh(potShape(), THIN_INK));
-    pot.position.set(-0.01, -0.03, -0.03);
-    pot.rotation.set(-0.12, 0, 0.1);
-    pot.scale.setScalar(0.8);
-    this.rig.bones.head.add(pot);
-    return pot;
+  private wearHat(kind: HatKind) {
+    const hat = new Group();
+    const shape = hatShape(kind);
+    hat.add(new Mesh(shape, HAT_PAINT), new Mesh(shape, THIN_INK));
+    const { position, scale } = this.body.hat;
+    hat.position.set(...position);
+    hat.rotation.set(-0.12, 0, 0.1);
+    hat.scale.setScalar(scale);
+    this.rig.bones.head.add(hat);
+    return hat;
   }
 
   private breakHat(hat: Group) {
+    const kind = this.zombie.stats.hat?.kind ?? 'pot';
     this.hat = null;
-    this.scatter(hat, new Vector3(0, 0.6, 0), SHARDS, 16);
+    this.scatter(hat, new Vector3(0, 0.6, 0), HAT_SHARDS[kind], 16);
     hat.removeFromParent();
-    this.world.battle?.say('pot', this.root.position);
+    this.world.sound(kind, this.root.position);
   }
 
   /** O braço do lado da câmera cai no gramado e deixa o osso à mostra. */
   private dropArm() {
+    const arm = this.body.loose?.arm;
+    if (!arm) return;
     this.hasArm = false;
     const { leftHand } = this.rig.bones;
     this.scatter(leftHand, new Vector3(), SCRAPS, 7);
     this.toss('leftHand', {
-      center: new Vector3(0.01, -0.13, 0.03),
+      center: new Vector3(...arm.center),
       velocity: new Vector3(dice.range(0.1, 0.5), 1.5, dice.range(0.3, 0.7)),
       spin: new Vector3(dice.range(4, 7), dice.range(-2, 2), dice.range(-4, 4)),
-      rest: 0.05,
+      rest: arm.rest,
       life: 2,
     });
   }
 
   private dropHead(death: Death) {
+    const part = this.body.loose?.head;
+    if (!part) return;
     const { head } = this.rig.bones;
     this.scatter(head, new Vector3(), SCRAPS, 7);
-    this.world.battle?.say('pop', this.root.position);
+    this.world.sound('pop', this.root.position);
     // de joelhos ela cai para a frente; de costas, voa para trás com o corpo
     const way = death === 'knees' ? -1 : 1;
     this.toss('head', {
-      center: new Vector3(-0.01, 0.17, -0.02),
+      center: new Vector3(...part.center),
       velocity: new Vector3(way * dice.range(0.35, 0.7), 2.3, dice.range(0.35, 0.65)),
       spin: new Vector3(dice.range(-1, 1), dice.range(-2, 2), -way * dice.range(4, 7)),
-      rest: 0.2,
+      rest: part.rest,
       life: DEATH_TIME[death].gone,
     });
   }
 
   private toss(bone: 'head' | 'leftHand', toss: ConstructorParameters<typeof LoosePart>[2]) {
-    const ground = this.root.parent;
-    if (ground) this.loose.push(new LoosePart(this.rig.bones[bone], ground, toss));
+    this.loose.push(new LoosePart(this.rig.bones[bone], this.placeField(), toss));
+  }
+
+  /** Põe o campo aos pés dele, na primeira vez que algo se solta. */
+  private placeField() {
+    if (!this.field.parent) {
+      this.field.position.copy(this.root.position);
+      this.root.parent?.add(this.field);
+      this.field.updateWorldMatrix(true, false);
+    }
+    return this.field;
   }
 
   private releaseSoul() {
     this.soul = new ZombieSoul(this.look, this.rig);
-    this.soul.root.position.copy(this.root.position);
-    this.soul.root.rotation.copy(this.root.rotation);
-    this.root.parent?.add(this.soul.root);
-    this.world.battle?.say('soul', this.root.position);
+    const field = this.placeField();
+    field.worldToLocal(this.soul.root.position.copy(this.root.position));
+    this.soul.root.rotation.y = this.body.yaw;
+    field.add(this.soul.root);
+    this.world.sound('soul', this.root.position);
   }
 
   /** Solta pedacinhos de um ponto de uma peça. */

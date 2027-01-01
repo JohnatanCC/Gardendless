@@ -7,33 +7,43 @@ import { playLevel } from '@/state/playLevel';
 import { useWorldEvent } from '@/state/worldContext';
 import { WoodButton } from '../WoodButton';
 import { Panel } from './Panel';
+import { BeltBar } from './BeltBar';
 import { SeedBar } from './SeedBar';
+import { SeedChooser } from './SeedChooser';
 import { SunLayer } from './SunLayer';
 import './battle.css';
 
 /** Tudo o que fica por cima do gramado durante uma fase. */
 export function BattleHud({ battle }: { battle: Battle }) {
-  const { paused, status, hugeWaves, card, plants } = useBattle();
-  const playing = status === 'playing';
+  const { paused, status, hugeWaves, card, digging, plants, loadFailed } = useBattle();
+  const playing = status === 'playing' && !loadFailed;
+  const choosing = status === 'choosing';
   const isFirstMove = playing && !plants.length && battle.time < 20;
   return (
     <>
       <SunLayer battle={battle} />
-      <SeedBar battle={battle} />
-      <BattleMenu />
-      <Progress battle={battle} />
-      {isFirstMove && (
+      {battle.level.conveyor ? (
+        <BeltBar battle={battle} />
+      ) : (
+        !choosing && <SeedBar battle={battle} />
+      )}
+      {!choosing && <BattleMenu />}
+      {!choosing && <Progress battle={battle} />}
+      {isFirstMove && !digging && (
         <p className="battle-hint">
           {card ? 'Agora clique em um quadrado do gramado' : 'Escolha uma planta para começar'}
         </p>
       )}
+      {digging && playing && <p className="battle-hint">Clique na planta que quer arrancar</p>}
       {hugeWaves > 0 && playing && (
         <p className="battle-alert" key={hugeWaves} role="alert">
           Uma onda enorme de zumbis!
         </p>
       )}
       {playing && paused && <PausePanel />}
-      {!playing && <EndPanel battle={battle} />}
+      {loadFailed && <LoadFailedPanel />}
+      {choosing && !loadFailed && <SeedChooser battle={battle} onBack={backToGarden} />}
+      {(status === 'won' || status === 'lost') && <EndPanel battle={battle} />}
     </>
   );
 }
@@ -96,6 +106,23 @@ function PausePanel() {
         </WoodButton>
         <WoodButton name="Recomeçar" theme="orange" onClick={retry}>
           Recomeçar
+        </WoodButton>
+        <WoodButton name="Voltar" theme="wood" onClick={backToGarden}>
+          Voltar ao jardim
+        </WoodButton>
+      </div>
+    </Panel>
+  );
+}
+
+function LoadFailedPanel() {
+  const retry = useBattle((state) => state.retry);
+  return (
+    <Panel title="Os zumbis não carregaram">
+      <p>Confira a internet e tente de novo.</p>
+      <div className="battle-panel__buttons">
+        <WoodButton name="Tentar de novo" theme="green" onClick={retry}>
+          Tentar de novo
         </WoodButton>
         <WoodButton name="Voltar" theme="wood" onClick={backToGarden}>
           Voltar ao jardim

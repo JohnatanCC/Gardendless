@@ -105,7 +105,6 @@ export function createBasin(shape: PoolShape) {
   walls.setAttribute('normal', new Float32BufferAttribute(normals, 3));
   group.add(new Mesh(walls, toon({ map: tiles, side: DoubleSide, color: '#d3ecf2' })));
 
-  group.children.forEach((mesh) => (mesh.receiveShadow = true));
   return group;
 }
 

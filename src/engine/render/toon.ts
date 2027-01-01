@@ -15,10 +15,10 @@ function lightSteps(...steps: number[]): Texture {
 
 export const SCENERY_LIGHT = lightSteps(105, 190, 255);
 /** As plantas têm sombra mais suave, para a pintura delas aparecer. */
-export const PLANT_LIGHT = lightSteps(178, 226, 255);
+export const CHARACTER_LIGHT = lightSteps(178, 226, 255);
 
 export const toon = (parameters: MeshToonMaterialParameters = {}) =>
   new MeshToonMaterial({ gradientMap: SCENERY_LIGHT, ...parameters });
 
-export const plantToon = (parameters: MeshToonMaterialParameters = {}) =>
-  new MeshToonMaterial({ gradientMap: PLANT_LIGHT, ...parameters });
+export const characterToon = (parameters: MeshToonMaterialParameters = {}) =>
+  new MeshToonMaterial({ gradientMap: CHARACTER_LIGHT, ...parameters });

@@ -27,8 +27,8 @@ import { withSmoothNormals } from '@/engine/render/cartoonMesh';
 import { onlyDetail } from '@/engine/render/detail';
 import { PLANT_PROP_INK } from '@/engine/render/ink';
 import type { GardenWorld } from '@/engine/world/GardenWorld';
+import { LobShot } from '../LobShot';
 import { createBodyMaterial, createFaceMaterial } from './materials';
-import { SeaweedShot } from './SeaweedShot';
 import { createUnderwaterLeaves } from './underwaterLeaves';
 
 export interface EmaranhalgaAssets {
@@ -39,8 +39,11 @@ export interface EmaranhalgaAssets {
 
 const DEG = Math.PI / 180;
 const FACE_YAW = 19 * DEG;
-const YAW = 38 * DEG;
+/** O rosto fica para o mesmo lado que o da Repolho-pulta. */
+const YAW = 16 * DEG;
+const SCALE = 0.86;
 const UP = new Vector3(0, 1, 0);
+const SEAWEED_COLORS = ['#19c79a', '#0fae8e', '#7bd84a', '#0b7f78'];
 
 /** Momentos do arremesso, em segundos. */
 const THROW = { windUp: 0.02, release: 0.62, regrow: 1.33 };
@@ -90,6 +93,7 @@ export class EmaranhalgaActor extends PlantActor implements CatapultActor {
       handledBones: ['corpo', 'alga', 'folhas', 'braco1', 'braco2', 'concha'],
       yaw: YAW,
       faceYaw: FACE_YAW,
+      scale: SCALE,
     });
 
     const eyeUniforms = createEyeUniforms();
@@ -105,7 +109,6 @@ export class EmaranhalgaActor extends PlantActor implements CatapultActor {
     const face = createFaceMaterial(eyeOutlines, eyeUniforms);
     let copy = () => new Group();
     for (const mesh of this.meshes) {
-      mesh.castShadow = true;
       if (mesh.name.includes('rosto')) {
         mesh.material = face;
         continue;
@@ -118,7 +121,6 @@ export class EmaranhalgaActor extends PlantActor implements CatapultActor {
         const geometry = this.looseSeaweed(mesh);
         copy = () => {
           const solid = new Mesh(geometry, body);
-          solid.castShadow = true;
           return new Group().add(solid, new Mesh(geometry, PLANT_PROP_INK));
         };
       }
@@ -188,12 +190,18 @@ export class EmaranhalgaActor extends PlantActor implements CatapultActor {
   private updateFloating({ time }: Frame) {
     const { x, z } = this.position;
     if (this.inWater) {
-      this.root.position.set(x, this.world.pool.level - 0.125 + Math.sin(time * 1.7) * 0.013, z);
-      this.root.rotation.x = Math.sin(time * 1.25 + 0.6) * 0.022;
+      this.root.position.set(
+        x,
+        this.world.pool.level - 0.125 * SCALE + Math.sin(time * 1.7) * 0.013,
+        z,
+      );
+      this.world.lean.apply(this.root.position);
+      this.root.rotation.x = -this.world.lean.angle + Math.sin(time * 1.25 + 0.6) * 0.022;
       this.root.rotation.z = Math.sin(time * 1.05) * 0.026;
     } else {
-      this.root.position.set(x, 0.012, z);
-      this.root.rotation.x = this.root.rotation.z = 0;
+      this.world.lean.apply(this.root.position.set(x, 0.012, z));
+      this.root.rotation.x = -this.world.lean.angle;
+      this.root.rotation.z = 0;
     }
   }
 
@@ -238,7 +246,7 @@ export class EmaranhalgaActor extends PlantActor implements CatapultActor {
     const { pool } = this.world;
     const diving = this.action === 'plant' && this.actionTime < 0.3;
     this.foam = damp(this.foam, this.inWater && !diving ? 1 : 0, 7, dt);
-    pool.setFloater(this.id, x - 0.02, z, 0.435, this.inWater ? this.foam : 0);
+    pool.setFloater(this.id, x - 0.02, z, 0.435 * SCALE, this.inWater ? this.foam : 0);
     if (!this.inWater) return;
     this.nextRipple -= dt;
     if (this.nextRipple < 0) {
@@ -263,8 +271,9 @@ export class EmaranhalgaActor extends PlantActor implements CatapultActor {
       this.say('throw');
       const copy = this.seaweedCopy();
       copy.position.copy(this.heldPoint(this.vector));
+      copy.scale.copy(this.root.scale);
       this.rig.get('alga').getWorldQuaternion(copy.quaternion);
-      this.world.projectiles.launch(new SeaweedShot(this, copy));
+      this.world.projectiles.launch(new LobShot(this, copy, SEAWEED_COLORS));
     }
     this.seaweed.forEach((mesh) => (mesh.visible = !inTheAir));
   }
@@ -282,7 +291,8 @@ export class EmaranhalgaActor extends PlantActor implements CatapultActor {
 
   private updateEyes(dt: number, scene: PokeScene | null) {
     const { x, z } = this.position;
-    this.eyeCenter.set(x + 0.25, this.inWater ? 0.25 : 0.4, z + 0.17);
+    this.eyeCenter.set(x + 0.12, this.inWater ? 0.21 : 0.34, z + 0.2);
+    this.world.lean.apply(this.eyeCenter);
     this.eyes.update(dt, {
       action: this.action,
       actionTime: this.actionTime,

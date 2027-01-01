@@ -51,37 +51,115 @@ Mouse, botões e teclado passam pelas mesmas funções, então a regra é sempre
 - **`state/progressStore` guarda as fases vencidas**, em um save separado do jardim.
 - Cada partida cria um `GardenWorld` novo. Nele não há interações entre vizinhas, todas as plantas
   ficam vivas em qualquer terreno, e o relógio só anda depois que os modelos carregam.
+- **Cada fileira tem um cortador de grama** (`battle.mowers`), que liga quando um zumbi sai do gramado,
+  derruba todos da fileira e não volta. `MowerActor` mostra; no fim da fase ele termina a travessia
+  mesmo com as regras paradas.
 - Distâncias da batalha são em quadrados e tempos em segundos.
+
+- **A pá** é `battle.dig(quadrado)`. Na store, `digging` e `card` nunca valem ao mesmo tempo, e `ShovelActor` mostra.
+
+## O almanaque
+
+- `state/almanacStore` diz a parte aberta (`page`) e o personagem escolhido. Com ele aberto, `useScenario` devolve um
+  dos cenários de `content/scenarios/almanaque`, que ficam fora de `SCENARIOS`, e o mundo é outro.
+- `engine/almanac` tem os palcos: `PlantShow` (com o zumbi de papelão) e `ZombieShow` (cova, tiros e truques). Os dois
+  usam os mesmos `PlantActor` e `ZombieActor` do jogo, sem cópia.
+- As defesas dos zumbis valem como na batalha (`domain/battle/training.ts`), mas cinco tiros derrubam qualquer um.
+- As barras da ficha saem dos números do jogo (`content/almanac/meters.ts`); os textos ficam em
+  `content/almanac/index.ts`. Um teste acusa planta ou zumbi sem página.
+- A câmera encaixa o personagem no espaço que o livro deixa livre (`scene/fitShow.ts`).
+- Peça de cenário com `tap` responde ao clique, só no almanaque.
+
+### O truque da câmera
+
+Na batalha, o chão é visto de cima e os personagens são vistos de frente, como em um desenho. Nenhuma
+câmera faz isso sozinha, então plantas, zumbis e fundo **deitam para trás**, girando pela base, e
+flutuam um pouco na direção da câmera para não entrar no chão. No jardim nada disso acontece.
+
+- `engine/battle/lean.ts` tem os ângulos. `world.lean.apply(ponto)` leva "tal altura acima do chão"
+  para o lugar em que isso aparece, e `undo` faz o contrário.
+- **Planta nova:** tudo que usa altura fora do modelo (projétil, centro dos olhos) passa por
+  `world.lean`. Quem mexe em `root.rotation.x` soma a inclinação. Os ossos não precisam de nada.
+- **Cenário novo:** `engine/scenery/leaning.ts` deita cada peça. Com `FACING` ela fica bem de frente
+  (céu, névoa); com o ângulo de `BATTLE_LEAN`, ainda se vê um pouco de cima. `lift` faz a peça
+  flutuar: use mais nas fundas, como a casa, para a parte de trás não entrar no chão. O chão acaba na
+  linha do horizonte, no pé da cerca.
+- `posed`, no mesmo arquivo, vira uma peça para uma pose escolhida na tela. A casa usa isso para
+  mostrar a fachada mesmo virada para o gramado.
+- A lente da batalha é bem fechada (`FOV` em `content/scenarios/battleShot.ts`), então o gramado
+  aparece quase como um retângulo. O jardim (`gramado`) e as fases (`jardim-de-dia`) são cenários
+  separados.
 
 ## Receitas
 
 ### Nova fase
 
-Acrescente em `src/content/levels/index.ts`: cenário, cartas (até 5), sol inicial e ondas. O
-`npm run test` joga a fase sozinho: ela precisa ser perdida por quem não planta nada e vencida por
-quem joga de um jeito simples.
+Acrescente em `src/content/levels/index.ts`: cenário, plantas, sol inicial, sol do céu e
+ondas. O `npm run test` joga a fase sozinho: ela precisa ser perdida por quem não planta nada, vencida
+por quem joga de um jeito simples e terminar sem sol sobrando. Se faltar ou sobrar sol, mexa primeiro
+no `start` e no `every` da fase; o preço e a produção das plantas valem para todas.
 
 ### Novo zumbi
 
-Acrescente vida, velocidade e mordida em `src/content/zombies/index.ts`. O corpo atual é provisório,
-feito de formas simples em `engine/battle/zombieParts.ts`, e todos os zumbis usam o mesmo. O que
-ele leva na cabeça entra em `hat` e quebra quando a vida chega a `breaksAt`.
+Escreva a página dele em `src/content/almanac/index.ts`. Acrescente vida, velocidade e golpe em `src/content/zombies/index.ts`: `bite` come a planta aos poucos e
+`smash` a esmaga de uma vez, depois de erguer o que carrega. `tooBig` é quem não cabe na boca da Carnívora.
+
+O corpo fica em `src/content/zombies/look.ts`: a pasta em `public/battle/` e as medidas (`ZombieBody`:
+perna, passo, giro, sombra, peças que caem). Os movimentos são os mesmos para todos, em
+`engine/battle/ZombieActor.ts`, e o golpe do gigante está em `smashPose.ts`. A fase só baixa os corpos que usa.
+O modelo precisa dos ossos listados em `engine/battle/ZombieRig.ts` e não leva animações; a receita está em
+`tools/models/zumbi/`. O que ele leva na cabeça entra em `hat` e quebra quando a vida chega a
+`breaksAt`; o vaso e o balde são desenhados em `engine/battle/hats.ts`.
+
+O corpo do zumbi-básico (`public/battle/zombie`) serve também ao de vaso, ao de balde, ao zumbi-porta e ao zumbi-bandeira; o zumbinho tem
+o dele (`public/battle/small`). Quem fortalece os outros preenche `rally` nas regras e `grip` no corpo, e a bandeira é
+desenhada em `engine/battle/rallyFlag.ts`. Quem leva porta preenche `shield` nas regras e `door` no corpo, e ela é
+desenhada em `engine/battle/screenDoor.ts`: só `pierce` e `lob` passam por ela. Chapéus
+ficam em `engine/battle/hats.ts`. Quem voa preenche `balloon` nas regras e `flight` no corpo, e o modelo tem o osso
+`balao`; só tiros com `sky` o alcançam. Quem salta preenche `vault` e `pole`, com o osso `vara` (`vaultPose.ts`).
+
+Com `slots`, a fase espera `battle.begin(plantas)` antes de andar. Enquanto isso, a câmera usa `lineup` e
+`engine/battle/ZombieLineup.ts` mostra os zumbis na calçada; quantos de cada tipo sai de `domain/battle/lineup.ts`.
+`world.clearing` diz o quanto a névoa recuou, e só sai de zero nessa hora. Com `conveyor`, as plantas chegam por
+`battle.belt`, de graça.
+
+### Nova música
+
+Ponha o arquivo em `public/battle/music/` e escolha quando ela toca em `src/content/battle/music.ts`. As músicas são
+tocadas do arquivo aos poucos (`AudioEngine.playMusic`), com uma por vez, e abaixam quando o jogo pausa.
 
 ### Nova planta
 
 1. **Modelo.** Um `.glb` com ossos e cinco animações: parada, ataque, feliz, dano e plantar. Passe
    por `npm run model -- entrada.glb public/plants/<id>/model.glb`: ele reduz para **40 mil
-   triângulos** e cria as versões simplificadas para longe e para a sombra. A peça do rosto precisa
-   ter `rosto` no nome, porque ela não é simplificada. A pintura vai em **2048×2048**.
+   triângulos** e cria as versões simplificadas para longe. A peça do rosto precisa
+   ter `rosto` no nome, porque ela não é simplificada. A pintura vai em **1024×1024**; termine com
+   `tools/models/padronizar.py`, que a deixa nesse tamanho, sem chuvisco e sem fundo preto. O monte de terra e
+   a sombra são iguais para todas: o jogo cuida deles.
    Etapas que só algumas plantas têm (`chew` e `swallow`, na Carnívora) são animações extras: a
    planta as informa em `clips` e escolhe a ordem em `nextAction`.
 2. **Arquivos.** Crie `public/plants/<id>/` com o modelo, a pintura e a pasta `sounds`.
 3. **Código.** Crie `src/content/plants/<id>/`:
-   - `index.ts` descreve a planta: nome, família, onde vive, retrato, sons e botão de ataque. Em
+   - `index.ts` descreve a planta: nome, o que ela faz (`about`, para a tela de escolha), família, onde vive, retrato, sons e botão de ataque. Em
      `battle` ficam preço, recarga, vida, ataque e sol. O tempo até o golpe (`windup`) precisa bater
      com a animação.
    - `<Nome>Actor.ts` estende `PlantActor` e escreve o que ela tem de particular em `animate`.
-     Animação, som, terra, poeira, recusa e retrato já vêm prontos.
+     Animação, som, terra, poeira, recusa e retrato já vêm prontos. No retrato, a câmera e o ângulo são os
+     mesmos para todas: a planta só diz onde fica o rosto (`face`) e a altura do que aparece (`size`).
+     Quem produz sol e quer se preparar antes informa `sun.windup`: na batalha, a animação de ataque
+     começa esse tempo antes de o sol sair (evento `sunComing`). O Girassol faz assim.
+     Quem muda conforme apanha estende `flinch(left)`, que recebe a vida de 1 a 0, e troca `crumbs`,
+     as cores do que voa na mordida. A Noz faz assim.
+   - Avisos das regras que só valem para algumas plantas (engoliu, terminou de mastigar, a mina armou ou
+     explodiu, entrou na terra ou saiu dela) chegam em `cue`. A Batata-mina faz assim.
+     Quem arremessa usa `content/plants/LobShot.ts`: basta dar a ele o objeto que voa e as cores dos pedaços.
+     Quem cospe ervilhas usa `content/plants/PeaActor.ts`: basta dizer onde fica a boca e os segundos em que
+     cada uma sai. Para soltar várias por ataque, preencha `volley` no `attack`. A Duplaervilha faz assim.
+     Outro tiro reto estende `content/plants/StraightShot.ts`. Com `pierce` no `attack`, ele atravessa vários
+     zumbis e perde dano a cada um. Quem se enterra quando um zumbi chega preenche `burrow` em `battle`. O Cacto
+     usa os três. Na batalha as plantas flutuam inclinadas e o gramado não esconde nada: ele corta o próprio
+     corpo na linha da terra, com `clippingPlanes`.
+     Olhos que já vêm na pintura ganham pálpebras e brilho com `engine/render/livingEyes.ts`.
 4. **Lista.** Acrescente em `src/content/plants/index.ts`.
 5. **Jardim.** Inclua em `starters` do cenário. Um jardim já salvo recebe a planta nova uma vez só,
    no lugar indicado ou no quadrado livre mais perto, e as outras não saem do lugar
@@ -94,7 +172,7 @@ ele leva na cabeça entra em `hat` e quebra quando a vida chega a `breaksAt`.
 - `NeckStretch`: estica o pescoço até encostar em algo. Serve para plantas com caule.
 - `Startle`: susto e braveza. Serve para plantas com cabo de catapulta.
 
-Os dois recebem os nomes dos ossos, então o repolho e a ervilha verde só precisam informar os deles.
+Os dois recebem os nomes dos ossos, então o repolho só precisa informar os dele.
 Uma planta da família `catapult` também precisa de `heldPoint` e `heldAngle`, como a Emaranhalga.
 
 ### Nova interação
@@ -115,6 +193,9 @@ outra e interromper quando algo muda. Várias duplas podem interagir ao mesmo te
 2. As peças prontas ficam em `src/engine/scenery`: céu, nuvens, morros, árvores, arbustos, cerca,
    casinha, gramado, pedras, grama, flores e borboletas. Todas aceitam cores e posições.
 3. Acrescente em `src/content/scenarios/index.ts`.
+4. Se houver batalha nele, use `battleShot` na câmera `battle`: ela encaixa o gramado em qualquer tela,
+   fora do HUD. Deixe livre a faixa à direita do gramado, por onde os zumbis entram. Na câmera `lineup`, use
+   `lineupShot`, e leve o chão até x = 15 para quando a névoa (`recede`) recuar.
 
 Hoje o jogo mostra um cenário por vez e ainda não tem botão de trocar.
 
@@ -144,9 +225,11 @@ título da aba. O jardim salvo não é tocado. A meta é ficar perto de 60 fps c
 
 O que mantém o jogo leve, para não desfazer sem querer:
 
-- **Níveis de detalhe** (`engine/render/detail.ts`): planta longe da câmera e sombra usam menos
-  triângulos.
-- **Sombras** são redesenhadas quadro sim, quadro não (`scene/Lighting.tsx`).
+- **Níveis de detalhe** (`engine/render/detail.ts`): planta longe da câmera usa menos triângulos.
+- **Sombras** são círculos no chão (`engine/world/GroundShadows.ts`), do tamanho de cada corpo e todos em uma
+  chamada só. Não ligue `castShadow` nem `shadows` no Canvas: a cena inteira seria desenhada de novo.
+- **Material único** (`characterToon` em `engine/render/toon.ts`) para plantas e zumbis: as mesmas três faixas
+  de luz. Olhos, brilho e boca entram por cima dele, com os trechos de `livingEyes.ts`.
 - **Luzes** são três, divididas por todos (`world.lights.shine`). Não crie `PointLight` em planta:
   cada uma encarece todos os pixels da cena.
 - **Partículas** saem em lote, uma chamada por material. Reaproveite materiais.

@@ -2,10 +2,12 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { findSpecies } from '@/content/plants';
 import { getScenario, SCENARIOS } from '@/content/scenarios';
+import { ALMANAC_SCENARIOS } from '@/content/scenarios/almanaque';
 import type { ScenarioDefinition, ScenarioShot } from '@/content/scenarios/types';
 import { terrainAt } from '@/domain/grid';
 import { deliverNewPlants, restorePlants } from '@/domain/save';
 import type { Cell, PlacedPlant, PlantAction } from '@/domain/types';
+import { useAlmanac } from './almanacStore';
 import { useBattle } from './battleStore';
 import { crowdedGarden, STRESS_PLANTS } from './stressTest';
 
@@ -146,15 +148,19 @@ export const useGame = create<GameState>()(
 
 export const useSelectedPlant = () =>
   useGame(({ plants, selectedId }) => plants.find((plant) => plant.id === selectedId));
-/** O cenário em cena: o da fase, durante uma batalha, ou o jardim da pessoa. */
+/** O cenário em cena: o do almanaque aberto, o da fase ou o jardim da pessoa. */
 export function useScenario() {
   const gardenId = useGame(({ scenarioId }) => scenarioId);
   const battleId = useBattle(({ battle }) => battle?.level.scenarioId);
+  const page = useAlmanac((state) => state.page);
+  if (page) return ALMANAC_SCENARIOS[page];
   return getScenario(battleId ?? gardenId);
 }
+const NO_PLANTS: readonly PlacedPlant[] = [];
 /** As plantas em cena. */
 export function usePlants(): readonly PlacedPlant[] {
   const garden = useGame(({ plants }) => plants);
   const inBattle = useBattle(({ battle, plants }) => (battle ? plants : null));
-  return inBattle ?? garden;
+  // no almanaque, quem está em cena é só o personagem da página
+  return useAlmanac((state) => state.page) ? NO_PLANTS : (inBattle ?? garden);
 }

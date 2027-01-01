@@ -1,10 +1,12 @@
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Suspense, useState } from 'react';
+import { useAlmanac } from '@/state/almanacStore';
 import { useBattle } from '@/state/battleStore';
 import { usePlants } from '@/state/gameStore';
 import { STRESS_PLANTS } from '@/state/stressTest';
 import { useWorld } from '@/state/worldContext';
 import { AdaptiveResolution } from './AdaptiveResolution';
+import { AlmanacStage } from './AlmanacStage';
 import { BattleInput } from './BattleInput';
 import { CameraRig } from './CameraRig';
 import { CardPortraits } from './CardPortraits';
@@ -20,13 +22,14 @@ export function GardenCanvas() {
   const world = useWorld();
   const plants = usePlants();
   const battle = useBattle((state) => state.battle);
+  const page = useAlmanac((state) => state.page);
   const [sharpness, setSharpness] = useState(1);
   const sharpest = Math.min(Math.max(devicePixelRatio, 1), isSmallScreen() ? 1.6 : 2);
   return (
     <Canvas
       className="garden"
       flat // as cores já saem prontas dos materiais, sem filtro de câmera
-      shadows="percentage"
+      gl={{ localClippingEnabled: true }} // o cacto enterrado é cortado na linha da terra
       dpr={sharpest * sharpness}
       camera={{ fov: 32, near: 0.1, far: 140 }}
       aria-label="Jardim cartoon em 3D com as plantas"
@@ -41,9 +44,10 @@ export function GardenCanvas() {
           <PlantView plant={plant} delay={battle ? 0 : 0.4 + i * 0.45} />
         </Suspense>
       ))}
-      {battle ? <BattleInput battle={battle} /> : <LawnInput />}
+      {page && <AlmanacStage />}
+      {!page && (battle ? <BattleInput battle={battle} /> : <LawnInput />)}
       {battle && <CardPortraits cards={battle.level.cards} />}
-      <CameraRig />
+      {!page && <CameraRig />}
       <AdaptiveResolution onChange={setSharpness} />
       {STRESS_PLANTS > 0 && <StressMeter />}
     </Canvas>
