@@ -10,9 +10,10 @@ const sound = soundsIn(`${FOLDER}/sounds`);
 export const repolhoPulta: PlantSpecies = {
   id: 'repolho-pulta',
   name: 'Repolho-pulta',
+  family: 'launcher',
   traits: ['catapult'],
   habitat: { favorite: 'land', lives: ['land'] },
-  about: 'Arremessa repolhos em arco, por cima de portas. Custa pouco.',
+  about: 'Arremessa repolhos em arco, por cima de portas, e estoura balões. Custa pouco.',
   attackLabel: 'Arremessar',
   refusal: 'Aí dentro eu viro sopa!',
   battle: {
@@ -23,7 +24,6 @@ export const repolhoPulta: PlantSpecies = {
   },
 
   card: {
-    colors: ['#c9f0a0', '#4f9e4a'],
     portrait: { face: [-0.08, 0.39, 0.24], size: 0.76, time: 0.3 },
   },
   closeUp: ({ tall }) =>

@@ -10,6 +10,7 @@ const sound = soundsIn(`${FOLDER}/sounds`);
 export const pimentaFantasma: PlantSpecies = {
   id: 'pimenta-fantasma',
   name: 'Pimenta-fantasma',
+  family: 'fire',
   traits: [],
   habitat: { favorite: 'land', lives: ['land'] },
   about:
@@ -35,7 +36,6 @@ export const pimentaFantasma: PlantSpecies = {
   },
 
   card: {
-    colors: ['#e4f4ff', '#5b8fd0'],
     portrait: { face: [0.02, 0.68, 0.1], size: 1.12, time: 0.2 },
   },
   closeUp: ({ tall }) =>

@@ -15,10 +15,11 @@ describe('morte do zumbi', () => {
     expect(seen.knees / seen.back).toBeCloseTo(1, 0);
   });
 
-  it('a explosão sempre torra e o cortador sempre arremessa', () => {
+  it('a explosão e o fogo sempre torram e o cortador sempre arremessa', () => {
     const random = createRandom(7);
     for (let i = 0; i < 50; i++) {
       expect(deathBy('blast', random, ['knees'])).toBe('ash');
+      expect(deathBy('burn', random, ['knees'])).toBe('ash');
       expect(deathBy('mower', random, ['knees'])).toBe('swept');
       expect(deathBy('drain', random, ['knees'])).toBe('soul');
       expect(['knees', 'soul']).toContain(deathBy('hit', random, ['knees']));

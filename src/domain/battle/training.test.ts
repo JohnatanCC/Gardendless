@@ -37,7 +37,7 @@ describe('treino do almanaque', () => {
   });
 
   it('a ervilha passa por baixo do balão; o espinho o estoura sem ferir', () => {
-    const zombie = make({ balloon: { speed: 0.3 } });
+    const zombie = make({ balloon: { speed: 0.3, health: 50 } });
     expect(trainingHit(zombie, 'pea')).toBe('missed');
     expect(trainingHit(zombie, 'thorn')).toBe('popped');
     expect(zombie).toMatchObject({ flying: false, health: 200 });
@@ -47,7 +47,7 @@ describe('treino do almanaque', () => {
   it('cada zumbi mostra o que tem de especial', () => {
     expect(trickOf(basic)).toBe('bite');
     expect(trickOf({ ...basic, shield: true })).toBe('door');
-    expect(trickOf({ ...basic, balloon: { speed: 1 } })).toBe('balloon');
+    expect(trickOf({ ...basic, balloon: { speed: 1, health: 50 } })).toBe('balloon');
     expect(trickOf({ ...basic, hat: { kind: 'pot', breaksAt: 100 } })).toBe('hat');
     expect(trickOf({ ...basic, vault: { speed: 1, reach: 1, time: 1 } })).toBe('vault');
   });

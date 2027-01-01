@@ -32,7 +32,29 @@ jardim continua: é para onde vão as plantas conquistadas.
   enche. Se não encher a tempo, vai ficando transparente em uma contagem e explode com a força do que juntou. Os números
   são **(sugestão)**: suga 15 de cada um a cada meio segundo, enche com 300, espera 8 segundos desde o primeiro gole,
   conta mais 4 e, cheia, causa 900 de dano no 3x3. Também são **(sugestão)**: a porta não segura o fantasma, quem voa
-  escapa, e se for comida antes ela não explode. Ainda não está na esteira da fase 10.
+  escapa, e se for comida antes ela não explode. Ainda não está na esteira da fase 10. A Folha Infernal (225 de sol,
+  recarga de 20 segundos) ataca a cada 6 segundos: abre as folhas e lança um tornado de fogo que atravessa todos da
+  fileira até o fim do gramado. Por onde ele passa, o chão queima por 3 segundos e tira 20 de vida por segundo de quem
+  estiver em cima. Os números do tornado são **(sugestão)**: 60 de dano em cada um, a 4 quadrados por segundo. Também
+  são **(sugestão)**: a porta não segura nem ele nem o fogo, e quem está saltando não se queima. O tornado estoura balões; o fogo
+  do chão não alcança quem voa, mas queima quem cai nele. Ainda não está na esteira da fase 10.
+
+**Famílias.** Cada planta é de uma, e a família dá a cor do fundo do retrato em todas as cartas:
+
+| Família     | Fundo         | Plantas                          |
+| ----------- | ------------- | -------------------------------- |
+| Ervilhas    | Verde         | Dispara-ervilha, Duplaervilha    |
+| Fogo        | Vermelho      | Pimenta-fantasma, Folha Infernal |
+| Explosivas  | Laranja       | Batata-mina                      |
+| Geladas     | Ciano         | Alfaceberg                       |
+| Força       | Verde escuro  | Carnívora                        |
+| Solares     | Amarelo       | Girassol, Dispara-ervilha-solar  |
+| Defensivas  | Marrom/bege   | Noz                              |
+| Lançadoras  | Marrom escuro | Repolho-pulta, Emaranhapulta     |
+| Perfurantes | Prateado      | Cacto                            |
+
+**Balão.** Ele tem 50 de vida. Alcançam o balão o Cacto (três espinhos), as lançadoras e o tornado da Folha Infernal
+(um golpe). A força que sobra não fere o zumbi **(sugestão)**.
 
 **Já dá para jogar:** o capítulo 1 inteiro, com 10 fases. O zumbi-básico é sempre o mais comum.
 
@@ -42,7 +64,7 @@ jardim continua: é para onde vão as plantas conquistadas.
 | Zumbi-bandeira  | 200  | 1             | Vem em toda grande horda e fortalece os zumbis no 3x3 em volta dele             |
 | Zumbinho        | 100  | 2             | Menor e com metade da vida                                                      |
 | Zumbi de vaso   | 520  | 3             | O vaso aguenta 320                                                              |
-| Zumbi do balão  | 200  | 4             | Voa por cima de tudo; só o Cacto estoura o balão, e aí ele cai e segue a pé     |
+| Zumbi do balão  | 200  | 4             | Voa por cima de tudo; o balão aguenta 50 de dano, e aí ele cai e segue a pé     |
 | Gigante         | 1800 | 5             | Esmaga a planta de um golpe e, com metade da vida, lança um zumbinho            |
 | Zumbi saltador  | 340  | 6             | Corre com a vara, salta a primeira planta e segue a pé. No ar, só a mina o pega |
 | Cabeça de balde | 900  | 7             | O balde aguenta 700                                                             |
@@ -68,6 +90,10 @@ pega **(sugestão)**.
 
 O dia passa ao longo do capítulo: as fases 1 a 4 são de manhã, da 5 à 7 é tarde, e da 8 à 10 o sol se põe
 **(sugestão)**.
+
+Toda fase começa com **50 de sol**, menos a de esteira. Para compensar, a primeira onda vem 20 segundos mais tarde e
+o sol do céu cai mais depressa: a cada 4 segundos na fase 1, 5 na 2 e na 3, e daí cada vez mais rápido, até 2,5 na 9
+**(compensação é sugestão)**.
 
 A **pá** arranca uma planta do gramado e não devolve o sol, como no primeiro jogo **(não devolver é sugestão)**.
 
@@ -124,6 +150,9 @@ outras.
 - **Pimenta-fantasma:** flutua sobre a terra, com a cauda e o babado balançando. Quando suga, vira um fantasma furioso, de
   olhos brancos e bocão cheio de dentes, e um fio de vida corre de cada zumbi até ela. Quem morre assim solta a alma. Na
   contagem ela some aos poucos, piscando cada vez mais depressa. No jardim, brota de novo. Também não entra na água.
+- **Folha Infernal:** folhas em brasa fechadas como um botão, que balançam como chama. Para atacar, ela se estica, abre tudo de
+  uma vez, o miolo ferve e o tornado nasce lá dentro. O caminho fica em labaredas, e quem morre queimado vira cinza.
+  Também não entra na água: apagaria.
 - Olhos vivos: piscam, seguem o mouse e mudam de expressão.
 - **Carnívora:** dá o bote, mastiga e engole.
 - Uma interação: a ervilha curiosa cutuca o que a catapulta segura, que leva susto e fica brava.

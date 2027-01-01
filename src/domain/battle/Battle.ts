@@ -17,6 +17,7 @@ import type {
   Rider,
   Smash,
   SunDrop,
+  Trail,
   Vault,
   ZombieInBattle,
   ZombieStats,
@@ -44,6 +45,8 @@ const MOWER_START = -0.9;
 const MOWER_REACH = 0.35;
 /** Até onde uma explosão alcança, a partir do centro do quadrado. */
 const BLAST_REACH = 1.3;
+/** O fogo no chão queima em golpes, um a cada tantos segundos. */
+const BURN_EVERY = 0.5;
 /** Segundos da queda do balão até ele se levantar e andar. */
 const POP_REST = 0.9;
 /** Onde o saltador cai, a partir do centro da planta saltada, e o tempo que leva para se ajeitar. */
@@ -68,6 +71,11 @@ export function paceOf({ frozen, chilled, chill }: ZombieInBattle) {
   return chilled > 0 && chill ? chill.pace : 1;
 }
 
+/** Quem um golpe alcança: só quem está no chão, só quem voa, ou os dois. */
+type Height = 'ground' | 'sky' | 'both';
+const reaches = (height: Height, { flying }: ZombieInBattle) =>
+  height === 'both' || flying === (height === 'sky');
+
 /** Velocidade no ritmo normal, sem contar o frio. `boost` é a força da bandeira. */
 export function strideOf({ stats, hasPole, flying, boost }: ZombieInBattle) {
   const { speed, vault, balloon } = stats;
@@ -89,6 +97,7 @@ export const newZombie = (
   ...place,
   health: stats.health,
   flying: !!stats.balloon,
+  balloon: stats.balloon?.health ?? 0,
   boost: null,
   toughened: false,
   hasPole: !!stats.vault,
@@ -112,8 +121,7 @@ interface Shot {
   damage: number;
   /** Segundos até sair da boca. */
   leavesIn: number;
-  /** Só acerta quem voa; os outros, só quem está no chão. */
-  high: boolean;
+  height: Height;
   /** Passa por uma porta. */
   piercing: boolean;
   /** Quantos zumbis ainda acerta e quanto perde de dano a cada um. */
@@ -121,6 +129,14 @@ interface Shot {
   loss: number;
   /** Os que já atravessou. */
   pierced: ZombieInBattle[];
+}
+
+/** Uma fileira em chamas. A frente do fogo corre com o tiro que o deixou, e cada ponto apaga `time` segundos depois. */
+interface Fire extends Trail {
+  row: number;
+  from: number;
+  speed: number;
+  age: number;
 }
 
 interface Lob {
@@ -165,6 +181,7 @@ export class Battle {
   private readonly dropAges = new Map<string, number>();
   private shots: Shot[] = [];
   private lobs: Lob[] = [];
+  private fires: Fire[] = [];
   private nextWave = 0;
   private nextSkySun: number;
   private nextCard = 0;
@@ -288,10 +305,10 @@ export class Battle {
     return this.setup.findZombie(id);
   }
 
-  /** Onde o arremesso de uma planta cairia agora, já contando os passos do zumbi. */
-  aim(plantId: string): { x: number; seconds: number } | null {
+  /** Onde o arremesso de uma planta cairia agora, já contando os passos do zumbi. `high`: ele está voando. */
+  aim(plantId: string): { x: number; seconds: number; high: boolean } | null {
     const plant = this.plants.find(({ id }) => id === plantId);
-    const target = plant && this.firstAhead(plant);
+    const target = plant && this.firstAhead(plant, 'both');
     if (!plant || !target) return null;
     const speed = target.eating ? 0 : speedOf(target);
     let { x } = target;
@@ -300,7 +317,7 @@ export class Battle {
       seconds = lobTime(x - plant.cell.col);
       x = target.x - speed * seconds;
     }
-    return { x, seconds };
+    return { x, seconds, high: target.flying };
   }
 
   // ---------- tempo
@@ -314,6 +331,7 @@ export class Battle {
     this.plants.forEach((plant) => this.updatePlant(plant, dt));
     this.updateShots(dt);
     this.updateLobs(dt);
+    this.updateFires(dt);
     this.updateZombies(dt);
     this.updateMowers(dt);
     this.checkEnd();
@@ -417,7 +435,7 @@ export class Battle {
     if (attack.kind === 'mine') return this.updateMine(plant, attack, dt);
     if (attack.kind === 'freeze') return this.updateFreeze(plant, attack, dt);
     if (attack.kind === 'drain') return this.updateDrain(plant, attack, dt);
-    if (attack.kind === 'shot' && attack.sky) this.aimAt(plant, !!this.firstAhead(plant, true));
+    if (attack.kind === 'shot' && attack.sky) this.aimAt(plant, !!this.firstAhead(plant, 'sky'));
     if (plant.digesting > 0) {
       plant.digesting -= dt;
       if (plant.digesting <= 0) this.events.emit('digested', { plantId: plant.id });
@@ -580,7 +598,13 @@ export class Battle {
 
   private hasTarget(plant: PlantInBattle, attack: AimedAttack) {
     if (attack.kind === 'swallow') return !!this.withinBite(plant, attack.reach);
-    return !!this.firstAhead(plant, plant.aimsHigh);
+    return !!this.firstAhead(plant, this.heightOf(plant, attack));
+  }
+
+  /** Onde o golpe desta planta acerta agora. */
+  private heightOf(plant: PlantInBattle, attack: AimedAttack): Height {
+    if (attack.kind === 'lob' || (attack.kind === 'shot' && attack.tall)) return 'both';
+    return plant.aimsHigh ? 'sky' : 'ground';
   }
 
   /** O golpe sai: o tiro parte, a alga voa ou a boca fecha. */
@@ -589,10 +613,14 @@ export class Battle {
     if (attack.kind === 'shot') {
       const { speed, damage, volley = { shots: 1, gap: 0 } } = attack;
       const pierce = attack.pierce ?? { targets: 1, loss: 0 };
-      const from = { row: cell.row, x: cell.col + MUZZLE, high: plant.aimsHigh };
+      const height = this.heightOf(plant, attack);
+      const from = { row: cell.row, x: cell.col + MUZZLE, height };
       const shot = { plantId, ...from, speed, damage, piercing: !!attack.pierce, ...pierce };
       for (let i = 0; i < volley.shots; i++) {
         this.shots.push({ ...shot, leavesIn: i * volley.gap, pierced: [] });
+      }
+      if (attack.trail) {
+        this.fires.push({ ...attack.trail, row: cell.row, from: from.x, speed, age: 0 });
       }
     } else if (attack.kind === 'lob') {
       const aim = this.aim(plantId);
@@ -613,29 +641,29 @@ export class Battle {
   }
 
   /** O zumbi mais adiantado da fileira, já dentro do gramado e à frente da planta. */
-  private firstAhead({ cell }: PlantInBattle, flying = false) {
+  private firstAhead({ cell }: PlantInBattle, height: Height) {
     const { cols } = this.map.grid;
-    return this.nearest(cell.row, cell.col - ZOMBIE_REACH, cols - 0.2, flying);
+    return this.nearest(cell.row, cell.col - ZOMBIE_REACH, cols - 0.2, height);
   }
 
   /** Quem uma boca ou uma mina alcança. */
   private withinBite({ cell }: PlantInBattle, reach: number) {
     const shielded = this.zombies.filter(({ stats }) => stats.shield);
-    return this.nearest(cell.row, cell.col - 0.4, cell.col + reach, false, shielded);
+    return this.nearest(cell.row, cell.col - 0.4, cell.col + reach, 'ground', shielded);
   }
 
-  /** O mais adiantado de um trecho, entre os que voam ou entre os que estão no chão. No salto, ninguém. */
+  /** O mais adiantado de um trecho, entre os que o golpe alcança. No salto, ninguém. */
   private nearest(
     row: number,
     from: number,
     to: number,
-    flying = false,
+    height: Height,
     except: ZombieInBattle[] = [],
   ) {
     let best: ZombieInBattle | null = null;
     for (const zombie of this.zombies) {
       if (zombie.row !== row || zombie.x < from || zombie.x > to) continue;
-      if (zombie.jump || zombie.flying !== flying || except.includes(zombie)) continue;
+      if (zombie.jump || !reaches(height, zombie) || except.includes(zombie)) continue;
       if (!best || zombie.x < best.x) best = zombie;
     }
     return best;
@@ -657,7 +685,7 @@ export class Battle {
       // confere o trecho inteiro do passo, para um quadro lento não atravessar o zumbi
       const near = [from - ZOMBIE_REACH, shot.x + ZOMBIE_REACH] as const;
       let target: ZombieInBattle | null;
-      while ((target = this.nearest(shot.row, ...near, shot.high, shot.pierced))) {
+      while ((target = this.nearest(shot.row, ...near, shot.height, shot.pierced))) {
         const blocked = !!target.stats.shield && !shot.piercing;
         const stops = --shot.targets <= 0 || blocked;
         this.events.emit('shotLanded', { plantId: shot.plantId, zombieId: target.id, stops });
@@ -675,14 +703,38 @@ export class Battle {
     this.lobs = this.lobs.filter((lob) => {
       lob.landsIn -= dt;
       if (lob.landsIn > 0) return true;
-      const target = this.nearest(lob.row, lob.x - 0.7, lob.x + 0.7);
+      const target = this.nearest(lob.row, lob.x - 0.7, lob.x + 0.7, 'both');
       if (target) this.hurt(target, lob.damage);
       return false;
     });
   }
 
+  private updateFires(dt: number) {
+    const end = this.map.grid.cols + 0.5;
+    this.fires = this.fires.filter((fire) => {
+      const { row, from, speed, time, damage } = fire;
+      const before = Math.floor(fire.age / BURN_EVERY);
+      fire.age += dt;
+      const front = Math.min(end, from + speed * fire.age);
+      // começa no quadrado dela, e não queima quem ficou atrás
+      const back = Math.max(from - MUZZLE, from + speed * (fire.age - time));
+      for (let i = before; i < Math.floor(fire.age / BURN_EVERY); i++) {
+        this.zombies
+          .filter(({ flying, jump }) => !flying && !jump)
+          .filter((zombie) => zombie.row === row && zombie.x > back && zombie.x <= front)
+          .forEach((zombie) => this.hurt(zombie, damage * BURN_EVERY, 'burn'));
+      }
+      return back < end;
+    });
+  }
+
   private hurt(zombie: ZombieInBattle, damage: number, cause: DeathCause = 'hit') {
     if (zombie.flying) {
+      zombie.balloon -= damage;
+      if (zombie.balloon > 0) {
+        this.events.emit('balloonHurt', { zombieId: zombie.id });
+        return;
+      }
       Object.assign(zombie, { flying: false, resting: POP_REST });
       this.events.emit('popped', { zombieId: zombie.id });
       return;

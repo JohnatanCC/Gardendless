@@ -62,7 +62,7 @@ export const ZOMBIES: readonly ZombieStats[] = [
     health: 200,
     speed: 0.21,
     bite: { damage: 50, every: 0.5 },
-    balloon: { speed: 0.26 },
+    balloon: { speed: 0.26, health: 50 },
   },
   {
     id: 'gigante',

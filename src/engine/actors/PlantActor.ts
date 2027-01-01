@@ -321,11 +321,11 @@ export abstract class PlantActor {
   // ---------- retrato
 
   /** Congela a planta na pose do retrato. Devolve a função que desfaz. Só antes de `appear`. */
-  strikePose({ time, bend = {}, follow }: PortraitPose): () => void {
+  strikePose({ time, yaw = this.yaw, bend = {}, follow }: PortraitPose): () => void {
     const { root, rig, mixer } = this;
     const position = root.position.clone();
     root.position.set(0, 0, 0);
-    root.rotation.set(0, this.yaw, 0);
+    root.rotation.set(0, yaw, 0);
     root.scale.setScalar(this.scale);
     root.visible = true;
     this.animations.get('idle')!.reset().play();

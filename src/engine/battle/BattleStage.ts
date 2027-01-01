@@ -63,6 +63,7 @@ export class BattleStage {
         this.world.actor(plantId)?.cue(high ? 'aimedHigh' : 'aimedLow'),
       ),
       events.on('blocked', ({ zombieId }) => this.zombies.get(zombieId)?.block()),
+      events.on('balloonHurt', ({ zombieId }) => this.zombies.get(zombieId)?.dentBalloon()),
       events.on('popped', ({ zombieId }) => this.zombies.get(zombieId)?.pop()),
       events.on('vaulting', ({ zombieId }) => this.zombies.get(zombieId)?.vault()),
       events.on('throwing', ({ zombieId }) => this.zombies.get(zombieId)?.throwRider()),
@@ -71,13 +72,13 @@ export class BattleStage {
         if (from) this.zombies.get(riderId)?.flyFrom(from);
       }),
       events.on('zombieHurt', ({ zombieId, cause }) =>
-        this.zombies.get(zombieId)?.hurt(cause === 'drain'),
+        this.zombies.get(zombieId)?.hurt(cause === 'drain' || cause === 'burn'),
       ),
       events.on('zombieDied', ({ zombieId, cause }) => {
         const zombie = this.dismiss(zombieId);
         zombie?.fall(cause);
         // o arremessado só faz barulho quando chega ao chão
-        if (zombie && cause === 'hit') this.say('fall', zombie.root.position);
+        if (zombie && (cause === 'hit' || cause === 'burn')) this.say('fall', zombie.root.position);
         if (cause === 'mower') this.world.quake.kick(0.04);
       }),
       events.on('caught', ({ plantId, zombieId }) => {

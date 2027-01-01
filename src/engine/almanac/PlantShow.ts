@@ -74,6 +74,8 @@ export class PlantShow {
       this.after(1.1 + attack.windup + FROZEN_TIME, () => this.target.roll());
       this.busy(2 + attack.windup + FROZEN_TIME);
     } else if (attack?.kind === 'drain') this.haunt(actor, attack.windup);
+    else if (attack?.kind === 'shot' && attack.trail)
+      this.blaze(actor, attack.windup, attack.speed);
     else if (!attack && !sun) this.shove(actor);
     else {
       actor.perform('attack');
@@ -137,6 +139,15 @@ export class PlantShow {
     this.after(drained + 2.4 + windup, () => this.target.hit(true));
     this.after(drained + 3.8, () => this.target.roll());
     this.busy(drained + 4.6);
+  }
+
+  /** O tornado passa pelo alvo, que fica queimando no caminho. */
+  private blaze(actor: PlantActor, windup: number, speed: number) {
+    actor.perform('attack');
+    const reached = windup + TARGET.far / (speed * this.world.map.grid.tile);
+    this.after(reached, () => this.target.hit(true));
+    for (const later of [0.9, 1.7, 2.5]) this.after(reached + later, () => this.target.hit());
+    this.busy(reached + 3.2);
   }
 
   /** O alvo dá trancos na Noz, que racha, aguenta e se recupera. */

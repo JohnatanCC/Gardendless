@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FAMILIES } from '@/content/families';
 import { getSpecies } from '@/content/plants';
 import { getZombie } from '@/content/zombies';
 import type { Battle } from '@/domain/battle/Battle';
@@ -32,13 +33,13 @@ export function SeedChooser({ battle, onBack }: { battle: Battle; onBack(): void
     });
   };
   const card = (speciesId: string, number: number, selected: boolean) => {
-    const { name: plant, card: look, battle: stats } = getSpecies(speciesId);
+    const { name: plant, family, battle: stats } = getSpecies(speciesId);
     return (
       <PlantCard
         key={speciesId}
         name={`${plant}, ${stats.cost} de sol`}
         number={number}
-        colors={look.colors}
+        colors={FAMILIES[family].colors}
         portrait={portraits[speciesId]}
         selected={selected}
         dimmed={full && !chosen.includes(speciesId)}
@@ -88,8 +89,8 @@ export function SeedChooser({ battle, onBack }: { battle: Battle; onBack(): void
 
 /** A ficha de uma planta: retrato, o que ela faz, preço e recarga. */
 function PlantSheet({ speciesId, portrait }: { speciesId: string; portrait?: string }) {
-  const { name, about, card, battle } = getSpecies(speciesId);
-  const [top, bottom] = card.colors;
+  const { name, about, family, battle } = getSpecies(speciesId);
+  const [top, bottom] = FAMILIES[family].colors;
   return (
     <div className="sheet" aria-live="polite">
       <h2>{name}</h2>

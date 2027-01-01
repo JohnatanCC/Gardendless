@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { createRandom } from '@/core/random';
+import { FAMILIES } from '@/content/families';
 import { getSpecies } from '@/content/plants';
 import { useGame } from '@/state/gameStore';
 import { useGardenActions } from '@/state/useGardenActions';
@@ -68,13 +69,13 @@ export function PlantTray() {
         </div>
         <div className="plant-tray__cards">
           {plants.map(({ id, speciesId }, i) => {
-            const { name, card } = getSpecies(speciesId);
+            const { name, family } = getSpecies(speciesId);
             return (
               <PlantCard
                 key={id}
                 name={name}
                 number={i + 1}
-                colors={card.colors}
+                colors={FAMILIES[family].colors}
                 portrait={portraits[speciesId]}
                 selected={id === selectedId}
                 onSelect={() => select(id)}

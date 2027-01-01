@@ -63,6 +63,11 @@ desenho de referência. O brilho branco não é pintado, porque o jogo desenha u
 Olhos e boca vieram cavados: `corrigir.py` alisa o rosto e deixa só o sorriso na pintura. Os olhos são desenhados pelo jogo
 (`materials.ts`), nas cores do original, porque trocam pelos da cara furiosa. Cabo, folhas, babado e cauda são os do original.
 
+`bash tools/models/folha-infernal/refazer.sh <original.glb>` faz a Folha Infernal (`Dragon_Flame_Eye`). O modelo veio quase
+plano, como uma figura recortada. `corrigir.py` separa as três folhas da frente pelo degrau do relevo, curva cada uma em volta
+de um miolo, cria a folha de trás e pinta o avesso e a brasa de dentro, que só aparecem quando ela abre. O contorno e a
+pintura da frente são os do original. `ossos.py` dá a cada folha uma base, uma ponta e um caracol, para abrir e fechar.
+
 A Dispara-ervilha-solar e a Emaranhapulta também têm `refazer.sh`, sem argumento: ele parte da versão cheia guardada no
 primeiro commit. Na Solar, `alisar.mjs` achata antes o sulco em volta dos olhos.
 

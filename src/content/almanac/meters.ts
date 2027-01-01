@@ -12,7 +12,7 @@ const grade = (value: number, limits: readonly number[]) =>
 
 /**
  * Dano por segundo. Quem acaba com o zumbi de uma vez vai ao topo, e quem só congela não fere. De quem suga, conta o que
- * tira de um zumbi até encher e o que causa ao explodir.
+ * tira de um zumbi até encher e o que causa ao explodir; de quem deixa fogo no chão, também o que ele queima.
  */
 function strength({ attack }: BattlePlantRules['battle']) {
   if (!attack || attack.kind === 'freeze') return 0;
@@ -23,7 +23,9 @@ function strength({ attack }: BattlePlantRules['battle']) {
   }
   const shots = attack.kind === 'shot' ? (attack.volley?.shots ?? 1) : 1;
   const targets = attack.kind === 'shot' ? (attack.pierce?.targets ?? 1) : 1;
-  return (attack.damage * shots * Math.min(targets, 2)) / attack.every;
+  const trail = attack.kind === 'shot' ? attack.trail : undefined;
+  const burn = trail ? trail.damage * trail.time : 0;
+  return ((attack.damage + burn) * shots * Math.min(targets, 2)) / attack.every;
 }
 
 export const plantMeters = ({ battle }: BattlePlantRules): Meter[] => [

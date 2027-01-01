@@ -11,10 +11,11 @@ const sound = soundsIn(`${FOLDER}/sounds`);
 export const cacto: PlantSpecies = {
   id: 'cacto',
   name: 'Cacto',
+  family: 'piercing',
   traits: [],
   habitat: { favorite: 'land', lives: ['land'] },
   about:
-    'O espinho atravessa até 3 zumbis e passa por portas. Só ele estoura balões, e se enterra quando um zumbi chega.',
+    'O espinho atravessa até 3 zumbis e passa por portas. Alcança balões e se enterra quando um zumbi chega.',
   attackLabel: 'Atirar espinho',
   refusal: 'Água? Sou do deserto!',
   battle: {
@@ -34,7 +35,6 @@ export const cacto: PlantSpecies = {
   },
 
   card: {
-    colors: ['#ffd98a', '#d98a3a'],
     portrait: { face: [0, 0.85, 0.12], size: 0.88, time: 0.3 },
   },
   closeUp: ({ tall }) =>

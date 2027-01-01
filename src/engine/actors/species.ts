@@ -1,4 +1,5 @@
 import type { BattlePlantRules } from '@/domain/battle/types';
+import type { PlantFamily } from '@/domain/types';
 import type { SoundBank } from '../audio/AudioEngine';
 import type { GardenWorld } from '../world/GardenWorld';
 import type { PlantActor } from './PlantActor';
@@ -16,6 +17,8 @@ export interface PortraitPose {
   size: number;
   /** Momento da animação parada, em segundos. */
   time: number;
+  /** Para onde ela se vira na foto do rosto, em radianos. Sem isso, fica virada como no jardim. */
+  yaw?: number;
   /** Ossos dobrados à mão, em radianos. */
   bend?: Readonly<Record<string, Vec3>>;
   /** Osso solto que deve acompanhar outro (a alga dentro da concha). */
@@ -38,7 +41,8 @@ export interface PlantSpecies extends BattlePlantRules {
   attackLabel: string;
   /** O que ela diz quando tentam plantar em um terreno que não serve. */
   refusal?: string;
-  card: { colors: readonly [top: string, bottom: string]; portrait: PortraitPose };
+  family: PlantFamily;
+  card: { portrait: PortraitPose };
   closeUp(view: { inWater: boolean; tall: boolean }): Framing;
   sounds: SoundBank;
   /** Baixa modelo e pinturas, uma vez por espécie, e devolve quem cria cada planta. */

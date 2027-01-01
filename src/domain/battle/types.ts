@@ -10,7 +10,9 @@ export type PlantAttack =
    * Tiro reto: acerta o primeiro zumbi da fileira. `windup` é o tempo até o tiro sair. Com `volley`, cada
    * ataque solta vários tiros, um a cada `gap` segundos. Com `pierce`, o tiro atravessa e acerta até
    * `targets` zumbis, perdendo `loss` de dano a cada um. Com `sky`, ela mira no alto enquanto houver alguém
-   * voando na fileira: esse tiro só acerta quem voa.
+   * voando na fileira: esse tiro só acerta quem voa. Com `tall`, o tiro é alto o bastante para acertar quem anda
+   * e quem voa. Com `trail`, a fileira pega fogo por onde ele passa: cada
+   * ponto queima por `time` segundos e tira `damage` por segundo de quem está no chão.
    */
   | {
       kind: 'shot';
@@ -21,8 +23,10 @@ export type PlantAttack =
       volley?: { shots: number; gap: number };
       pierce?: { targets: number; loss: number };
       sky?: true;
+      tall?: true;
+      trail?: Trail;
     }
-  /** Arremesso em arco: cai em cima do primeiro zumbi da fileira. */
+  /** Arremesso em arco: cai em cima do primeiro zumbi da fileira, a pé ou voando. */
   | { kind: 'lob'; damage: number; every: number; windup: number }
   /**
    * Engole um zumbi inteiro e fica `digest` segundos mastigando, sem defesa. Quem é grande demais para
@@ -63,6 +67,11 @@ export type PlantAttack =
       /** Cheia, causa `damage` a até `reach` quadrados, na fileira dela e nas vizinhas. */
       blast: { damage: number; reach: number };
     };
+
+export interface Trail {
+  damage: number;
+  time: number;
+}
 
 /** Por `time` segundos, tudo o que o zumbi faz corre em `pace` do ritmo normal: 0,5 é a metade. */
 export interface Chill {
@@ -137,10 +146,10 @@ interface ZombieBasics {
   /** O que ele usa na cabeça. Quebra quando a vida chega a `breaksAt`. */
   hat?: { kind: HatKind; breaksAt: number };
   /**
-   * Entra voando, a `speed` quadrados por segundo, por cima de plantas e cortadores. Qualquer golpe que o
-   * alcance estoura o balão, sem ferir: ele cai e segue a pé.
+   * Entra voando, a `speed` quadrados por segundo, por cima de plantas e cortadores. Os golpes que o alcançam
+   * gastam a vida do balão, `health`, sem ferir o zumbi. Quando ela acaba, ele cai e segue a pé.
    */
-  balloon?: { speed: number };
+  balloon?: { speed: number; health: number };
   /** Salta uma planta, larga a vara e segue a pé. No ar, só uma explosão o alcança. */
   vault?: Vault;
   /** Leva outro nas costas e o lança quando está ferido. */
@@ -243,6 +252,8 @@ export interface ZombieInBattle {
   health: number;
   /** Pendurado no balão, fora do alcance de quase tudo. */
   flying: boolean;
+  /** Quanto o balão ainda aguenta. */
+  balloon: number;
   /** A força que recebe da bandeira perto dele, se houver. */
   boost: Rally | null;
   /** Já ganhou a vida extra. */
@@ -284,8 +295,8 @@ export interface SunDrop {
   readonly from: 'sky' | 'plant';
 }
 
-/** O que derrubou o zumbi: um golpe qualquer, uma explosão, o cortador de grama ou a falta de vida. */
-export type DeathCause = 'hit' | 'blast' | 'mower' | 'drain';
+/** O que derrubou o zumbi: um golpe qualquer, uma explosão, o cortador, a falta de vida ou o fogo no chão. */
+export type DeathCause = 'hit' | 'blast' | 'mower' | 'drain' | 'burn';
 
 export interface BattleEvents {
   planted: PlantInBattle;
@@ -314,6 +325,8 @@ export interface BattleEvents {
   blocked: { zombieId: string };
   /** A planta passou a mirar em quem voa, ou voltou a mirar no chão. */
   aimed: { plantId: string; high: boolean };
+  /** O balão levou um golpe e aguentou. */
+  balloonHurt: { zombieId: string };
   /** O balão estourou, e ele está caindo. */
   popped: { zombieId: string };
   /** Fincou a vara e saiu do chão. */

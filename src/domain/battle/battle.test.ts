@@ -32,7 +32,12 @@ const carrier: ZombieStats = {
   id: 'carregador',
   rider: { zombie: 'zumbi', below: 0.5, ahead: 4, windup: 1, flight: 1 },
 };
-const floating: ZombieStats = { ...zombie, id: 'balao', name: 'Balão', balloon: { speed: 0.5 } };
+const floating: ZombieStats = {
+  ...zombie,
+  id: 'balao',
+  name: 'Balão',
+  balloon: { speed: 0.5, health: 50 },
+};
 const plant = (id: string, battle: Partial<PlantStats>): BattlePlantRules => ({
   id,
   name: id,
@@ -43,6 +48,16 @@ const plant = (id: string, battle: Partial<PlantStats>): BattlePlantRules => ({
 const shot = { kind: 'shot', damage: 50, every: 2, windup: 1, speed: 6 } as const;
 const double: PlantAttack = { ...shot, volley: { shots: 2, gap: 0.3 } };
 const thorn: PlantAttack = { ...shot, damage: 20, pierce: { targets: 3, loss: 1 } };
+/** Atravessa todos e deixa a fileira em chamas. */
+const tornado: PlantAttack = {
+  ...shot,
+  damage: 30,
+  every: 6,
+  speed: 5,
+  pierce: { targets: Infinity, loss: 0 },
+  tall: true,
+  trail: { damage: 20, time: 3 },
+};
 const burrow = { reach: 0.75, damage: 15, every: 1, calm: 0.5 };
 const lob: PlantAttack = { kind: 'lob', damage: 100, every: 3, windup: 0.6 };
 const swallow: PlantAttack = {
@@ -78,6 +93,7 @@ const plants = [
   plant('tiro', { attack: shot }),
   plant('dupla', { attack: double }),
   plant('espinho', { attack: thorn }),
+  plant('chama', { attack: tornado }),
   plant('cacto', { attack: thorn, burrow }),
   plant('alto', { attack: { ...thorn, sky: true }, burrow }),
   plant('arco', { attack: lob }),
@@ -509,8 +525,8 @@ describe('zumbi do balão', () => {
     expect(battle.plants[0].health).toBe(500);
   });
 
-  it('nenhuma planta comum o alcança: nem tiro, nem arremesso, nem boca, nem mina', () => {
-    const battle = flight(['tiro', 0], ['arco', 1], ['boca', 4], ['mina', 3]);
+  it('tiro comum, boca e mina não o alcançam', () => {
+    const battle = flight(['tiro', 0], ['boca', 4], ['mina', 3]);
     const [target] = battle.zombies;
     const attacks: string[] = [];
     battle.events.on('attack', ({ plantId }) => attacks.push(plantId));
@@ -526,7 +542,41 @@ describe('zumbi do balão', () => {
     expect(battle.mowers[0].running).toBe(false);
   });
 
-  it('um espinho estoura o balão sem ferir; ele cai, espera e segue a pé', () => {
+  /** O que acontece com o balão, na ordem, até ele estourar. */
+  const untilItPops = (battle: Battle) => {
+    const seen: string[] = [];
+    battle.events.on('balloonHurt', () => seen.push('aguentou'));
+    battle.events.on('popped', () => seen.push('estourou'));
+    while (battle.zombies[0].flying && battle.time < 20) battle.update(1 / 60);
+    return seen;
+  };
+
+  it('o balão tem 50 de vida: aguenta dois espinhos de 20 e estoura no terceiro', () => {
+    const battle = flight(['alto', 0]);
+    const [target] = battle.zombies;
+    expect(untilItPops(battle)).toEqual(['aguentou', 'aguentou', 'estourou']);
+    expect(target.health).toBe(100);
+  });
+
+  it('o arremesso o alcança, e a força que sobra não fere o zumbi', () => {
+    const battle = flight(['arco', 0]);
+    const [target] = battle.zombies;
+    expect(untilItPops(battle)).toEqual(['estourou']);
+    expect(target).toMatchObject({ health: 100, flying: false });
+  });
+
+  it('o arremesso mira no mais adiantado, voando ou a pé, e avisa se é no alto', () => {
+    const battle = flight(['arco', 0]);
+    const [target] = battle.zombies;
+    const { id } = battle.plants[0];
+    target.x = 6;
+    battle.zombies.push({ ...target, id: 'a-pe', stats: zombie, flying: false, x: 4 });
+    expect(battle.aim(id)).toMatchObject({ high: false });
+    target.x = 3;
+    expect(battle.aim(id)).toMatchObject({ high: true });
+  });
+
+  it('os golpes do alto estouram o balão sem ferir; ele cai, espera e segue a pé', () => {
     const battle = flight(['alto', 0]);
     const [target] = battle.zombies;
     let fell = 0;
@@ -1204,6 +1254,107 @@ describe('planta que absorve vida', () => {
     run(battle, 8);
     expect(log).not.toContain('exploded');
     expect(battle.zombies[0].health).toBeGreaterThan(900);
+  });
+});
+
+describe('planta que lança um tornado de fogo', () => {
+  /** Parados, para o fogo ter tempo de queimar cada um por inteiro. */
+  const still: ZombieStats = { ...zombie, id: 'parado', health: 1000, speed: 0 };
+  const door: ZombieStats = { ...still, id: 'porta', shield: true };
+  beforeEach(() => {
+    log = [];
+    extra = [still, door];
+  });
+
+  /** O gramado com a planta na coluna `col` e um zumbi em cada posição pedida. */
+  function faceFrom(col: number, ...targets: [kind: string, x: number][]) {
+    const battle = start({ waves: [{ at: 0, zombies: targets.map(([kind]) => kind) }] });
+    battle.plant('chama', at(col));
+    run(battle, 1 / 60);
+    const zombies = [...battle.zombies];
+    targets.forEach(([, x], i) => Object.assign(zombies[i], { x }));
+    return { battle, zombies };
+  }
+  const face = (...targets: [string, number][]) => faceFrom(0, ...targets);
+  const lost = ({ health }: ZombieInBattle) => 1000 - health;
+
+  it('o tornado acerta todos da fileira com a mesma força', () => {
+    const { battle, zombies } = face(['parado', 2], ['parado', 4], ['parado', 6], ['parado', 8]);
+    const hits: string[] = [];
+    battle.events.on('shotLanded', ({ zombieId, stops }) => hits.push(`${zombieId} ${stops}`));
+    run(battle, 4);
+    expect(hits).toEqual(zombies.map(({ id }) => `${id} false`));
+  });
+
+  it('o caminho queima 20 por segundo, por 3 segundos, e apaga', () => {
+    const { battle, zombies } = face(['parado', 3], ['parado', 7]);
+    run(battle, 6.5);
+    expect(zombies.map(lost)).toEqual([30 + 60, 30 + 60]);
+  });
+
+  it('o fogo começa onde o tornado já passou', () => {
+    const { battle, zombies } = face(['parado', 1], ['parado', 8]);
+    while (!lost(zombies[0])) run(battle, 1 / 60);
+    run(battle, 1);
+    expect(lost(zombies[0])).toBeGreaterThan(30);
+    expect(lost(zombies[1])).toBe(0);
+  });
+
+  it('queima também quem pisa depois que o tornado passou', () => {
+    const { battle, zombies } = face(['parado', 2]);
+    while (!lost(zombies[0])) run(battle, 1 / 60);
+    zombies[0].x = 8.5;
+    run(battle, 2);
+    const before = lost(zombies[0]);
+    zombies[0].x = 6;
+    run(battle, 1);
+    expect(lost(zombies[0])).toBeGreaterThan(before);
+  });
+
+  it('atravessa a porta', () => {
+    const { battle, zombies } = face(['porta', 3]);
+    run(battle, 6.5);
+    expect(lost(zombies[0])).toBe(90);
+  });
+
+  it('ataca quem vem de balão: o tornado estoura, e ele cai no fogo', () => {
+    const { battle, zombies } = face(['balao', 6]);
+    // o tornado deste teste tira 30
+    zombies[0].balloon = 30;
+    while (zombies[0].flying && battle.time < 10) run(battle, 1 / 60);
+    expect(zombies[0]).toMatchObject({ flying: false, health: 100 });
+    run(battle, 2);
+    expect(zombies[0].health).toBeLessThan(100);
+  });
+
+  it('o fogo do chão não alcança quem continua voando', () => {
+    const { battle, zombies } = face(['balao', 6]);
+    run(battle, 4);
+    expect(zombies[0]).toMatchObject({ flying: true, balloon: 20, health: 100 });
+  });
+
+  it('não queima quem está atrás dela', () => {
+    const behind = faceFrom(3, ['parado', 6], ['parado', 1]);
+    run(behind.battle, 3);
+    expect(lost(behind.zombies[1])).toBe(0);
+  });
+
+  it('o fogo continua mesmo se ela for comida depois de lançar', () => {
+    const { battle, zombies } = face(['parado', 4]);
+    while (!lost(zombies[0])) run(battle, 1 / 60);
+    battle.dig(at(0));
+    run(battle, 4);
+    expect(lost(zombies[0])).toBe(90);
+  });
+
+  it('quem cai no fogo cai queimado, e avisa que foi pelo fogo', () => {
+    const { battle, zombies } = face(['parado', 4]);
+    zombies[0].health = 50;
+    const causes: string[] = [];
+    battle.events.on('zombieHurt', ({ cause }) => causes.push(cause));
+    battle.events.on('zombieDied', ({ cause }) => causes.push(cause));
+    run(battle, 5);
+    expect(causes).toEqual(['hit', 'burn', 'burn']);
   });
 });
 

@@ -56,6 +56,7 @@ export const gramado: ScenarioDefinition = {
     { speciesId: 'cacto', cell: { col: 7, row: 3 } },
     { speciesId: 'alfaceberg', cell: { col: 5, row: 4 } },
     { speciesId: 'pimenta-fantasma', cell: { col: 3, row: 4 } },
+    { speciesId: 'folha-infernal', cell: { col: 1, row: 4 } },
   ],
   scenery: [
     sky,

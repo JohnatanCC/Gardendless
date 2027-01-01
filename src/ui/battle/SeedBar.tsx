@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { FAMILIES } from '@/content/families';
 import { getSpecies } from '@/content/plants';
 import type { Battle } from '@/domain/battle/Battle';
 import { SUN_FLIGHT } from '@/engine/battle/SunField';
@@ -83,13 +84,13 @@ export function SeedBar({ battle }: { battle: Battle }) {
       </div>
       <div className="seed-bar__cards">
         {cards.map((speciesId, i) => {
-          const { name, card: look, battle: stats } = getSpecies(speciesId);
+          const { name, family, battle: stats } = getSpecies(speciesId);
           return (
             <PlantCard
               key={speciesId}
               name={`${name}, ${stats.cost} de sol`}
               number={i + 1}
-              colors={look.colors}
+              colors={FAMILIES[family].colors}
               portrait={portraits[speciesId]}
               selected={card === speciesId}
               dimmed={sun < stats.cost}

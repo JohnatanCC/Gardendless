@@ -9,6 +9,7 @@ const sound = soundsIn(`${FOLDER}/sounds`);
 export const noz: PlantSpecies = {
   id: 'noz',
   name: 'Noz',
+  family: 'defense',
   traits: [],
   habitat: { favorite: 'land', lives: ['land'] },
   about: 'Não ataca: segura os zumbis na casca dura enquanto as outras atiram.',
@@ -18,7 +19,6 @@ export const noz: PlantSpecies = {
   battle: { cost: 50, recharge: 20, health: 4000 },
 
   card: {
-    colors: ['#ffd98a', '#c9793a'],
     portrait: { face: [-0.05, 0.58, 0.14], size: 0.88, time: 0.2 },
   },
   closeUp: ({ tall }) =>

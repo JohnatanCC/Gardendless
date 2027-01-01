@@ -240,6 +240,8 @@ def b_tor(s): # o tronco do gigante bate: pancada funda no chão, madeira e terr
 def b_est(s): # o balão estoura: "pó" cheio e macio, e a borracha murchando
     r=np.random.default_rng(s);D=.55;y=.42*folha(r,D,[0,.004,.03,.09,.2,.55],[0,1,.45,.12,.04,0],380,2100);a=T(.3);q=r.uniform(.93,1.07)
     poe(y,glide(q*(92+210*np.exp(-a/.018)))*env(a,.0015,.055),.0,1.1);u=T(.26);poe(y,glide(q*interp(u,[0,.26],[330,150],True)*(1+.09*np.sin(TAU*27*u)))*env(u,.02,.08),.09,.22);return fecha(y,.66,.08)
+def b_ama(s): # o balão leva um golpe e aguenta: "bóin" surdo de borracha
+    r=np.random.default_rng(s);D=.42;t=T(D);q=r.uniform(.94,1.07);y=glide(q*(150+70*np.exp(-t/.03))*(1+.10*np.sin(TAU*13*t)*np.exp(-t/.14)))*env(t,.004,.085);y+=.25*glide(q*310*(1+.08*np.sin(TAU*13*t)))*env(t,.004,.04);y+=.22*folha(r,D,[0,.006,.04,.12,.42],[0,1,.3,.05,0],300,1400);return fecha(y,.62,.08)
 def b_bal(s): # o balde cai: lata oca, abafada, que quica duas vezes
     r=np.random.default_rng(s);D=.62;y=.25*folha(r,D,[0,.004,.04,.14,.18,.3,.62],[0,1,.2,.03,.4,.05,0],500,2300);a=T(.4);q=r.uniform(.95,1.05)
     for t0,g in((.0,1.),(.17,.45),(.29,.2)):
@@ -511,6 +513,34 @@ def pf_rec(s): # recusa a água: "uh-uuh", de cima para baixo
     return fecha(y,.66,.06)
 def pf_pla(s): # brota: a terra se abre e ela sai com um "uuu?" curioso
     r=np.random.default_rng(s);D=1.25;y=terra(r,D,.17,.9);poe(y,pf_sop(r,.6,[400,1300,800],1.8,[0,1,0]),.32,.55);poe(y,pf_uu(np.geomspace(294,466,len(T(.36))),.36),.78,.6);return fecha(y,.7,.06)
+def fo_cre(r,y,t0,d,n,g): # estalinhos de brasa espalhados
+    for _ in range(n): a=T(.02);poe(y,bp(r.normal(size=len(a)),700,r.uniform(1500,2600))*env(a,.0008,r.uniform(.002,.006)),t0+d*r.random(),g*r.uniform(.3,1)**2)
+def fo_son(r,d,f,g): # ronco de fogo: ar grave que treme
+    t=T(d);p=np.linspace(0,d,len(f));return svf(r.normal(size=len(t)),interp(t,p,f,True),.9)*np.interp(t,np.linspace(0,d,len(g)),g)*(1+.28*lp(r.normal(size=len(t)),14)*18)
+def fo_voz(r,f0,f1,d): # voz dela: rouca, grave e soprada, como lenha
+    n=len(T(d));f=np.geomspace(f0,f1,n)*r.uniform(.985,1.015);t=T(d)[:n];v=voz(f*(1+.03*np.sin(TAU*23*t)),[(np.full(n,520.),4,1.),(np.full(n,1050.),6,.4)],1.)*sil(t,.03,.08,d);return v/np.max(np.abs(v))
+def fo_abr(s): # abre as folhas: estica, farfalha de uma vez e o fogo sobe rodando até soltar
+    r=np.random.default_rng(s);D=1.1;t=T(D);y=np.zeros(len(t))
+    for i in range(16): a=T(.05);poe(y,bp(r.normal(size=len(a)),500,2200)*env(a,.004,.014),.34+.16*r.random(),r.uniform(.2,.5))
+    poe(y,glide(120+90*np.exp(-T(.3)/.05))*env(T(.3),.004,.07),.44,.8);y+=1.5*fo_son(r,D,[220,260,420,700,1150],[0,.10,.45,.75,1.]);y+=.25*glide(interp(t,[0,.45,1.1],[90,110,260],True))*np.interp(t,[0,.45,1.,1.1],[0,.1,1,0]);fo_cre(r,y,.5,.5,12,.5);return fecha(y,.6,.05)
+def fo_tor(s): # o tornado sai e se afasta rodando
+    r=np.random.default_rng(s);D=2.5;t=T(D);y=1.3*glide(60+150*np.exp(-t/.05))*env(t,.003,.15);gira=.72+.28*np.sin(TAU*np.cumsum(interp(t,[0,2.5],[6.5,4.2]))/SR);y+=2.*fo_son(r,D,[420,1000,760,560,380],[.5,1,.62,.34,0])*gira;y+=.16*glide(interp(t,[0,.25,2.5],[170,230,120],True)*(1+.05*np.sin(TAU*5.5*t)))*np.interp(t,[0,.2,1.4,2.5],[0,1,.45,0]);fo_cre(r,y,.1,1.6,20,.35);return fecha(y,.72,.35)
+def fo_que(s): # o caminho queimando: estalos soltos sobre um ronco baixinho
+    r=np.random.default_rng(s);D=3.6;y=fo_son(r,D,[300,380,340,300,240],[0,.55,.5,.4,0]);fo_cre(r,y,.15,3.,75,.95)
+    for _ in range(7): a=T(.06);poe(y,glide(r.uniform(150,240)*np.exp(-a/.05))*env(a,.001,.016),.3+2.6*r.random(),.45)
+    return fecha(y,.6,.5,.2)
+def fo_hit(s): # passa por um zumbi: uma lufada curta
+    r=np.random.default_rng(s);D=.42;t=T(D);y=1.5*fo_son(r,D,[500,1100,600,350],[0,1,.35,0]);poe(y,glide(r.uniform(95,120)+80*np.exp(-T(.2)/.03))*env(T(.2),.002,.05),0,.7);return fecha(y,.62,.08)
+def fo_fel(s): # feliz: "rá-rá-ráá!" rouco, com estalinhos
+    r=np.random.default_rng(s);D=1.25;y=np.zeros(int(D*SR))
+    for t0,d,a,b in((.08,.15,165,196),(.34,.15,185,220),(.62,.42,208,262)):poe(y,fo_voz(r,a,b,d),t0,.8)
+    fo_cre(r,y,.1,.9,14,.3);return fecha(y,.66,.08)
+def fo_dan(s): # dano: folha seca amassada e um "uh!" grave
+    r=np.random.default_rng(s);D=.5;y=np.zeros(int(D*SR));a=T(.14);poe(y,bp(r.normal(size=len(a)),350,1700)*env(a,.002,.035),0,.9);poe(y,fo_voz(r,220,150,.26),.04,.85);fo_cre(r,y,0,.25,9,.5);return fecha(y,.66,.05)
+def fo_rec(s): # recusa a água: "tsss" de brasa molhada e um resmungo
+    r=np.random.default_rng(s);D=.8;t=T(D);y=.8*svf(r.normal(size=len(t)),interp(t,[0,.1,.8],[1500,2600,1300],True),1.2)*np.interp(t,[0,.04,.25,.6],[0,.8,.3,0]);poe(y,fo_voz(r,175,185,.14),.22,.8);poe(y,fo_voz(r,165,130,.26),.44,.85);return fecha(y,.66,.08)
+def fo_pla(s): # brota: terra, e a chama pega com um sopro
+    r=np.random.default_rng(s);D=1.25;y=terra(r,D,.17,.9);poe(y,fo_son(r,.75,[260,620,420,280],[0,1,.4,0]),.28,1.1);poe(y,glide(85+120*np.exp(-T(.3)/.04))*env(T(.3),.004,.07),.30,.6);fo_cre(r,y,.35,.7,14,.35);return fecha(y,.7,.1)
 def b_gel(s): # o gelo que prendia um zumbi se quebra
     r=np.random.default_rng(s);D=.6;y=np.zeros(int(D*SR))
     for t0,g in((.0,1.),(.05,.6),(.11,.45)):poe(y,n_toc(r.uniform(330,430),.022),t0,.7*g)
@@ -607,6 +637,7 @@ SOUNDS = [
     ('battle/sounds', 'mower', b_cor, 1, 52),
     ('battle/sounds', 'smash', b_tor, 2, 53),
     ('battle/sounds', 'burst', b_est, 2, 54),
+    ('battle/sounds', 'dent', b_ama, 2, 178),
     ('battle/sounds', 'bucket', b_bal, 2, 55),
     ('battle/sounds', 'vault', b_sal, 2, 56),
     ('battle/sounds', 'door', b_por, 2, 57),
@@ -633,6 +664,14 @@ SOUNDS = [
     ('plants/pimenta-fantasma/sounds', 'hurt', pf_dan, 2, 156),
     ('plants/pimenta-fantasma/sounds', 'refuse', pf_rec, 2, 157),
     ('plants/pimenta-fantasma/sounds', 'planted', pf_pla, 2, 158),
+    ('plants/folha-infernal/sounds', 'open', fo_abr, 2, 170),
+    ('plants/folha-infernal/sounds', 'tornado', fo_tor, 2, 171),
+    ('plants/folha-infernal/sounds', 'burn', fo_que, 2, 172),
+    ('plants/folha-infernal/sounds', 'hit', fo_hit, 3, 173),
+    ('plants/folha-infernal/sounds', 'happy', fo_fel, 2, 174),
+    ('plants/folha-infernal/sounds', 'hurt', fo_dan, 2, 175),
+    ('plants/folha-infernal/sounds', 'refuse', fo_rec, 2, 176),
+    ('plants/folha-infernal/sounds', 'planted', fo_pla, 2, 177),
     ('interactions/curious-poke', 'touch', e_toq, 2, 16),
 ]
 

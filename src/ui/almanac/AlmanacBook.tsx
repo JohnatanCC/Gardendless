@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { PLANT_PAGES, trickLabel, ZOMBIE_PAGES, type AlmanacPageText } from '@/content/almanac';
 import { plantMeters, zombieMeters, type Meter } from '@/content/almanac/meters';
+import { FAMILIES } from '@/content/families';
 import { getSpecies, PLANTS } from '@/content/plants';
 import { getZombie, ZOMBIES } from '@/content/zombies';
 import type { HitResult } from '@/domain/battle/training';
@@ -124,7 +125,7 @@ function Shelf({ page }: { page: AlmanacPage }) {
   const list = useRef<HTMLDivElement>(null);
   const items =
     page === 'plants'
-      ? PLANTS.map(({ id, name, card }) => ({ id, name, colors: card.colors }))
+      ? PLANTS.map(({ id, name, family }) => ({ id, name, colors: FAMILIES[family].colors }))
       : ZOMBIES.map(({ id, name }) => ({ id, name, colors: NIGHT_COLORS }));
 
   // quem chega pelas setas também aparece na estante

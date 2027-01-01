@@ -99,6 +99,8 @@ export class ZombieActor {
   private flash = 0;
   /** Tranco para trás de cada golpe. */
   private recoil = 0;
+  /** Quanto o balão está amassado, de 1 a 0. */
+  private dent = 0;
   private hasArm = true;
   /** Segundos desde que começou a erguer o tronco. */
   private smashing: number | null = null;
@@ -227,6 +229,12 @@ export class ZombieActor {
   block() {
     this.knock = 1;
     this.world.sound('door', this.root.position);
+  }
+
+  /** O balão levou um golpe e aguentou: amassa, treme e volta. */
+  dentBalloon() {
+    this.dent = 1;
+    this.world.sound('dent', this.root.position);
   }
 
   /** O balão estoura e ele despenca. */
@@ -451,7 +459,10 @@ export class ZombieActor {
     bones.head.rotation.set(-0.06 * late, 0.08 * late, 0.05 * late);
     bones.jaw.rotation.x = -0.03 * (1 + late);
     // o balão fica quase parado; quem balança embaixo dele é o zumbi
-    balloon?.rotation.set(-0.05 * swing, 0, -0.06 * swing);
+    this.dent = damp(this.dent, 0, 5, dt);
+    const squash = this.dent * Math.cos((1 - this.dent) * 14) * 0.24;
+    balloon?.scale.set(1 + squash, 1 - squash, 1 + squash);
+    balloon?.rotation.set(-0.05 * swing, 0, -0.06 * swing + 0.2 * this.dent);
     bones.hips.rotation.set(0.12 + 0.05 * late, 0, 0);
     for (const side of ['left', 'right'] as const) {
       const way = side === 'left' ? 1 : -1;

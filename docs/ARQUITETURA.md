@@ -94,10 +94,11 @@ flutuam um pouco na direção da câmera para não entrar no chão. No jardim na
 
 ### Nova fase
 
-Acrescente em `src/content/levels/index.ts`: cenário, plantas, sol inicial, sol do céu e
-ondas. O `npm run test` joga a fase sozinho: ela precisa ser perdida por quem não planta nada, vencida
+Acrescente em `src/content/levels/index.ts`: cenário, plantas, sol do céu e ondas. Toda fase começa com 50 de sol
+(`STARTING_SUN`) e 20 segundos de preparo (`PREPARATION`), somados ao `at` das ondas; a de esteira não usa nenhum dos dois. O `npm run test` joga a
+fase sozinho: ela precisa ser perdida por quem não planta nada, vencida
 por quem joga de um jeito simples e terminar sem sol sobrando. Se faltar ou sobrar sol, mexa primeiro
-no `start` e no `every` da fase; o preço e a produção das plantas valem para todas.
+no `every` da fase; o preço e a produção das plantas valem para todas.
 
 ### Novo zumbi
 
@@ -116,7 +117,8 @@ o dele (`public/battle/small`). Quem fortalece os outros preenche `rally` nas re
 desenhada em `engine/battle/rallyFlag.ts`. Quem leva porta preenche `shield` nas regras e `door` no corpo, e ela é
 desenhada em `engine/battle/screenDoor.ts`: só `pierce` e `lob` passam por ela. Chapéus
 ficam em `engine/battle/hats.ts`. Quem voa preenche `balloon` nas regras e `flight` no corpo, e o modelo tem o osso
-`balao`; só tiros com `sky` o alcançam. Quem salta preenche `vault` e `pole`, com o osso `vara` (`vaultPose.ts`).
+`balao`. Só o alcançam os tiros com `sky`, os com `tall` e os arremessos (`lob`), e eles gastam a vida do balão
+(`balloon.health`): cada golpe que ele aguenta é um evento `balloonHurt`, e o último, `popped`. Quem salta preenche `vault` e `pole`, com o osso `vara` (`vaultPose.ts`).
 Quem leva outro zumbi nas costas preenche `rider` nas regras e `back` no corpo (`BackRider.ts` e `riderPose.ts`). O
 corpo de quem ele leva é baixado junto.
 
@@ -133,6 +135,10 @@ o tempo multiplicado por esse ritmo, então um golpe novo já fica lento sozinho
 Quem suga vida usa o ataque `drain`. A planta guarda `absorbed`, o que já juntou, e `hauntedFor`, os segundos desde o
 primeiro gole: depois de `patience` sai o evento `fading`, e depois de `fuse` ela explode com `absorbed / capacity` da
 força. Cada gole é um evento `drained`, que chega à planta em `drain(pontos, quanto encheu)`.
+
+Quem deixa fogo no chão tem `trail` no ataque `shot`: dano por segundo e quantos segundos cada ponto queima. A frente do
+fogo anda com o tiro, fere a cada meio segundo (`BURN_EVERY`) e a morte tem a causa `burn`. O desenho acompanha a mesma
+conta em `content/plants/folha-infernal/FirePath.ts`.
 
 ### Nova música
 
@@ -151,7 +157,7 @@ tocadas do arquivo aos poucos (`AudioEngine.playMusic`), com uma por vez, e abai
    planta as informa em `clips` e escolhe a ordem em `nextAction`.
 2. **Arquivos.** Crie `public/plants/<id>/` com o modelo, a pintura e a pasta `sounds`.
 3. **Código.** Crie `src/content/plants/<id>/`:
-   - `index.ts` descreve a planta: nome, o que ela faz (`about`, para a tela de escolha), família, onde vive, retrato, sons e botão de ataque. Em
+   - `index.ts` descreve a planta: nome, o que ela faz (`about`, para a tela de escolha), família (`family`), onde vive, retrato, sons e botão de ataque. Em
      `battle` ficam preço, recarga, vida, ataque e sol. O tempo até o golpe (`windup`) precisa bater
      com a animação.
    - `<Nome>Actor.ts` estende `PlantActor` e escreve o que ela tem de particular em `animate`.
@@ -171,6 +177,7 @@ tocadas do arquivo aos poucos (`AudioEngine.playMusic`), com uma por vez, e abai
      usa os três. Na batalha as plantas flutuam inclinadas e o gramado não esconde nada: ele corta o próprio
      corpo na linha da terra, com `clippingPlanes`.
      Olhos que já vêm na pintura ganham pálpebras e brilho com `engine/render/livingEyes.ts`.
+   - A cor do fundo do retrato vem da família, em `src/content/families.ts`: a planta só diz a `family` dela.
 4. **Lista.** Acrescente em `src/content/plants/index.ts`.
 5. **Jardim.** Inclua em `starters` do cenário. Um jardim já salvo recebe a planta nova uma vez só,
    no lugar indicado ou no quadrado livre mais perto, e as outras não saem do lugar

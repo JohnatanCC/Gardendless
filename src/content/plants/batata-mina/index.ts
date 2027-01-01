@@ -10,6 +10,7 @@ const sound = soundsIn(`${FOLDER}/sounds`);
 export const batataMina: PlantSpecies = {
   id: 'batata-mina',
   name: 'Batata-mina',
+  family: 'explosive',
   traits: [],
   habitat: { favorite: 'land', lives: ['land'] },
   about:
@@ -24,7 +25,6 @@ export const batataMina: PlantSpecies = {
   },
 
   card: {
-    colors: ['#ffe08a', '#c9772f'],
     portrait: { face: [0, 0.3, 0.1], size: 0.8, time: 0.2 },
   },
   closeUp: ({ tall }) =>

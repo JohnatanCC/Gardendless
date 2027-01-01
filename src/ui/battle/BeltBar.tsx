@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { FAMILIES } from '@/content/families';
 import { getSpecies } from '@/content/plants';
 import type { Battle } from '@/domain/battle/Battle';
 import { useBattle } from '@/state/battleStore';
@@ -30,13 +31,13 @@ export function BeltBar({ battle }: { battle: Battle }) {
     <div className="seed-bar belt" role="group" aria-label="Esteira de plantas">
       <div className="belt__cards" style={{ '--capacity': capacity } as React.CSSProperties}>
         {belt.map(({ id, speciesId }, i) => {
-          const { name, card: look } = getSpecies(speciesId);
+          const { name, family } = getSpecies(speciesId);
           return (
             <div className="belt__card" key={id}>
               <PlantCard
                 name={name}
                 number={i + 1}
-                colors={look.colors}
+                colors={FAMILIES[family].colors}
                 portrait={portraits[speciesId]}
                 selected={id === marked}
                 onSelect={() => pick(speciesId)}

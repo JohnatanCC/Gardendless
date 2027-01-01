@@ -13,6 +13,7 @@ import {
 } from 'three';
 import type { ZombieStats } from '@/domain/battle/types';
 import type { PlantActor } from '../actors/PlantActor';
+import type { PortraitPose } from '../actors/species';
 import type { ZombieActor } from '../battle/ZombieActor';
 
 const SIZE = 384;
@@ -25,26 +26,29 @@ const PITCH = MathUtils.degToRad(8);
  * dela sem precisar de imagem separada. Só funciona antes de a planta brotar.
  */
 export function takePortrait(renderer: WebGLRenderer, actor: PlantActor): string {
-  const { face, size } = actor.species.card.portrait;
-  return photographPlant(renderer, actor, face, size);
+  const { portrait } = actor.species.card;
+  return photographPlant(renderer, actor, portrait, portrait.face, portrait.size);
 }
 
 /** Largura de mundo que aparece na foto de corpo inteiro. Os pés ficam a `FIGURE.feet` do topo, de 0 a 1. */
 export const FIGURE = { size: 2.2, feet: 0.88 };
 
-/** A planta inteira, na mesma pose do retrato. */
+/** A planta inteira, na mesma pose do retrato, mas virada como no jardim. */
 export function takeFigure(renderer: WebGLRenderer, actor: PlantActor): string {
-  return photographPlant(renderer, actor, [0, (FIGURE.feet - 0.5) * FIGURE.size, 0], FIGURE.size);
+  const pose = { ...actor.species.card.portrait, yaw: undefined };
+  const middle = [0, (FIGURE.feet - 0.5) * FIGURE.size, 0] as const;
+  return photographPlant(renderer, actor, pose, middle, FIGURE.size);
 }
 
 function photographPlant(
   renderer: WebGLRenderer,
   actor: PlantActor,
+  pose: PortraitPose,
   middle: readonly [number, number, number],
   size: number,
 ) {
   const parent = actor.root.parent;
-  const undoPose = actor.strikePose(actor.species.card.portrait);
+  const undoPose = actor.strikePose(pose);
   const image = photograph(
     renderer,
     actor.root,

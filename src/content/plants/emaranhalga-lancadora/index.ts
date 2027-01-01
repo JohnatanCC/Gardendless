@@ -9,9 +9,10 @@ const sound = soundsIn(`${FOLDER}/sounds`);
 export const emaranhalgaLancadora: PlantSpecies = {
   id: 'emaranhalga-lancadora',
   name: 'Emaranhapulta',
+  family: 'launcher',
   traits: ['catapult'],
   habitat: { favorite: 'water', lives: ['land', 'water'] },
-  about: 'Arremessa algas em arco, por cima de portas. É o arremesso mais forte.',
+  about: 'Arremessa algas em arco, por cima de portas, e estoura balões. É o arremesso mais forte.',
   attackLabel: 'Arremessar',
   battle: {
     cost: 175,
@@ -21,7 +22,6 @@ export const emaranhalgaLancadora: PlantSpecies = {
   },
 
   card: {
-    colors: ['#38b3a4', '#0f6b6b'],
     portrait: {
       face: [0.04, 0.44, 0.15],
       size: 0.74,

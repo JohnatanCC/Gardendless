@@ -20,7 +20,7 @@ export const PLANT_PAGES: Record<string, PlantPageText> = {
     nickname: 'A que veio do fundo da piscina',
     story:
       'Saiu da água porque ninguém devolvia as algas que ela jogava. Em terra firme, continua sem receber nenhuma de volta.',
-    tip: 'As algas passam por cima da porta do zumbi-porta.',
+    tip: 'As algas passam por cima da porta e estouram balões.',
     lines: ['Cuidado, estou molhada!', 'Quer uma alga? Tenho mil.', 'Glub.'],
   },
   'dispara-ervilha-solar': {
@@ -62,7 +62,7 @@ export const PLANT_PAGES: Record<string, PlantPageText> = {
     nickname: 'Salada em alta velocidade',
     story:
       'Estudou física sozinha, jogando repolho no telhado do vizinho. Passou com nota dez; o telhado, não.',
-    tip: 'Passa por cima de portas e custa pouco. Ótima contra o zumbi-porta.',
+    tip: 'Passa por cima de portas e custa pouco. Ótima contra portas e balões.',
     lines: ['Verdura faz bem. Exceto para eles.', 'Parábola perfeita!', 'Alface é minha prima.'],
   },
   'batata-mina': {
@@ -83,7 +83,7 @@ export const PLANT_PAGES: Record<string, PlantPageText> = {
     nickname: 'Abraço, só de longe',
     story:
       'Coleciona balões estourados. Diz que é arte. Quando a visita demora, se enterra e finge que não está.',
-    tip: 'A única que alcança o zumbi do balão, e o espinho atravessa a porta.',
+    tip: 'Três espinhos estouram um balão, e a porta não segura nenhum deles.',
     lines: ['Eu avisei que espeta.', 'Carinho com luva, por favor.', 'Balão? Onde?!'],
   },
   alfaceberg: {
@@ -99,6 +99,13 @@ export const PLANT_PAGES: Record<string, PlantPageText> = {
       'Foi esquecida no fundo de um vidro de conserva e voltou para reclamar. É um doce de pimenta, até alguém chegar perto demais.',
     tip: 'Quanto mais zumbis juntos à frente, mais depressa ela enche e mais forte é a explosão.',
     lines: ['Buuu! Assustei?', 'Atravesso parede, mas bato na porta.', 'Só um golinho de vida…'],
+  },
+  'folha-infernal': {
+    nickname: 'Esquentadinha do jardim',
+    story:
+      'Nasceu de uma fogueira de São João que ninguém apagou direito. Não aceita crítica, sombra nem regador.',
+    tip: 'O tornado pega a fileira inteira, até portas e balões. Ponha uma Noz na frente: quem para para morder queima mais.',
+    lines: ['Tá quente ou sou eu?', 'Regador? Nem pense nisso.', 'Alguém trouxe marshmallow?'],
   },
 };
 
@@ -147,7 +154,7 @@ export const ZOMBIE_PAGES: Record<string, AlmanacPageText> = {
     nickname: 'Passageiro sem bilhete',
     story:
       'Amarrou o balão na barriga para não perder. Agora quem está perdido é ele, a meio metro do chão.',
-    tip: 'Passa por cima de tudo. Só o Cacto estoura o balão.',
+    tip: 'O balão aguenta 50 de dano. Use arremessos, o tornado da Folha Infernal ou os espinhos do Cacto.',
   },
   gigante: {
     nickname: 'O chão avisa quando ele vem',
