@@ -13,7 +13,6 @@ roda ossos.py "$TRABALHO"
 roda animacoes.py "$TRABALHO"
 node tools/models/carnivora/montar.mjs "$TRABALHO" "$TRABALHO/pronto.glb"
 mkdir -p "$SAIDA"
-cp "$TRABALHO/pintura.jpg" "$SAIDA/body.jpg"
-cp "$TRABALHO/rachas.jpg" "$SAIDA/cracks.jpg"
-npm run -s model -- "$TRABALHO/pronto.glb" "$SAIDA/model.glb" 12000
+node tools/models/repintar.mjs "$TRABALHO/pronto.glb" "$TRABALHO/pintura.jpg" "$SAIDA" 11000 cracks="$TRABALHO/rachas.jpg" normais=lisas
+npm run -s model -- "$SAIDA/model.glb" "$SAIDA/model.glb" 999999
 "$BLENDER" -b --factory-startup --python-exit-code 3 -P tools/models/padronizar.py -- "$SAIDA"

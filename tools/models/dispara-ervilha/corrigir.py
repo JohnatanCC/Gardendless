@@ -3,7 +3,8 @@ as proporções são as do original.
 
 O modelo tem três olhos porque o do meio serve para os dois lados. O jogo olha sempre de meio lado, com
 ela virada para a direita: aparecem o olho desse lado (x negativo) e o do meio. O terceiro, do outro
-lado, escapava pela borda da cabeça; ele sai da malha e da pintura. O brilho dos olhos também sai da
+lado, escapava pela borda da cabeça; ele sai da malha e da pintura. Os outros dois perdem o sulco que os
+cercava: ficam planos, só na pintura. O brilho dos olhos também sai da
 pintura, porque o jogo desenha um que acompanha o olhar. Por cima de tudo vai uma sombra leve de volume.
 
     blender -b -P corrigir.py -- <original.glb> <pasta de trabalho>
@@ -55,6 +56,19 @@ w3=(1-ss(dt,.055,.1))*(1-ss(R-alvo,.035,.07)*(tubo<.3)); N0=W.copy(); W=c0+rel*(
 mexe=(dt<.11)&(d3>.02); e3=e[mexe[e].any(1)]; g=np.maximum(np.bincount(e3.ravel(),minlength=k),1)
 for it in range(260):
     s=np.stack([np.bincount(e3[:,0],W[e3[:,1],i],k)+np.bincount(e3[:,1],W[e3[:,0],i],k) for i in range(3)],1)/g[:,None]; W=np.where(mexe[:,None],W+(.6 if it%2==0 else -.61)*(s-W),W)
+# ---- olhos planos: o sulco em volta deles sai da forma, e cada olho segue a curva da cabeça que o cerca
+altura={}
+for nome,mk in (('lado',olhoE),('meio',terceiro)):
+    d=distancia(W[mk][::4],W,.16); rel=W-c0; R=np.linalg.norm(rel,axis=1); h=R-termos(rel)@coef; ce=W[mk].mean(0); nr=ce-c0; nr/=np.linalg.norm(nr); dr=np.cross([0,0,1],nr); dr/=np.linalg.norm(dr); up=np.cross(nr,dr)
+    anel=pele&(d>.05)&(d<.13)&(np.abs(h)<.012); base=lambda p:(lambda x,y:np.c_[np.ones_like(x),x,y,x*x,y*y,x*y])((p-ce)@dr/.2,(p-ce)@up/.2); a_=base(W[anel]); cf=np.linalg.solve(a_.T@a_+np.diag([0,1,1,30,30,30])*len(a_)*1e-3,a_.T@h[anel])
+    w_=(1-ss(d,.025,.06))*(1-ss(h,.012,.04)) # o que sobe da cabeça é o tubo da boca, e fica como está
+    viz2=e[(w_[e]>0).any(1)]; gr=np.maximum(np.bincount(viz2.ravel(),minlength=k),1)
+    for _ in range(12): w_=np.where(w_>0,(np.bincount(viz2[:,0],w_[viz2[:,1]],k)+np.bincount(viz2[:,1],w_[viz2[:,0]],k))/gr,w_)
+    print('olho',nome,'anel',anel.sum(),'altura no olho',np.percentile(h[mk],[5,50,95]).round(4),'nova',np.percentile((base(W)@cf)[mk],[5,50,95]).round(4)); W=W+rel/R[:,None]*(w_*(base(W)@cf-h))[:,None]
+    altura[nome]=lambda p,cf=cf,base=base:(termos((p-c0)[None])@coef+base(p[None])@cf)[0]
+    for _ in range(160): # desdobra as paredes do sulco, sem sair da curva
+        s=np.stack([np.bincount(viz2[:,0],W[viz2[:,1],i],k)+np.bincount(viz2[:,1],W[viz2[:,0],i],k) for i in range(3)],1)/gr[:,None]; W=W+(s-W)*(.7*w_)[:,None]
+    rel=W-c0; R=np.linalg.norm(rel,axis=1); W=W+rel/R[:,None]*(w_*(termos(rel)@coef+base(W)@cf-R))[:,None]
 print('pontos movidos',(np.linalg.norm(W-N0,axis=1)>1e-4).sum(),'maior',np.linalg.norm(W-N0,axis=1).max().round(3))
 V=W[inv]; fn=np.cross(W[T[:,1]]-W[T[:,0]],W[T[:,2]]-W[T[:,0]]); vn=np.stack([sum(np.bincount(T[:,j],fn[:,i],k) for j in range(3)) for i in range(3)],1); vn/=np.linalg.norm(vn,axis=1)[:,None]+1e-12; Nn=vn[inv]
 
@@ -62,8 +76,8 @@ goela=ligado(perto((-.004,-.56,.1)),(tubo<.25)&((N0-BOCA)@DIR>0)); print('dentro
 
 # ---- olhos: plano, elipse e brilho de cada um. O da direita só aparece quando ela olha para a esquerda
 olhos=[]
-for c,rr_,t_ in(((-.368,-.380,.300),(.180,.161),-.524),((.018,-.514,.407),(.205,.166),0.),((.409,-.382,.292),(.187,.157),.5326)):
-    c=np.array(c); nr=c-c0; nr/=np.linalg.norm(nr); dr=np.cross([0,0,1],nr); dr/=np.linalg.norm(dr); up=np.cross(nr,dr); olhos.append(dict(c=c.tolist(),n=nr.tolist(),dir=dr.tolist(),up=up.tolist(),r=rr_,t=t_))
+for c,rr_,t_ in(((-.368,-.380,.300),(.180,.161),-.524),((.018,-.514,.407),(.205,.18),0.),((.409,-.382,.292),(.187,.157),.5326)):
+    c=np.array(c); nr=c-c0; nr/=np.linalg.norm(nr); nome=('lado','meio')[len(olhos)] if len(olhos)<2 else None; c=c0+nr*altura[nome](c) if nome else c; dr=np.cross([0,0,1],nr); dr/=np.linalg.norm(dr); up=np.cross(nr,dr); olhos.append(dict(c=c.tolist(),n=nr.tolist(),dir=dr.tolist(),up=up.tolist(),r=rr_,t=t_))
 def elipse(o_,p):
     d_=p-np.array(o_['c']); x,y,z=[d_@np.array(o_[q_]) for q_ in('dir','up','n')]; s_,c_=np.sin(o_['t']),np.cos(o_['t']); return np.where(np.abs(z)<.1,np.hypot((x*s_+y*c_)/o_['r'][0],(x*c_-y*s_)/o_['r'][1]),9.)
 
@@ -86,10 +100,10 @@ liso=W.copy()
 for _ in range(90): liso=np.stack([viz(liso[:,i]) for i in range(3)],1)
 sulco=((W-liso)*vn).sum(1)
 for _ in range(4): sulco=viz(sulco)
-print('sombra',np.percentile(sombra,[5,50,95,99]).round(3),'sulco',np.percentile(sulco,[1,10,50,90,99]).round(4)); atr=np.c_[vn,sombra,sulco]
+print('sombra',np.percentile(sombra,[5,50,95,99]).round(3),'sulco',np.percentile(sulco,[1,10,50,90,99]).round(4)); atr=np.c_[vn,sombra,sulco,W]
 
 # ---- pintura: posição e normal de cada pixel
-pos=np.full((S,S,3),np.nan,np.float32); den=np.zeros((S,S),np.float32); at_=np.zeros((S,S,5),np.float32); A=U[F]*S-.5; lo=np.ceil(A.min(1)-.02).astype(int); hi=np.floor(A.max(1)+.02).astype(int); tam=(hi-lo).max(1)
+pos=np.full((S,S,3),np.nan,np.float32); den=np.zeros((S,S),np.float32); at_=np.zeros((S,S,8),np.float32); A=U[F]*S-.5; lo=np.ceil(A.min(1)-.02).astype(int); hi=np.floor(A.max(1)+.02).astype(int); tam=(hi-lo).max(1)
 det=(A[:,1,0]-A[:,0,0])*(A[:,2,1]-A[:,0,1])-(A[:,2,0]-A[:,0,0])*(A[:,1,1]-A[:,0,1]); V0=N0[inv]
 for dx in range(tam.max()+1):
     for dy in range(tam.max()+1):
@@ -100,7 +114,7 @@ for dx in range(tam.max()+1):
         pos[y,x]=(V0[F[i]]*l[...,None]).sum(1); den[y,x]=(goela[T[i]]*l).sum(1); at_[y,x]=(atr[T[i]]*l[...,None]).sum(1)
 tem=~np.isnan(pos[...,0]); print('pixels com lugar',tem.mean().round(3))
 p=pos[tem].astype(float); c=P[tem].astype(float); q=p-BOCA; fundo=q@DIR; rad=q-fundo[:,None]*DIR; rr=np.linalg.norm(rad,axis=1); pr=p-c0
-nx,ny,nz,oc,su=at_[tem].astype(float).T; tubo_dentro=den[tem]>.5
+nx,ny,nz,oc,su=at_[tem][:,:5].astype(float).T; agora=at_[tem][:,5:].astype(float); tubo_dentro=den[tem]>.5
 def perto_de(mk,d):
     r_=np.full(len(p),9.); a=np.where(((p>N0[mk].min(0)-d)&(p<N0[mk].max(0)+d)).all(1))[0]; r_[a]=distancia(N0[mk][::3],p[a],d); return r_
 mistura=lambda a,b,w_:a*(1-w_[:,None])+np.asarray(b)*w_[:,None]
@@ -109,7 +123,8 @@ sobra=np.where(perto_de(olhoD,.05)<.03,1.,0.); sobra=np.maximum(sobra,1-ss(elips
 # olhos lisos, sem brilho: escuros na beirada e um pouco marrons no miolo
 no_olho=np.zeros(len(p),bool); cinza=c[:,1]-c[:,2]
 for o_ in olhos[:2]:
-    l_=elipse(o_,p); k_=(l_<1.12)&(cinza<.14)|(l_<.9)&(cinza<.3); no_olho|=k_; novo[k_]=mistura(np.tile([.050,.043,.036],(k_.sum(),1)),[.085,.052,.043],1-ss(l_[k_],.2,.9))
+    l_=elipse(o_,agora); na_cabeca=np.linalg.norm(agora-c0,axis=1)-termos(agora-c0)@coef<.02; novo=mistura(novo,verde,(l_<1.25)*na_cabeca*(1-ss(c[:,1],.5,.68))) # a beirada escura do sulco vira pele
+    k_=(l_<1.02)&na_cabeca; no_olho|=k_; olho=mistura(np.tile([.050,.043,.036],(k_.sum(),1)),[.085,.052,.043],1-ss(l_[k_],.2,.9)); b_=ss(l_[k_],.98,1.02)[:,None]; novo[k_]=olho*(1-b_)+novo[k_]*b_
 # sombra leve de volume: embaixo, nos encontros e nos sulcos. A cor continua a do original
 luz=.80*nz-.42*ny; s_=.62*(1-ss(luz,-.85,.45)); s_=np.maximum(s_,.85*ss(oc,.14,.6)); s_=np.clip(s_+.30*ss(-su,.0015,.006),0,1); s_[tubo_dentro|no_olho]=0
 novo=novo*(1-s_[:,None]*(1-np.array([.52,.68,.50]))); claro=.08*ss(luz,.45,.95)*~(tubo_dentro|no_olho); novo=np.clip(novo*(1+claro[:,None]),0,1)

@@ -12,17 +12,17 @@ export const MOUTH = {
 /** Olho do lado direito dela, o do meio e o do lado esquerdo. */
 export const EYES = [
   {
-    center: [-0.2137, 0.6171, 0.2255],
+    center: [-0.2237, 0.6196, 0.233],
     right: [0.5982, 0, 0.8014],
     up: [0.1541, 0.9813, -0.115],
     radii: [0.099, 0.0886],
     tilt: -0.524,
   },
   {
-    center: [-0.0014, 0.6759, 0.2992],
+    center: [-0.0015, 0.6843, 0.3167],
     right: [1, 0, 0.0059],
     up: [0.0025, 0.9028, -0.4301],
-    radii: [0.1128, 0.0913],
+    radii: [0.1128, 0.099],
     tilt: 0,
   },
   {
