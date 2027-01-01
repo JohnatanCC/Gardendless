@@ -234,6 +234,36 @@ def b_vas(s): # vaso quebra: toc oco de barro e cacos abafados
 def b_pop(s): # a cabeça solta: rolha grave e fofa
     r=np.random.default_rng(s);D=.42;y=.16*folha(r,D,[0,.01,.05,.16,.42],[0,1,.4,.1,0],420,1500);a=T(.26);q=r.uniform(.93,1.07)
     poe(y,glide(q*(118+150*np.clip(a/.045,0,1)*np.exp(-np.maximum(0,a-.045)/.05)))*env(a,.004,.06),.0,1.);poe(y,glide(q*(70+50*np.exp(-a/.02)))*env(a,.004,.05),.13,.5);return fecha(y,.58,.06)
+def b_tor(s): # o tronco do gigante bate: pancada funda no chão, madeira e terra caindo
+    r=np.random.default_rng(s);D=.85;y=.30*folha(r,D,[0,.012,.06,.18,.30,.55,.85],[0,1,.55,.22,.30,.08,0],260,1300);a=T(.5);q=r.uniform(.94,1.06)
+    poe(y,glide(q*(46+96*np.exp(-a/.028)))*env(a,.003,.13),.0,1.2);poe(y,glide(q*(168+90*np.exp(-a/.012)))*env(a,.002,.045),.004,.42);poe(y,glide(q*(60+34*np.exp(-a/.03)))*env(a,.004,.06),.19,.35);return fecha(y,.72,.1)
+def b_est(s): # o balão estoura: "pó" cheio e macio, e a borracha murchando
+    r=np.random.default_rng(s);D=.55;y=.42*folha(r,D,[0,.004,.03,.09,.2,.55],[0,1,.45,.12,.04,0],380,2100);a=T(.3);q=r.uniform(.93,1.07)
+    poe(y,glide(q*(92+210*np.exp(-a/.018)))*env(a,.0015,.055),.0,1.1);u=T(.26);poe(y,glide(q*interp(u,[0,.26],[330,150],True)*(1+.09*np.sin(TAU*27*u)))*env(u,.02,.08),.09,.22);return fecha(y,.66,.08)
+def b_bal(s): # o balde cai: lata oca, abafada, que quica duas vezes
+    r=np.random.default_rng(s);D=.62;y=.25*folha(r,D,[0,.004,.04,.14,.18,.3,.62],[0,1,.2,.03,.4,.05,0],500,2300);a=T(.4);q=r.uniform(.95,1.05)
+    for t0,g in((.0,1.),(.17,.45),(.29,.2)):
+        for f,p,d in((236,1.,.07),(397,.55,.09),(655,.3,.06),(1010,.13,.035)):poe(y,glide(q*f*(1+.12*np.exp(-a/.008)))*env(a,.0015,d),t0,g*p)
+    return fecha(y,.62,.08)
+def b_por(s): # o tiro para na porta: tela de arame que treme e a madeira batendo, abafadas
+    r=np.random.default_rng(s);D=.42;y=.22*folha(r,D,[0,.004,.03,.12,.42],[0,1,.25,.06,0],450,2000);a=T(.35);q=r.uniform(.94,1.06)
+    poe(y,glide(q*(150+70*np.exp(-a/.01)))*env(a,.0015,.04),.0,.9)
+    for f,p,d in((318,.5,.08),(487,.28,.07),(742,.13,.045)):poe(y,glide(q*f*(1+.03*np.sin(TAU*31*a)))*env(a,.002,d),.004,p)
+    return fecha(y,.56,.07)
+def b_pa(s): # a pá: a lâmina raspa e entra na terra, e um punhado cai de volta
+    r=np.random.default_rng(s);D=.62;y=terra(r,D,.03,1.);a=T(.3);q=r.uniform(.95,1.05)
+    for f,p,d in((612,.16,.05),(905,.07,.03)):poe(y,glide(q*f*np.ones(len(a)))*env(a,.002,d),.02,p)
+    poe(y,glide(q*(118+80*np.exp(-a/.016)))*env(a,.003,.06),.03,.7);poe(y,folha(r,.25,[0,.02,.1,.25],[0,1,.4,0],420,1500),.30,.5);return fecha(y,.58,.08)
+def b_cru(s): # a coruja do cemitério: "hu, hu-huuu" grave e soprado
+    r=np.random.default_rng(s);D=1.7;y=np.zeros(int(D*SR));q=r.uniform(.94,1.05)
+    for t0,d,g in((.02,.20,.7),(.42,.16,.75),(.64,.62,1.)):
+        a=T(d+.25);f=q*(300+26*np.sin(np.pi*np.clip(a/d,0,1)))*(1+.006*np.sin(TAU*5.5*a));e=np.clip(a/.05,0,1)*np.clip((d+.2-a)/.2,0,1)
+        poe(y,(glide(f)+.10*glide(2*f)+.10*lp(r.normal(size=len(a)),900))*e,t0,g)
+    return fecha(lp(y,1800),.5,.1)
+def b_sal(s): # finca a vara e salta: "toc" de madeira e um sopro que sobe e desce
+    r=np.random.default_rng(s);D=.7;t=T(D);a=T(.2);q=r.uniform(.95,1.06);y=.55*svf(r.normal(size=len(t)),interp(t,[0,.1,.4,.7],[380,520,1500,600],True),1.8)*np.interp(t,[0,.08,.32,.55,.7],[0,.15,1,.3,0])
+    poe(y,glide(q*(190+160*np.exp(-a/.009)))*env(a,.0015,.045),.03,.9);b=T(.3);poe(y,glide(q*(120+50*np.sin(TAU*16*b)*np.exp(-b/.08)))*env(b,.004,.07),.05,.45)
+    return fecha(y,.55,.08)
 def b_alm(s): # a alma sobe: "uuuuh" de fantasma, grave e soprado, com três notinhas macias
     r=np.random.default_rng(s);D=2.6;y=np.zeros(int(D*SR));d=2.2;u=T(d);k=u/d;f0=interp(k,[0,.35,1],[128,150,232],True)*(1+.022*np.sin(TAU*5.1*u)*np.clip(k*3,0,1))
     v=voz(f0,[(interp(k,[0,.5,1],[300,360,430],True),5,1.),(interp(k,[0,1],[700,820],True),7,.22)],.75,.10,r)*sil(u,.35,.9,d);poe(y,v/np.max(np.abs(v)),.0,.9)
@@ -252,17 +282,212 @@ def b_ond(s): # onda enorme: tambores e um coro grave que cresce
     for m,g in((1,.5),(1.1892,.36),(1.4983,.40),(2,.18)):
         ph=np.cumsum(98*m*(1+.004*np.sin(TAU*5*t)))/SR;y+=.42*g*(np.sin(TAU*ph)+.4*np.sin(TAU*2*ph))*np.interp(t,[0,.7,1.6,1.9,2.5],[0,.35,1,.8,0])
     return fecha(y,.68,.25)
-def b_ven(s): # venceu: melodia curta de madeira que sobe e pousa
-    D=2.4;y=np.zeros(int(D*SR))
-    for t0,g,d in((.0,3,.13),(.16,5,.13),(.32,7,.13),(.48,8,.16),(.80,7,.13),(.96,10,.30)):poe(y,macio(nota(g,261.63),d),t0,.8);poe(y,macio(nota(g-5 if g>=5 else g,261.63),d),t0,.35)
-    for g in(5,8,10):poe(y,macio(nota(g,261.63),.32),1.28,.42)
-    return fecha(y,.66,.15)
 def b_per(s): # perdeu: três notas do tubo descendo, murchas
     D=1.9;y=np.zeros(int(D*SR))
     for t0,f,d in((.0,262,.34),(.40,233,.34),(.80,196,.85)):poe(y,tu(f,d,.90 if d<.5 else .72,.03),t0,.8)
     return fecha(y,.62,.12)
+def b_pre(s): # "preparar", "apontar": um toque de madeira com a terra respondendo
+    D=.5;y=np.zeros(int(D*SR));a=T(.3);poe(y,macio(nota(5,261.63),.10),.0,.8);poe(y,macio(nota(3,261.63),.08),.0,.4);poe(y,glide(84+60*np.exp(-a/.02))*env(a,.004,.05),.0,.5);return fecha(y,.6,.08)
+def b_vai(s): # "plantar!": o acorde se abre, subindo
+    r=np.random.default_rng(s);D=1.1;y=.10*folha(r,D,[0,.05,.16,.4,1.1],[0,.5,1,.2,0]);a=T(.4);poe(y,glide(78+80*np.exp(-a/.025))*env(a,.004,.07),.0,.6)
+    for i,n in enumerate((5,7,8,10)):poe(y,macio(nota(n,261.63),.17),.045*i,.6)
+    return fecha(y,.62,.15)
+def b_eng(s): # a última mordida: folha rasgando e um "glup" grave
+    r=np.random.default_rng(s);D=.62;y=.75*folha(r,D,[0,.012,.06,.13,.17,.30,.62],[0,1,.4,.9,.3,.05,0],420,1700);poe(y,nhac(r,.6),.0,1.);b=T(.16);q=r.uniform(.94,1.06)
+    poe(y,glide(q*(118+190*(b/.16)**1.8))*np.sin(np.pi*b/.16)**1.2,.27,.95);a=T(.2);poe(y,glide(q*(66+40*np.exp(-a/.02)))*env(a,.004,.05),.42,.5);return fecha(y,.62,.08)
+def b_peg(s): # pega a carta: "toc" curtinho de papelão
+    r=np.random.default_rng(s);D=.16;y=.22*folha(r,D,[0,.006,.04,.16],[0,1,.2,0],500,1900);a=T(.14);q=r.uniform(.96,1.05);poe(y,glide(q*(262+90*np.exp(-a/.008)))*env(a,.002,.022),.0,.9);return fecha(y,.55,.04)
+def v_tir(s): # dispara-ervilha atira: "pú" redondo de zarabatana, com um sopro curto
+    r=np.random.default_rng(s);D=.34;t=T(D);q=r.uniform(.94,1.06);a=T(.22)
+    y=.55*svf(r.normal(size=len(t)),interp(t,[0,.03,.12,.34],[500,1500,700,350],True),1.6)*np.interp(t,[0,.006,.05,.16,.34],[0,1,.45,.08,0]);poe(y,glide(q*(170+260*np.exp(-a/.022)))*env(a,.003,.05),.0,1.);poe(y,glide(q*(330+120*np.clip(a/.04,0,1)))*env(a,.004,.022),.012,.35)
+    return fecha(y,.62,.06)
+def v_acr(s): # a ervilha acerta: "ploc" de casca e um respingo pequeno
+    r=np.random.default_rng(s);D=.32;t=T(D);y=.8*svf(r.normal(size=len(t)),interp(t,[0,.04,.32],[1700,800,350],True),1.3)*env(t,.002,.035);a=T(.2);poe(y,glide(r.uniform(105,125)+150*np.exp(-a/.014))*env(a,.002,.045),.0,1.)
+    for i in range(4):poe(y,gota(r,r.uniform(300,480),r.uniform(700,1100),r.uniform(.009,.015)),.03+.13*r.random(),r.uniform(.1,.2))
+    return fecha(y,.6,.06)
+# ---------- duplaervilha: mais grave e decidida que a Dispara-ervilha
+def d_tir(s): # atira: "pó" mais seco e pesado, para dois seguidos soarem como rajada
+    r=np.random.default_rng(s);D=.27;t=T(D);q=r.uniform(.95,1.05);a=T(.2)
+    y=.6*svf(r.normal(size=len(t)),interp(t,[0,.025,.10,.27],[420,1250,560,300],True),1.6)*np.interp(t,[0,.005,.04,.13,.27],[0,1,.4,.06,0]);poe(y,glide(q*(128+230*np.exp(-a/.018)))*env(a,.003,.045),.0,1.);poe(y,glide(q*(250+90*np.clip(a/.035,0,1)))*env(a,.004,.018),.01,.35)
+    return fecha(y,.62,.05)
+def d_voz(r,f,d,ab=1.1,rouco=.18): return ros(r,f*np.interp(T(d)/d,[0,.3,1],[.9,1.15,1.]),d,ab,rouco)
+def d_fel(s): # feliz: "rá! rá-rá!" de quem ganhou a aposta
+    r=np.random.default_rng(s);D=1.2;y=np.zeros(int(D*SR));q=r.uniform(.97,1.04)
+    for t0,f,d in((.06,190,.18),(.44,205,.16),(.64,240,.30)):poe(y,d_voz(r,q*f,d),t0,.8)
+    return fecha(y,.66,.06)
+def d_dan(s): # dano: toque e um "ôu!" indignado
+    r=np.random.default_rng(s);D=.56;t=T(D);y=.8*glide(84+110*np.exp(-t/.024))*env(t,.003,.05);d=.34;poe(y,ros(r,r.uniform(.96,1.04)*205*np.interp(T(d)/d,[0,.15,1],[1.,1.2,.68]),d,1.15,.25),.05,.9);return fecha(y,.66,.05)
+def d_nad(s): # recusa a água: "nã-nã" firme
+    r=np.random.default_rng(s);D=.62;y=np.zeros(int(D*SR));q=r.uniform(.97,1.04);poe(y,d_voz(r,q*186,.17,.8),.02,.8);poe(y,d_voz(r,q*146,.28,.8,.3),.25,.9);return fecha(y,.66,.05)
+def d_pla(s): # brota: terra, folhas e dois "pó" de aquecimento
+    r=np.random.default_rng(s);D=1.15;y=terra(r,D,.17,.9);y=y+.35*folha(r,D,[0,.3,.42,.58,.8,1.15],[0,.1,.9,.6,.15,0],700,2600)[:len(y)];poe(y,d_tir(s+7),.60,.7);poe(y,d_tir(s+8),.80,.8);return fecha(y,.7,.05)
+def d_cur(s): # curiosa: "hmm?" desconfiado
+    r=np.random.default_rng(s);D=.60;y=np.zeros(int(D*SR));d=.46;poe(y,ros(r,r.uniform(.97,1.04)*150*np.interp(T(d)/d,[0,.4,1],[1.,.94,1.42]),d,.65,.12),.04,.8);return fecha(y,.62,.06)
+# ---------- cacto: voz rouca e seca de quem não gosta de abraço
+def k_voz(r,f,d,ab=.9): return ros(r,f*np.interp(T(d)/d,[0,.25,1],[.95,1.1,.88]),d,ab,.42)
+def k_esp(s): # cospe o espinho: sopro curto e seco
+    r=np.random.default_rng(s);D=.26;t=T(D);q=r.uniform(.95,1.05);a=T(.16)
+    y=.8*svf(r.normal(size=len(t)),interp(t,[0,.03,.12,.26],[700,1900,900,500],True),2.)*np.interp(t,[0,.006,.05,.14,.26],[0,1,.4,.06,0]);poe(y,glide(q*(170+260*np.exp(-a/.014)))*env(a,.002,.03),.0,.8);return fecha(y,.58,.05)
+def k_fur(s): # o espinho fura: "tchoc" fofo
+    r=np.random.default_rng(s);D=.2;y=.5*folha(r,D,[0,.006,.03,.09,.2],[0,1,.35,.08,0],600,2200);a=T(.14);poe(y,glide(r.uniform(.94,1.06)*(150+190*np.exp(-a/.012)))*env(a,.002,.03),.0,1.);return fecha(y,.56,.04)
+def k_ent(s): # entra na terra: cavada rápida que desce
+    r=np.random.default_rng(s);D=.62;y=terra(r,D,.02,1.);a=T(.34);poe(y,glide(r.uniform(.95,1.05)*np.interp(a,[0,.34],[210,72]))*env(a,.01,.12),.02,.6);return fecha(y,.64,.08)
+def k_sai(s): # sai da terra: a cavada ao contrário, com um "hã" seco
+    r=np.random.default_rng(s);D=.66;y=terra(r,D,.04,.9);a=T(.26);poe(y,glide(r.uniform(.95,1.05)*np.interp(a,[0,.26],[80,240]))*env(a,.01,.09),.02,.6);poe(y,k_voz(r,150,.2),.26,.6);return fecha(y,.64,.08)
+def k_agi(s): # os espinhos se agitam: três raspadas secas na terra
+    r=np.random.default_rng(s);D=.42;y=np.zeros(int(D*SR))
+    for i in range(3):poe(y,folha(r,.12,[0,.008,.04,.12],[0,1,.3,0],650,2300),.02+.085*i,.9-.18*i)
+    a=T(.2);poe(y,glide(92+60*np.exp(-a/.02))*env(a,.003,.05),.0,.6);return fecha(y,.56,.05)
+def k_fel(s): # feliz: "rê-rê" contrariado
+    r=np.random.default_rng(s);D=1.1;y=np.zeros(int(D*SR));q=r.uniform(.97,1.04)
+    for t0,f,d in((.10,158,.16),(.36,172,.16),(.66,190,.28)):poe(y,k_voz(r,q*f,d),t0,.8)
+    return fecha(y,.64,.06)
+def k_dan(s): # dano: toque e um "ugh" rouco
+    r=np.random.default_rng(s);D=.54;t=T(D);y=.8*glide(80+100*np.exp(-t/.024))*env(t,.003,.05);d=.32;poe(y,ros(r,r.uniform(.96,1.04)*160*np.interp(T(d)/d,[0,.15,1],[1.,1.15,.66]),d,.8,.5),.05,.9);return fecha(y,.64,.05)
+def k_nad(s): # recusa a água: "nã-ão" rouco
+    r=np.random.default_rng(s);D=.62;y=np.zeros(int(D*SR));q=r.uniform(.97,1.04);poe(y,k_voz(r,q*165,.16),.02,.8);poe(y,k_voz(r,q*126,.30),.24,.9);return fecha(y,.64,.05)
+def k_pla(s): # brota: terra e um resmungo
+    r=np.random.default_rng(s);D=1.1;y=terra(r,D,.17,.9);poe(y,k_voz(r,140,.26,.6),.62,.6);return fecha(y,.68,.05)
+def b_cor(s): # cortador de grama: puxa a corda, o motor pega, ronca atravessando o gramado e some longe
+    r=np.random.default_rng(s);D=2.5;t=T(D);n=r.normal(size=len(t));f=np.interp(t,[0,.12,.3,.7,1.9,2.5],[34,48,92,112,118,96])*(1+.02*np.sin(TAU*7*t));ph=np.cumsum(f)/SR
+    y=sum(np.sin(TAU*k*ph)/k**.8 for k in(1,2,3,4,5,6))*(.62+.38*np.sin(TAU*ph*.5))
+    y=lp(y,900)+.5*bp(n,250,1300)*(.45+.55*np.maximum(0,np.sin(TAU*ph)))
+    y*=np.interp(t,[0,.03,.1,.16,.3,1.7,2.5],[0,.55,.3,.45,1,.8,0]);return fecha(y,.6,.2,.01,2200)
 
 # (pasta em public, nome do arquivo, função, versões, semente)
+# ---------- girassol: voz de sininho de madeira, quente e risonha
+def g_voz(f,d,sobe=1.): # "lá" redondo: assobio baixo com um sininho por dentro
+    x=.6*tu(f,d,sobe,.016);m=.5*macio(f*2,.09);n=min(len(x),len(m));x[:n]+=.35*m[:n];return x/np.max(np.abs(x))
+def g_sol(s): # solta um sol: luz subindo e um "plim" quente quando ele pula
+    r=np.random.default_rng(s);D=1.5;y=np.zeros(int(D*SR));q=r.uniform(.98,1.02);t=T(.6);poe(y,glide(196*q*2**(t/.6*.9))*np.sin(np.pi*t/.6*.5)**2*np.exp(-np.maximum(0,t-.56)/.02),0,.42)
+    a=T(.3);poe(y,glide(110+120*np.exp(-a/.03))*env(a,.004,.06),.58,.5)
+    for i,m in enumerate((1.,1.26,1.5,2.)):poe(y,macio(392*q*m,.17),.60+.055*i,.5-.06*i)
+    return fecha(y,.7,.1)
+def g_fel(s): # feliz: "lá-lá-lá!" dançando com os pulinhos
+    r=np.random.default_rng(s);D=1.4;y=np.zeros(int(D*SR));q=r.uniform(.98,1.03)
+    for t0,m,d in((.14,1.,.20),(.42,1.26,.20),(.70,1.5,.20),(.95,1.26,.34)):poe(y,g_voz(330*q*m,d,1.04),t0,.7)
+    return fecha(y,.7,.06)
+def g_dan(s): # dano: "ôu" curto caindo, com as pétalas chacoalhando
+    r=np.random.default_rng(s);D=.62;y=.45*folha(r,D,[0,.012,.1,.28,.62],[0,1,.45,.1,0],600,2600);a=T(.25);poe(y,glide(85+110*np.exp(-a/.026))*env(a,.003,.05),0,.8);poe(y,g_voz(349*r.uniform(.96,1.04),.34,.66),.05,.75);return fecha(y,.7,.05)
+def g_nad(s): # recusa a água: "nã-não"
+    r=np.random.default_rng(s);D=.7;y=np.zeros(int(D*SR));q=r.uniform(.98,1.03);poe(y,g_voz(330*q,.18,.95),.02,.75);poe(y,g_voz(262*q,.32,.88),.28,.8);return fecha(y,.7,.05)
+def g_pla(s): # desabrocha: terra, folhas abrindo e "tchan!"
+    r=np.random.default_rng(s);D=1.2;y=terra(r,D,.17,.85);y=y+.4*folha(r,D,[0,.3,.42,.6,.8,1.2],[0,.1,.9,.8,.2,0],700,2600)[:len(y)]
+    for i,m in enumerate((1.,1.26,1.5)):poe(y,macio(330*m,.14),.50+.07*i,.32)
+    poe(y,g_voz(494,.26,1.08),.78,.6);return fecha(y,.7,.05)
+# ---------- noz: casca oca de madeira e voz grave, devagar e bonachona
+def n_toc(f,d=.05): # nó dos dedos na casca
+    a=T(.3);return (glide(f+90*np.exp(-a/.008))+.4*glide(2.4*f+70*np.exp(-a/.008))+.15*glide(4.1*f))*env(a,.0015,d)
+def n_voz(f,d,sobe=1.): # "hum" de boca fechada
+    x=lp(tu(f,d,sobe,.02),900);return x/np.max(np.abs(x))
+def n_fir(s): # finca o pé: "hmp!" e um baque pesado
+    r=np.random.default_rng(s);D=.8;y=np.zeros(int(D*SR));a=T(.4);poe(y,glide(48+80*np.exp(-a/.03))*env(a,.003,.09),.02,1.);poe(y,n_toc(r.uniform(150,165),.06),.02,.5);poe(y,n_voz(140*r.uniform(.97,1.03),.3,.8),.05,.55)
+    y=y+.25*terra(r,D,.02,.6)[:len(y)];return fecha(y,.68,.08)
+def n_rac(s): # a casca racha: três estalos secos, cada vez menores
+    r=np.random.default_rng(s);D=.6;y=np.zeros(int(D*SR))
+    for t0,g in((.0,1.),(.055,.6),(.10,.75),(.21,.35)):
+        c=T(.05);poe(y,bp(r.normal(size=len(c)),500,2600)*env(c,.0008,.009),t0,1.1*g);poe(y,n_toc(r.uniform(210,330),.035),t0,.7*g)
+    return fecha(y,.66,.06)
+def n_fel(s): # feliz: "hu-hum!" com a casca batendo a cada pulo
+    r=np.random.default_rng(s);D=1.4;y=np.zeros(int(D*SR));q=r.uniform(.98,1.03);poe(y,n_voz(165*q,.22,1.06),.14,.7);poe(y,n_voz(220*q,.36,1.1),.66,.75)
+    for t0 in(.54,1.08):poe(y,n_toc(150*q,.07),t0,.65)
+    return fecha(y,.68,.06)
+def n_dan(s): # dano: toc oco e "uh"
+    r=np.random.default_rng(s);D=.55;y=np.zeros(int(D*SR));poe(y,n_toc(r.uniform(170,190),.06),0,1.);poe(y,n_voz(175*r.uniform(.96,1.04),.28,.7),.05,.6);return fecha(y,.68,.05)
+def n_nad(s): # recusa a água: "hum-hum", descendo
+    r=np.random.default_rng(s);D=.75;y=np.zeros(int(D*SR));q=r.uniform(.98,1.03);poe(y,n_voz(175*q,.2,.95),.02,.75);poe(y,n_voz(139*q,.34,.86),.30,.8);return fecha(y,.68,.05)
+def n_pla(s): # brota: terra e o peso assentando
+    r=np.random.default_rng(s);D=1.15;y=terra(r,D,.17,.9);a=T(.4);poe(y,glide(46+75*np.exp(-a/.03))*env(a,.003,.09),.62,.9);poe(y,n_toc(155,.07),.62,.5);poe(y,n_voz(165,.24,1.08),.78,.5);return fecha(y,.7,.06)
+# ---------- repolho-pulta: folha crocante, cabo de mola e voz de criança animada
+def p_voz(r,f,d,sobe=1.,ab=1.): # "êi" redondo, com a boca abrindo no meio
+    t=T(d);k=t/d;f0=f*r.uniform(.98,1.02)*np.interp(k,[0,.16,.6,1],[.88,1.,1+(sobe-1)*.7,sobe])*(1+.014*np.sin(TAU*6.5*t))
+    v=voz(f0,[(interp(k,[0,.3,1],[380,640*ab,430],True),4.5,1.),(interp(k,[0,.3,1],[900,1500*ab,1050],True),6,.4)],1.35)*sil(t,.018,.07,d);return v/np.max(np.abs(v))
+def p_croc(r,D,t0,n,g=1.): # folhas de repolho estalando
+    y=np.zeros(int(D*SR))
+    for _ in range(n):
+        c=T(.03);poe(y,bp(r.normal(size=len(c)),700,3000)*env(c,.0008,r.uniform(.003,.007)),t0+.13*r.random()**1.4,r.uniform(.3,.9)*g)
+    return y
+def p_arm(s): # arma o cabo: a mola aperta, dente por dente
+    r=np.random.default_rng(s);D=.6;y=np.zeros(int(D*SR));t0=.03
+    for i in range(7):
+        a=T(.07);poe(y,(glide((230+38*i)*np.ones(len(a)))+.4*glide((515+80*i)*np.ones(len(a))))*env(a,.002,.018),t0,.45+.07*i);t0+=.085-.006*i
+    return fecha(y+.3*folha(r,D,[0,.1,.4,.6],[0,.3,1,0]),.6)
+def p_lan(s): # solta: sopro e "bóim" curto da mola
+    r=np.random.default_rng(s);D=.55;t=T(D);y=1.2*svf(r.normal(size=len(t)),interp(t,[0,.08,.3,.55],[600,2000,900,500],True),1.6)*np.interp(t,[0,.02,.08,.22,.55],[0,.6,1,.3,0])
+    m=T(.45);f=r.uniform(205,225)+150*np.exp(-m/.05)+34*np.sin(TAU*17*m)*np.exp(-m/.13);poe(y,(glide(f)+.35*glide(2*f))*env(m,.004,.09),.02,.75);return fecha(y,.74)
+def p_esp(s): # o repolho se abre no alvo: baque fofo e folhas crocantes
+    r=np.random.default_rng(s);D=.55;t=T(D);y=.95*glide(78+130*np.exp(-t/.025))*env(t,.002,.075)+p_croc(r,D,.005,20,.9)+.5*folha(r,D,[0,.03,.15,.35,.55],[0,1,.45,.1,0]);return fecha(y,.74)
+def p_fel(s): # feliz: "êi! êi-êê!"
+    r=np.random.default_rng(s);D=1.45;y=.3*folha(r,D,[0,.14,.3,.5,.7,.86,1.1,1.45],[0,.3,1,.2,.3,1,.2,0]);poe(y,p_voz(r,262,.22,1.15),.16,.75);poe(y,p_voz(r,294,.18,1.1),.70,.7);poe(y,p_voz(r,349,.38,1.22),.90,.8);return fecha(y,.68,.05)
+def p_dan(s): # dano: folha estalando e um "ôi" que cai
+    r=np.random.default_rng(s);D=.55;y=p_croc(r,D,0,9,.8);a=T(.3);poe(y,glide(85+100*np.exp(-a/.025))*env(a,.003,.05),0,.8);poe(y,p_voz(r,300,.3,.62,.85),.05,.85);return fecha(y,.68,.05)
+def p_nad(s): # recusa a água: "ã-ã", descendo
+    r=np.random.default_rng(s);D=.7;y=np.zeros(int(D*SR));poe(y,p_voz(r,277,.18,.96,.8),.02,.75);poe(y,p_voz(r,220,.3,.85,.8),.28,.8);return fecha(y,.68,.05)
+def p_pla(s): # brota: terra, folhas abrindo e um "êp!" com a concha chegando por último
+    r=np.random.default_rng(s);D=1.15;y=terra(r,D,.17,.9);y=y+.5*folha(r,D,[0,.2,.45,.8,1.15],[0,.1,1,.25,0])[:len(y)];poe(y,p_voz(r,262,.22,1.3),.74,.7);return fecha(y,.7,.05)
+def p_sus(s): # susto: "uôp!" fino, que salta para cima
+    r=np.random.default_rng(s);D=.6;y=.6*folha(r,D,[0,.02,.12,.35,.6],[0,.8,1,.3,0]);poe(y,p_voz(r,240,.32,2.0),.02,1.);a=T(.2);poe(y,glide(76+85*np.exp(-a/.028))*env(a,.004,.05),.40,.65);return fecha(y,.7,.05)
+def p_bra(s): # brava: "hmmm... hã! hã!"
+    r=np.random.default_rng(s);D=1.3;y=np.zeros(int(D*SR));u=T(.5);poe(y,p_voz(r,175,.5,1.08,.62)*(.65+.35*np.sin(TAU*24*u)),0,.75)
+    for t0 in(.58,.96):poe(y,p_voz(r,233,.2,.82,1.1),t0,.85);b=T(.2);poe(y,svf(r.normal(size=len(b)),interp(b,[0,.2],[1700,700],True),1.2)*env(b,.012,.045),t0+.1,.35)
+    return fecha(y,.7,.06)
+# ---------- batata-mina: mola do botão, estouro fofo de desenho e voz fininha de batata pequena
+def m_ape(s): # o botão afunda: "tchic" de mola e um "ih!" subindo
+    r=np.random.default_rng(s);D=.42;y=np.zeros(int(D*SR));a=T(.08);poe(y,(glide(320+260*np.exp(-a/.01))+.4*glide(830*np.ones(len(a))))*env(a,.001,.02),0,.8)
+    poe(y,p_voz(r,470,.24,1.7,1.2),.05,.8);return fecha(y,.66,.05)
+def m_bum(s): # explosão: baque grave que desce, sopro de ar e torrões caindo
+    r=np.random.default_rng(s);D=1.35;t=T(D);f=r.uniform(40,46);y=1.5*glide(f+150*np.exp(-t/.045))*env(t,.002,.17)
+    y=y+1.5*svf(r.normal(size=len(t)),interp(t,[0,.05,.3,D],[2600,1500,520,240],True),1.)*env(t,.003,.16)+.5*lp(r.normal(size=len(t)),260)*env(t,.02,.3)
+    for _ in range(26):
+        c=T(.03);poe(y,bp(r.normal(size=len(c)),450,2200)*env(c,.001,.007),.25+.8*r.random()**1.3,r.uniform(.08,.3))
+    return fecha(y,.82,.2)
+def m_arm(s): # armou: salta da terra, a mola vibra e ela diz "op!"
+    r=np.random.default_rng(s);D=.75;y=.7*terra(r,D,.0,.8)[:int(D*SR)];m=T(.35);f=430+130*np.exp(-m/.04)+46*np.sin(TAU*19*m)*np.exp(-m/.12);poe(y,(glide(f)+.3*glide(2*f))*env(m,.004,.09),.08,.5);poe(y,p_voz(r,440,.2,1.35,1.1),.16,.75);return fecha(y,.68,.05)
+def m_fel(s): # feliz: "hi-hi-hii!"
+    r=np.random.default_rng(s);D=1.25;y=np.zeros(int(D*SR))
+    for t0,g,d,so in((.10,440,.15,1.1),(.38,494,.15,1.1),(.66,587,.36,1.18)):poe(y,p_voz(r,g,d,so,1.15),t0,.8)
+    return fecha(y,.66,.05)
+def m_dan(s): # dano: toque oco e um "ui" fino
+    r=np.random.default_rng(s);D=.5;y=np.zeros(int(D*SR));poe(y,n_toc(r.uniform(230,260),.05),0,.8);poe(y,p_voz(r,500,.26,.6),.05,.8);return fecha(y,.66,.05)
+def m_nad(s): # recusa a água: "nã-nã"
+    r=np.random.default_rng(s);D=.62;y=np.zeros(int(D*SR));poe(y,p_voz(r,440,.16,.95,.85),.02,.75);poe(y,p_voz(r,349,.26,.85,.85),.25,.8);return fecha(y,.66,.05)
+def m_pla(s): # brota: terra, pedras se ajeitando e um "ip!"
+    r=np.random.default_rng(s);D=1.1;y=terra(r,D,.17,1.)
+    for t0 in(.36,.45,.57):poe(y,n_toc(r.uniform(260,360),.03),t0,.3)
+    poe(y,p_voz(r,440,.2,1.4,1.1),.62,.65);return fecha(y,.7,.05)
+# ---------- alfaceberg: gelo que tilinta baixinho e voz miúda de quem está com frio
+def al_cris(r,y,t0,f,d,g): # uma pedrinha de gelo: sino curto e abafado
+    poe(y,lp(sino(f*r.uniform(.985,1.015),d,.22),3000),t0,g)
+def al_lasc(r,y,t0,n,d,g): # lascas: estalinhos secos espalhados
+    for _ in range(n):
+        c=T(.03);poe(y,bp(r.normal(size=len(c)),900,3200)*env(c,.0008,r.uniform(.003,.008)),t0+d*r.random()**1.5,r.uniform(.3,1)*g)
+def al_tre(s): # antes de estourar: "brrr" com o queixo batendo
+    r=np.random.default_rng(s);D=.42;y=np.zeros(int(D*SR));v=p_voz(r,330,.32,1.5,.8);t=T(D)[:len(v)];poe(y,v*(.55+.45*np.sin(TAU*24*t)),.0,.8)
+    for i in range(7):al_cris(r,y,.02+i*.042,1150+70*i,.014,.22)
+    return fecha(y,.62,.05)
+def al_con(s): # congela: sopro frio que se espalha, estalo fofo e cristais se formando
+    r=np.random.default_rng(s);D=1.25;t=T(D);y=np.zeros(len(t));n=r.normal(size=len(t));y+=.9*glide(70+150*np.exp(-t/.035))*env(t,.002,.10)
+    y+=1.1*svf(n,interp(t,[0,.06,.35,1.25],[900,2300,1100,500],True),1.3)*np.interp(t,[0,.015,.08,.35,.8,1.25],[0,.9,.6,.28,.06,0]);al_lasc(r,y,.03,18,.45,.5)
+    for i,f in enumerate((784,988,1175,1568,1319,1760)):al_cris(r,y,.07+.065*i,f,.085,.30-.02*i)
+    return fecha(y,.72,.12)
+def al_fel(s): # feliz: "hi-hi-hi!" com três pedrinhas tilintando
+    r=np.random.default_rng(s);D=1.35;y=np.zeros(int(D*SR))
+    for t0,f,d,so,c in((.12,392,.15,1.12,784),(.48,440,.15,1.12,988),(.82,523,.32,1.2,1175)):poe(y,p_voz(r,f,d,so,1.05),t0,.75);al_cris(r,y,t0+.02,c,.07,.3)
+    return fecha(y,.66,.06)
+def al_dan(s): # dano: gelo lascando e "ui"
+    r=np.random.default_rng(s);D=.52;y=np.zeros(int(D*SR));poe(y,n_toc(r.uniform(300,340),.03),0,.7);al_lasc(r,y,0,9,.12,.6);al_cris(r,y,.01,1047,.04,.3);poe(y,p_voz(r,430,.24,.62),.05,.75);return fecha(y,.66,.05)
+def al_rec(s): # recusa a água: "brr-hum"
+    r=np.random.default_rng(s);D=.66;y=np.zeros(int(D*SR));v=p_voz(r,392,.2,.95,.8);poe(y,v*(.6+.4*np.sin(TAU*25*T(.2)[:len(v)])),.02,.75);poe(y,p_voz(r,311,.27,.84,.8),.27,.8);return fecha(y,.66,.05)
+def al_pla(s): # brota: neve amassada, terra e um cristal
+    r=np.random.default_rng(s);D=1.15;y=terra(r,D,.17,.9);al_lasc(r,y,.18,16,.3,.4)
+    for t0,f in((.60,784),(.70,1175)):al_cris(r,y,t0,f,.09,.28)
+    poe(y,p_voz(r,392,.2,1.3,1.),.74,.6);return fecha(y,.7,.06)
+def b_gel(s): # o gelo que prendia um zumbi se quebra
+    r=np.random.default_rng(s);D=.6;y=np.zeros(int(D*SR))
+    for t0,g in((.0,1.),(.05,.6),(.11,.45)):poe(y,n_toc(r.uniform(330,430),.022),t0,.7*g)
+    al_lasc(r,y,.0,26,.3,.8)
+    for i in range(5):al_cris(r,y,.02+.3*r.random(),r.uniform(900,1700),.035,.22)
+    return fecha(y,.64,.08)
 SOUNDS = [
     ('plants/emaranhalga-lancadora/sounds', 'windup', pux, 2, 20),
     ('plants/emaranhalga-lancadora/sounds', 'throw', lan, 3, 21),
@@ -290,30 +515,102 @@ SOUNDS = [
     ('plants/carnivora/sounds', 'hurt', c_dan, 2, 35),
     ('plants/carnivora/sounds', 'refuse', c_nad, 2, 36),
     ('plants/carnivora/sounds', 'planted', c_pla, 2, 37),
+    ('plants/dispara-ervilha/sounds', 'shoot', v_tir, 3, 60),
+    ('plants/dispara-ervilha/sounds', 'hit', v_acr, 3, 61),
+    ('plants/dispara-ervilha/sounds', 'happy', s_fel, 2, 62),
+    ('plants/dispara-ervilha/sounds', 'hurt', s_dan, 2, 63),
+    ('plants/dispara-ervilha/sounds', 'refuse', s_nad, 2, 64),
+    ('plants/dispara-ervilha/sounds', 'planted', s_pla, 2, 65),
+    ('plants/dispara-ervilha/sounds', 'curious', e_cur, 2, 66),
+    ('plants/girassol/sounds', 'shine', g_sol, 3, 70),
+    ('plants/girassol/sounds', 'happy', g_fel, 2, 71),
+    ('plants/girassol/sounds', 'hurt', g_dan, 2, 72),
+    ('plants/girassol/sounds', 'refuse', g_nad, 2, 73),
+    ('plants/girassol/sounds', 'planted', g_pla, 2, 74),
+    ('plants/noz/sounds', 'stomp', n_fir, 2, 80),
+    ('plants/noz/sounds', 'crack', n_rac, 2, 81),
+    ('plants/noz/sounds', 'happy', n_fel, 2, 82),
+    ('plants/noz/sounds', 'hurt', n_dan, 2, 83),
+    ('plants/noz/sounds', 'refuse', n_nad, 2, 84),
+    ('plants/noz/sounds', 'planted', n_pla, 2, 85),
+    ('plants/repolho-pulta/sounds', 'windup', p_arm, 2, 90),
+    ('plants/repolho-pulta/sounds', 'throw', p_lan, 3, 91),
+    ('plants/repolho-pulta/sounds', 'splat', p_esp, 3, 92),
+    ('plants/repolho-pulta/sounds', 'plunk', agu, 2, 93),
+    ('plants/repolho-pulta/sounds', 'happy', p_fel, 2, 94),
+    ('plants/repolho-pulta/sounds', 'hurt', p_dan, 2, 95),
+    ('plants/repolho-pulta/sounds', 'refuse', p_nad, 2, 96),
+    ('plants/repolho-pulta/sounds', 'planted', p_pla, 2, 97),
+    ('plants/repolho-pulta/sounds', 'startled', p_sus, 2, 98),
+    ('plants/repolho-pulta/sounds', 'angry', p_bra, 2, 99),
+    ('plants/batata-mina/sounds', 'press', m_ape, 2, 110),
+    ('plants/batata-mina/sounds', 'boom', m_bum, 3, 111),
+    ('plants/batata-mina/sounds', 'armed', m_arm, 2, 112),
+    ('plants/batata-mina/sounds', 'happy', m_fel, 2, 113),
+    ('plants/batata-mina/sounds', 'hurt', m_dan, 2, 114),
+    ('plants/batata-mina/sounds', 'refuse', m_nad, 2, 115),
+    ('plants/batata-mina/sounds', 'planted', m_pla, 2, 116),
+    ('plants/duplaervilha/sounds', 'shoot', d_tir, 4, 120),
+    ('plants/duplaervilha/sounds', 'hit', v_acr, 3, 121),
+    ('plants/duplaervilha/sounds', 'happy', d_fel, 2, 122),
+    ('plants/duplaervilha/sounds', 'hurt', d_dan, 2, 123),
+    ('plants/duplaervilha/sounds', 'refuse', d_nad, 2, 124),
+    ('plants/duplaervilha/sounds', 'planted', d_pla, 2, 125),
+    ('plants/duplaervilha/sounds', 'curious', d_cur, 2, 126),
+    ('plants/cacto/sounds', 'shoot', k_esp, 4, 130),
+    ('plants/cacto/sounds', 'hit', k_fur, 3, 131),
+    ('plants/cacto/sounds', 'dig', k_ent, 2, 132),
+    ('plants/cacto/sounds', 'rise', k_sai, 2, 133),
+    ('plants/cacto/sounds', 'stab', k_agi, 3, 134),
+    ('plants/cacto/sounds', 'happy', k_fel, 2, 135),
+    ('plants/cacto/sounds', 'hurt', k_dan, 2, 136),
+    ('plants/cacto/sounds', 'refuse', k_nad, 2, 137),
+    ('plants/cacto/sounds', 'planted', k_pla, 2, 138),
     ('battle/sounds', 'groan', b_gem, 3, 41),
+    ('battle/sounds', 'dig', b_pa, 2, 58),
+    ('battle/sounds', 'owl', b_cru, 2, 59),
     ('battle/sounds', 'bite', b_mor, 3, 42),
     ('battle/sounds', 'fall', b_cai, 2, 43),
     ('battle/sounds', 'sun', b_sol, 2, 44),
     ('battle/sounds', 'pot', b_vas, 2, 49),
     ('battle/sounds', 'pop', b_pop, 2, 50),
     ('battle/sounds', 'soul', b_alm, 1, 51),
+    ('battle/sounds', 'mower', b_cor, 1, 52),
+    ('battle/sounds', 'smash', b_tor, 2, 53),
+    ('battle/sounds', 'burst', b_est, 2, 54),
+    ('battle/sounds', 'bucket', b_bal, 2, 55),
+    ('battle/sounds', 'vault', b_sal, 2, 56),
+    ('battle/sounds', 'door', b_por, 2, 57),
     ('battle/sounds', 'deny', b_nao, 1, 45),
     ('battle/sounds', 'wave', b_ond, 1, 46),
-    ('battle/sounds', 'win', b_ven, 1, 47),
     ('battle/sounds', 'lose', b_per, 1, 48),
+    ('battle/sounds', 'ready', b_pre, 1, 60),
+    ('battle/sounds', 'go', b_vai, 1, 61),
+    ('battle/sounds', 'gulp', b_eng, 2, 62),
+    ('battle/sounds', 'lift', b_peg, 2, 63),
+    ('battle/sounds', 'crack', b_gel, 2, 147),
+    ('plants/alfaceberg/sounds', 'shiver', al_tre, 2, 141),
+    ('plants/alfaceberg/sounds', 'freeze', al_con, 2, 142),
+    ('plants/alfaceberg/sounds', 'happy', al_fel, 2, 143),
+    ('plants/alfaceberg/sounds', 'hurt', al_dan, 2, 144),
+    ('plants/alfaceberg/sounds', 'refuse', al_rec, 2, 145),
+    ('plants/alfaceberg/sounds', 'planted', al_pla, 2, 146),
     ('interactions/curious-poke', 'touch', e_toq, 2, 16),
 ]
+
+def metade(y): # guarda com metade da taxa: acima de 7,5 kHz os sons não têm nada
+    n=len(y)//2*2;return np.clip(np.fft.irfft(np.fft.rfft(y[:n])[:n//4+1],n//2)/2,-1,1)
 
 if __name__ == '__main__':
     public = Path(__file__).resolve().parents[2] / 'public'
     for folder, name, create, versions, seed in SOUNDS:
         (public / folder).mkdir(parents=True, exist_ok=True)
         for i in range(versions):
-            samples = np.round(create(seed + 97 * i) * 32767).astype('<i2')
+            samples = np.round(metade(create(seed + 97 * i)) * 32767).astype('<i2')
             path = public / folder / f'{name}-{i + 1}.wav'
             with wave.open(str(path), 'wb') as file:
                 file.setnchannels(1)
                 file.setsampwidth(2)
-                file.setframerate(SR)
+                file.setframerate(SR // 2)
                 file.writeframes(samples.tobytes())
-            print(path.relative_to(public), f'{len(samples) / SR:.2f}s')
+            print(path.relative_to(public), f'{len(samples) * 2 / SR:.2f}s')

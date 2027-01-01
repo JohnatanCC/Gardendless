@@ -1,13 +1,29 @@
 import type { ActorFactory, PlantSpecies } from '@/engine/actors/species';
+import { alfaceberg } from './alfaceberg';
+import { batataMina } from './batata-mina';
+import { cacto } from './cacto';
 import { carnivora } from './carnivora';
+import { disparaErvilha } from './dispara-ervilha';
 import { disparaErvilhaSolar } from './dispara-ervilha-solar';
+import { duplaervilha } from './duplaervilha';
 import { emaranhalgaLancadora } from './emaranhalga-lancadora';
+import { girassol } from './girassol';
+import { noz } from './noz';
+import { repolhoPulta } from './repolho-pulta';
 
 /** Todas as plantas do jogo. Planta nova: crie a pasta dela e acrescente aqui. */
 export const PLANTS: readonly PlantSpecies[] = [
   emaranhalgaLancadora,
   disparaErvilhaSolar,
   carnivora,
+  disparaErvilha,
+  girassol,
+  noz,
+  repolhoPulta,
+  batataMina,
+  duplaervilha,
+  cacto,
+  alfaceberg,
 ];
 
 export const findSpecies = (id: string) => PLANTS.find((species) => species.id === id);

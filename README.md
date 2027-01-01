@@ -31,7 +31,24 @@ Depois, abra o endereço que aparecer no terminal (normalmente `http://localhost
 - Clique na planta escolhida para fazer carinho.
 - Arraste para girar a câmera e use a roda do mouse para aproximar.
 
-O jardim fica salvo no navegador.
+### Na batalha
+
+- Clique em **Jogar** e escolha uma das 10 fases e até 5 plantas para levar. Na 10, elas chegam por uma esteira.
+- Escolha a carta com um clique ou nas teclas **1, 2, 3...** e clique em um quadrado para plantar.
+  **Esc** ou o botão direito devolvem a carta.
+- A **pá** (tecla **P**) arranca uma planta, sem devolver o sol.
+- Passe o mouse nos sóis, ou toque neles, para recolher. É com eles que se planta.
+- Não deixe nenhum zumbi chegar à casa. Cada fileira tem um cortador de grama que liga sozinho e leva
+  todos os zumbis dela, mas só uma vez.
+
+### No almanaque
+
+- Clique em **Almanaque** no jardim. As plantas ficam no jardim de dia, e os zumbis, no cemitério à noite.
+- Arraste para girar o personagem e clique nele: a planta ganha carinho, e o zumbi, uma ervilha.
+- Os botões mostram o ataque de cada planta e o truque de cada zumbi. As setas do teclado passam de um para o outro.
+- Clique também no cenário: lápides, abóboras, árvores e casa respondem.
+
+O jardim e as fases vencidas ficam salvos no navegador.
 
 ## Documentos
 
@@ -42,7 +59,7 @@ O jardim fica salvo no navegador.
 ## Pastas
 
 ```
-public/     modelos, pinturas, sons e fonte
+public/     modelos, pinturas, sons, músicas e fonte
 src/
   core/     ferramentas gerais
   domain/   regras do jogo, sem 3D
@@ -51,6 +68,7 @@ src/
   state/    estado do jogo e ações
   scene/    cena 3D em React
   ui/       HUD
+modelos/    arquivos para refazer a Carnívora
 tools/      scripts que geram os sons e prepararam os modelos
 docs/       ideias e arquitetura
 ```

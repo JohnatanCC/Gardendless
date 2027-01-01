@@ -7,10 +7,7 @@ import type { Cell, PlacedPlant } from '@/domain/types';
 import { useGame, useScenario, useSelectedPlant } from '@/state/gameStore';
 import { useGardenActions } from '@/state/useGardenActions';
 import { CellMarker } from './CellMarker';
-
-/** Até quantos pixels o ponteiro pode andar e ainda contar como clique, e não como arrastar. */
-const CLICK_SLACK = 6;
-const isClick = (event: ThreeEvent<MouseEvent>) => event.delta <= CLICK_SLACK;
+import { isClick } from './click';
 
 /** Cliques e mouse sobre o gramado e as plantas. As malhas são invisíveis: só servem de alvo. */
 export function LawnInput() {

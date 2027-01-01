@@ -22,7 +22,7 @@ describe('níveis de detalhe', () => {
 
   it('usa o modelo inteiro quando ele não tem níveis', () => {
     const model = geometry();
-    setDetail(model, 'shadow');
+    setDetail(model, 'far');
     expect(model.drawRange).toEqual({ start: 0, count: Infinity });
     expect(onlyDetail(model, 'far').index!.count).toBe(9);
   });

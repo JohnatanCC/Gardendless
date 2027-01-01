@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { createRandom } from '@/core/random';
 import { getSpecies } from '@/content/plants';
 import { useGame } from '@/state/gameStore';
@@ -8,10 +8,15 @@ import { plaquePath } from './art/plaquePath';
 import { HUD_INK } from './art/theme';
 import { NameTag, type NameTagTarget } from './NameTag';
 import { PlantCard } from './PlantCard';
+import { trayLayout } from './trayLayout';
 import { useSize } from './useSize';
 
 const TOUCH_TAG_TIME = 1500;
-const LANE_SIZE = 4;
+const screenSize = () => `${innerWidth}x${innerHeight}`;
+const onResize = (update: () => void) => {
+  addEventListener('resize', update);
+  return () => removeEventListener('resize', update);
+};
 
 /** Tábua com uma moldura para cada planta do jardim. As teclas 1, 2, 3... também escolhem. */
 export function PlantTray() {
@@ -19,6 +24,8 @@ export function PlantTray() {
   const selectedId = useGame((state) => state.selectedId);
   const portraits = useGame((state) => state.portraits);
   const { select } = useGardenActions();
+  const [width, height] = useSyncExternalStore(onResize, screenSize).split('x').map(Number);
+  const { lane, fit } = trayLayout({ width, height }, plants.length + 1);
   const [board, size] = useSize<HTMLDivElement>();
   const [tag, setTag] = useState<NameTagTarget | null>(null);
 
@@ -50,14 +57,16 @@ export function PlantTray() {
 
   return (
     <>
-      <div className="plant-tray" role="group" aria-label="Escolher planta">
+      <div
+        className="plant-tray"
+        role="group"
+        aria-label="Escolher planta"
+        style={{ '--lane': lane, '--fit': fit } as CSSProperties}
+      >
         <div className="plant-tray__board" aria-hidden="true" ref={board}>
           <WoodBoard {...size} />
         </div>
-        <div
-          className="plant-tray__cards"
-          style={{ '--lane': Math.min(LANE_SIZE, plants.length + 1) } as CSSProperties}
-        >
+        <div className="plant-tray__cards">
           {plants.map(({ id, speciesId }, i) => {
             const { name, card } = getSpecies(speciesId);
             return (
@@ -73,7 +82,8 @@ export function PlantTray() {
               />
             );
           })}
-          <PlantCard name="Em breve" onHover={hover('Em breve')} />
+          {/* o espaço vazio não abre uma fila só para ele, que cobriria o jardim */}
+          {plants.length % lane > 0 && <PlantCard name="Em breve" onHover={hover('Em breve')} />}
         </div>
       </div>
       {tag && <NameTag {...tag} />}

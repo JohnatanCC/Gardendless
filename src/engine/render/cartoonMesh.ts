@@ -78,28 +78,23 @@ export function paint(
 interface CartoonOptions {
   /** Material do contorno, ou `null` para não ter contorno. */
   ink?: Material | null;
-  shadow?: boolean;
 }
 
 /** Uma peça sólida com contorno. */
 export function cartoonMesh(
   geometry: BufferGeometry,
   material: Material,
-  { ink = INK, shadow = true }: CartoonOptions = {},
+  { ink = INK }: CartoonOptions = {},
 ) {
   withSmoothNormals(geometry);
   const group = new Group();
-  const mesh = new Mesh(geometry, material);
-  mesh.castShadow = mesh.receiveShadow = shadow;
-  group.add(mesh);
+  group.add(new Mesh(geometry, material));
   if (ink) group.add(new Mesh(geometry, ink));
   return group;
 }
 
 interface InstancesOptions {
   ink?: Material | null;
-  castShadow?: boolean;
-  receiveShadow?: boolean;
   colors?: readonly Color[];
 }
 
@@ -108,7 +103,7 @@ export function cartoonInstances(
   geometry: BufferGeometry,
   material: Material,
   matrices: readonly Matrix4[],
-  { ink = INK, castShadow = true, receiveShadow = true, colors }: InstancesOptions = {},
+  { ink = INK, colors }: InstancesOptions = {},
 ) {
   if (ink) withSmoothNormals(geometry);
   const group = new Group();
@@ -117,8 +112,6 @@ export function cartoonInstances(
     mesh.setMatrixAt(i, matrix);
     if (colors) mesh.setColorAt(i, colors[i]);
   });
-  mesh.castShadow = castShadow;
-  mesh.receiveShadow = receiveShadow;
   mesh.frustumCulled = false;
   group.add(mesh);
   if (ink) group.add(outlineInstances(mesh, ink));

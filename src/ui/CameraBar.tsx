@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAlmanac } from '@/state/almanacStore';
 import { useGame, useScenario, type CameraView } from '@/state/gameStore';
 import { LevelPicker } from './battle/LevelPicker';
 import { WoodButton } from './WoodButton';
@@ -10,16 +11,20 @@ const VIEWS: { view: CameraView; label: string }[] = [
   { view: 'board', label: 'Visão de jogo' },
 ];
 
-/** Batalha, câmeras, câmera lenta e som. */
+/** Batalha, almanaque, câmeras, câmera lenta e som. */
 export function CameraBar() {
   const { water } = useScenario();
   const { view, slowMotion, soundOn, setView, toggleSlowMotion, toggleSound } = useGame();
+  const openAlmanac = useAlmanac((state) => state.goTo);
   const [isPicking, setIsPicking] = useState(false);
   return (
     <>
       <div className="bar bar--top" role="group" aria-label="Câmera e som">
         <WoodButton small name="Jogar" theme="orange" onClick={() => setIsPicking(true)}>
           Jogar
+        </WoodButton>
+        <WoodButton small name="Almanaque" theme="blue" onClick={() => openAlmanac('plants')}>
+          Almanaque
         </WoodButton>
         {VIEWS.filter((item) => item.view !== 'pool' || water.length > 0).map((item) => (
           <WoodButton

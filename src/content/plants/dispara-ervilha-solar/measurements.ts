@@ -6,12 +6,6 @@ export const MOUTH = {
   center: [0.22866, 0.5776, 0.25289],
   /** Para onde o tubo aponta. */
   direction: [0.50009, -0.37166, 0.78216],
-  /** Rotação entre o modelo e o tubo, linha por linha. No tubo, o z entra na boca. */
-  basis: [
-    [0.84251, -0.2002, -0.50009],
-    [0.0, -0.92837, 0.37166],
-    [-0.53867, -0.31313, -0.78216],
-  ],
 } as const;
 
 /** Direção do rosto dentro do modelo, em radianos. */

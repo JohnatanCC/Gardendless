@@ -1,7 +1,7 @@
 import { MathUtils, Quaternion, Vector3, type Material } from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clamp, damp } from '@/core/math';
-import { PlantActor } from '@/engine/actors/PlantActor';
+import { PlantActor, type PlantCue } from '@/engine/actors/PlantActor';
 import type { PlantSpecies } from '@/engine/actors/species';
 import type { Frame } from '@/engine/frame';
 import type { GardenWorld } from '@/engine/world/GardenWorld';
@@ -55,11 +55,9 @@ export class CarnivoraActor extends PlantActor {
       handledBones: ['caule1', 'cabeca'],
       yaw: YAW,
       faceYaw: 0,
-      soilSize: 0.8,
     });
     for (const mesh of this.meshes) {
       mesh.material = material;
-      mesh.castShadow = true;
       this.outline(mesh);
     }
   }
@@ -83,7 +81,7 @@ export class CarnivoraActor extends PlantActor {
     return 'idle';
   }
 
-  override cue(cue: 'caught' | 'digested') {
+  override cue(cue: PlantCue) {
     this.meal = cue === 'caught' ? 'zombie' : 'none';
     if (cue === 'digested') this.perform('swallow');
   }
@@ -120,7 +118,8 @@ export class CarnivoraActor extends PlantActor {
     let side = 0;
     let up = 0;
     if (this.isIdle && pointer.isRecent()) {
-      this.point.copy(this.root.position).setY(0.7).project(camera);
+      const { x, z } = this.position;
+      this.world.lean.apply(this.point.set(x, 0.7, z)).project(camera);
       side = clamp((pointer.x - this.point.x) * 1.5 * camera.aspect, -1, 1);
       up = clamp((pointer.y - this.point.y) * 1.5, -1, 1);
     }

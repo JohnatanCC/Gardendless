@@ -1,6 +1,7 @@
 import { ErrorBoundary } from './ErrorBoundary';
 import { GardenCanvas } from './scene/GardenCanvas';
 import { WorldProvider } from './state/WorldProvider';
+import { AlmanacCurtain } from './ui/almanac/AlmanacCurtain';
 import { Hud } from './ui/Hud';
 
 export function App() {
@@ -10,6 +11,7 @@ export function App() {
         <GardenCanvas />
         <Hud />
       </WorldProvider>
+      <AlmanacCurtain />
     </ErrorBoundary>
   );
 }

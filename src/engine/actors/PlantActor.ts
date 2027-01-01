@@ -1,5 +1,6 @@
 import {
   AnimationMixer,
+  Box3,
   Euler,
   Group,
   LoopOnce,
@@ -32,8 +33,27 @@ const FADE = 0.12;
 const FAR = 7;
 /** Espaço que uma planta ocupa em qualquer pose, com folga. Fora da tela, ela não é desenhada. */
 const REACH = new Sphere(new Vector3(0, 0.7, 0), 1.8);
+/** De frente, as plantas parecem mais altas; menores, elas não cobrem a fileira de trás. */
+const BATTLE_SIZE = { plant: 0.94, soil: 0.7 };
+/** O monte de terra é igual para todas as plantas. */
+const SOIL_SIZE = 0.7;
 const SOIL_DUST = ['#a5684a', '#8c5239', '#c08058'];
 export const SPLASH_COLORS = ['#ffffff', '#8fe6f0', '#4fc6de'];
+
+/**
+ * Engoliu um zumbi, terminou de mastigar, a mina armou ou explodiu; entrou na terra, saiu dela ou feriu
+ * quem estava em cima.
+ */
+export type PlantCue =
+  | 'caught'
+  | 'digested'
+  | 'armed'
+  | 'exploded'
+  | 'burrowed'
+  | 'surfaced'
+  | 'stabbed'
+  | 'aimedHigh'
+  | 'aimedLow';
 
 export interface ActorSetup {
   model: GLTF;
@@ -45,8 +65,8 @@ export interface ActorSetup {
   yaw: number;
   /** Para onde o rosto aponta dentro do modelo, em radianos. */
   faceYaw: number;
-  /** Tamanho do monte de terra. */
-  soilSize?: number;
+  /** Tamanho em relação ao do arquivo do modelo. */
+  scale?: number;
 }
 
 /**
@@ -60,6 +80,8 @@ export abstract class PlantActor {
   readonly root = new Group();
   /** O que ela está sentindo por causa de uma vizinha. Quem escreve aqui é a interação. */
   reaction: PlantReaction | null = null;
+  /** Cores do que voa dela a cada mordida. */
+  readonly crumbs: string[] = ['#5fae3c', '#3f8f35', '#8fce55'];
 
   protected readonly rig: BoneRig;
   protected readonly meshes: SkinnedMesh[] = [];
@@ -74,6 +96,9 @@ export abstract class PlantActor {
   private readonly animations = new Map<PlantAction, AnimationAction>();
   private readonly soil: Group;
   private readonly soilSize: number;
+  private readonly scale: number;
+  private readonly size: number;
+  private readonly shadowRadius: number;
   private tiedSound: PlayingSound | null = null;
   private currentCell: Cell = { col: 0, row: 0 };
   private currentAction: PlantAction = 'idle';
@@ -85,19 +110,24 @@ export abstract class PlantActor {
     readonly world: GardenWorld,
     readonly species: PlantSpecies,
     readonly id: string,
-    { model, clips, handledBones, yaw, faceYaw, soilSize = 1 }: ActorSetup,
+    { model, clips, handledBones, yaw, faceYaw, scale = 1 }: ActorSetup,
   ) {
     this.yaw = yaw;
     this.faceYaw = faceYaw;
-    this.soilSize = soilSize;
+    this.soilSize = SOIL_SIZE * (world.battle ? BATTLE_SIZE.soil : 1);
+    this.scale = scale;
+    this.size = scale * (world.battle ? BATTLE_SIZE.plant : 1);
     this.soil = createSoilMound(seedFrom(id));
-    this.soil.scale.setScalar(soilSize);
+    this.soil.scale.setScalar(this.soilSize);
+    // visto quase de cima, o monte redondo não combinaria com a planta de frente
+    if (world.battle) this.soil.scale.z *= 0.6;
     this.soil.visible = this.root.visible = false;
     this.stage.add(this.soil, this.root);
 
     const scene = cloneModel(model.scene);
     this.root.add(scene);
-    this.root.rotation.y = yaw;
+    this.root.rotation.set(-world.lean.angle, yaw, 0);
+    this.root.scale.setScalar(this.size);
     this.rig = new BoneRig(scene, handledBones);
     scene.traverse((object) => {
       if (!(object instanceof SkinnedMesh)) return;
@@ -106,6 +136,7 @@ export abstract class PlantActor {
       this.meshes.push(object);
     });
     this.shareSkeleton();
+    this.shadowRadius = footprint(this.meshes) * this.size;
 
     this.mixer = new AnimationMixer(scene);
     for (const [action, clipName] of Object.entries(clips) as [PlantAction, string][]) {
@@ -219,23 +250,28 @@ export abstract class PlantActor {
     this.animate(frame);
     this.shake = damp(this.shake, 0, 9, frame.dt);
     this.stage.position.x = Math.sin(frame.time * 55) * 0.035 * this.shake;
+    if (this.root.visible) {
+      const { x, z } = this.position;
+      this.world.shadows.cast(x, z, this.shadowRadius * this.shadowSize);
+    }
     const distance = this.world.camera.position.distanceTo(this.root.position);
     this.detail = distance > FAR ? 'far' : 'near';
   }
 
   // ---------- batalha
 
-  /** Levou uma mordida: treme no lugar, sem interromper o que estava fazendo. */
-  flinch() {
+  /** Levou uma mordida: treme no lugar, sem interromper o que estava fazendo. `left` é a vida, de 1 a 0. */
+  flinch(_left: number) {
     this.shake = 1;
   }
 
-  /** Aviso das regras: engoliu um zumbi, ou terminou de mastigar. */
-  cue(_cue: 'caught' | 'digested') {}
+  /** Aviso das regras sobre algo que só algumas plantas fazem. */
+  cue(_cue: PlantCue) {}
 
   /** Onde fica a boca, para quem engole zumbis. */
   bitePoint(): Vector3 {
-    return this.root.position.clone().setY(0.6);
+    const { x, z } = this.position;
+    return this.world.lean.apply(new Vector3(x, 0.6, z));
   }
 
   // ---------- som
@@ -269,6 +305,10 @@ export abstract class PlantActor {
   protected abstract animate(frame: Frame): void;
   protected onActionStart(_action: PlantAction) {}
   protected onPlaceChange() {}
+  /** Quanto da sombra aparece, de 0 a 1. */
+  protected get shadowSize() {
+    return 1;
+  }
   /** Ação que vem depois da atual. */
   protected nextAction(): PlantAction {
     return 'idle';
@@ -277,11 +317,12 @@ export abstract class PlantActor {
   // ---------- retrato
 
   /** Congela a planta na pose do retrato. Devolve a função que desfaz. Só antes de `appear`. */
-  strikePose({ yaw, time, bend = {}, follow }: PortraitPose): () => void {
+  strikePose({ time, bend = {}, follow }: PortraitPose): () => void {
     const { root, rig, mixer } = this;
     const position = root.position.clone();
     root.position.set(0, 0, 0);
-    root.rotation.set(0, yaw, 0);
+    root.rotation.set(0, this.yaw, 0);
+    root.scale.setScalar(this.scale);
     root.visible = true;
     this.animations.get('idle')!.reset().play();
     mixer.setTime(time);
@@ -318,7 +359,8 @@ export abstract class PlantActor {
       mixer.stopAllAction();
       root.visible = false;
       root.position.copy(position);
-      root.rotation.set(0, this.yaw, 0);
+      root.rotation.set(-this.world.lean.angle, this.yaw, 0);
+      root.scale.setScalar(this.size);
     };
   }
 
@@ -350,7 +392,7 @@ export abstract class PlantActor {
   private placeAt(cell: Cell) {
     this.currentCell = cell;
     const { x, z } = this.position;
-    this.root.position.set(x, 0.012, z);
+    this.world.lean.apply(this.root.position.set(x, 0.012, z));
     this.soil.position.set(x, 0, z);
     this.world.planted.set(cell, this.inWater ? 0 : this.soilSize);
     this.onPlaceChange();
@@ -385,4 +427,15 @@ export abstract class PlantActor {
       });
     }
   }
+}
+
+/** Raio do círculo que o corpo ocupa visto de cima, na média dos dois lados. */
+function footprint(meshes: readonly SkinnedMesh[]) {
+  const box = new Box3();
+  for (const { geometry } of meshes) {
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    box.union(geometry.boundingBox!);
+  }
+  const size = box.getSize(new Vector3());
+  return (size.x + size.z) / 4;
 }

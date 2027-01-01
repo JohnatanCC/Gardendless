@@ -8,17 +8,78 @@ veio do Claude e ainda depende do seu ok. O resto é ideia sua ou já foi decidi
 O jogo passou a ter **fases de batalha**, para reviver a sensação do PvZ 1, com plantas fundidas. O
 jardim continua: é para onde vão as plantas conquistadas.
 
-- **5 vagas** de plantas por fase. São 4 capítulos de 10 fases: Jardim de dia, Dias de piscina,
+- **5 vagas** de plantas por fase, escolhidas em uma tela antes de começar. São 4 capítulos de 10 fases: Jardim de dia, Dias de piscina,
   Esgotos e Viagem vulcânica. A piscina só aparece no capítulo 2.
 - Cada fase libera uma **fusão**, feita no próprio gramado: uma planta em cima da outra.
 - Moedas melhoram e expandem o jardim; pacotes de sementes e gemas vêm depois.
-- **Foco de agora:** as 5 primeiras fases, com as plantas que já existem. A Dispara-ervilha-solar
-  faz o papel de girassol (50 de sol a cada 6 segundos) e também atira. A Emaranhapulta e a Carnívora
-  atacam.
+- **Foco de agora:** as 5 primeiras fases, com as plantas que já existem. O Girassol
+  é barato (50) e só dá sol: 25 a cada 14 segundos. A Dispara-ervilha-solar dá 25 a cada 10 e também atira, por 125. A Dispara-ervilha
+  é a atacante mais barata (100 de sol) e só ataca, como a Emaranhapulta e a Carnívora. A Noz
+  (50 de sol, recarga de 20 segundos) não ataca: segura os zumbis e a casca racha em três etapas. Ela
+  entra da fase 3 em diante, na vaga da solar **(sugestão)**. O Repolho-pulta (100 de sol) é a catapulta das
+  fases 1 e 2; da 3 em diante a vaga é da Emaranhapulta, mais cara e mais forte **(sugestão)**. A Batata-mina
+  (25 de sol, recarga de 25 segundos) leva 14 segundos para armar, enterrada e sem defesa; depois explode com
+  o primeiro zumbi que chega, derruba os do quadrado e some. Ela é das fases 1 e 2, e a Carnívora fica com a
+  vaga da 3 em diante **(sugestão)**. A Duplaervilha (200 de sol) solta duas ervilhas por ataque, com a mesma
+  força das da Dispara-ervilha **(preço é sugestão)**. O Cacto (175 de sol, recarga de 7,5 segundos) atira um
+  espinho que atravessa até 3 zumbis, com 20, 19 e 18 de dano. Quando um zumbi chega ao quadrado, ele entra na
+  terra: ninguém o morde, e quem está em cima perde 15 por segundo **(preço, recarga e entrar sozinho são
+  sugestão)**. O Alfaceberg (25 de sol) espera um zumbi chegar e estoura: congela por 6 segundos todos os do quadrado,
+  e depois eles andam, mordem, batem e arremessam na metade da velocidade por 10 segundos. Ele não fere e some, como a
+  Batata-mina. O frio não pega quem voa nem quem está saltando, e a porta não protege; a recarga é de 20 segundos e um
+  segundo gelo recomeça a contagem **(sugestão)**. Ainda não está na esteira da fase 10.
 
-**Já dá para jogar:** as fases 1 a 5, com zumbis provisórios: o comum e, da fase 3 em diante, o de
-vaso na cabeça, que aguenta mais **(sugestão)**. **Falta:** fusão no gramado, recompensas e os
-modelos dos zumbis.
+**Já dá para jogar:** o capítulo 1 inteiro, com 10 fases. O zumbi-básico é sempre o mais comum.
+
+| Zumbi           | Vida | Chega na fase | O que ele faz                                                                   |
+| --------------- | ---- | ------------- | ------------------------------------------------------------------------------- |
+| Zumbi-básico    | 200  | 1             | Anda e morde. É o mais comum                                                    |
+| Zumbi-bandeira  | 200  | 1             | Vem em toda grande horda e fortalece os zumbis no 3x3 em volta dele             |
+| Zumbinho        | 100  | 2             | Menor e com metade da vida                                                      |
+| Zumbi de vaso   | 520  | 3             | O vaso aguenta 320                                                              |
+| Zumbi do balão  | 200  | 4             | Voa por cima de tudo; só o Cacto estoura o balão, e aí ele cai e segue a pé     |
+| Gigante         | 1800 | 5             | Esmaga a planta de um golpe e, com metade da vida, lança um zumbinho            |
+| Zumbi saltador  | 340  | 6             | Corre com a vara, salta a primeira planta e segue a pé. No ar, só a mina o pega |
+| Cabeça de balde | 900  | 7             | O balde aguenta 700                                                             |
+| Zumbi-porta     | 200  | 8             | A porta segura ervilhas e bolas de sol; só tiro perfurante e arremesso o ferem  |
+
+Perto do zumbi-bandeira, os outros andam 15% mais rápido, mordem 25% mais forte e ganham 20% de vida, uma vez só. Ele
+mesmo não se fortalece, e dois juntos não somam. Sem ele por perto, a velocidade e a mordida voltam ao normal **(os 25%
+e os 20% são sugestão)**.
+
+O gigante leva um zumbinho nas costas. Com metade da vida, ele para, pega o zumbinho e o lança 4 quadrados à
+frente, sem passar da primeira coluna. No ar, os tiros não o alcançam. Se o gigante cai antes, o zumbinho vai junto
+**(sugestão)**.
+
+A porta nunca quebra. Ferem o zumbi-porta o Cacto (também enterrado), o Repolho-pulta e a Emaranhapulta, além do
+cortador de grama. A Carnívora não o engole e a Batata-mina não o pega **(sugestão)**.
+
+Antes da fase, a névoa recua e os zumbis que vêm aí esperam na calçada. Todo tipo aparece pelo menos uma vez, e mais
+uma a cada 5 que vêm na fase, até 5 **(sugestão)**. Quando o jogo começa, a névoa volta a cobrir a calçada.
+
+A fase abre com "Preparar, apontar, plantar!", avisa a **onda final** e, na vitória, solta papel picado antes do painel. A
+planta escolhida acompanha o mouse. A mina deixa o zumbi torrado, que se desfaz em cinzas, e o cortador arremessa quem
+pega **(sugestão)**.
+
+O dia passa ao longo do capítulo: as fases 1 a 4 são de manhã, da 5 à 7 é tarde, e da 8 à 10 o sol se põe
+**(sugestão)**.
+
+A **pá** arranca uma planta do gramado e não devolve o sol, como no primeiro jogo **(não devolver é sugestão)**.
+
+O **almanaque** tem uma página por planta e por zumbi, com o personagem vivo em 3D. As plantas ficam no jardim, com a
+casa atrás e um zumbi de papelão para treinar; os zumbis saem da cova em um cemitério à noite, levam tiros, caem e
+saem de novo. Os apelidos, as histórias e as dicas são **(sugestão)**. Nada fica trancado por enquanto: esconder quem
+ainda não foi conquistado depende da conquista de plantas.
+
+As fases ímpares tocam a música `day-a` e as pares a `day-b`. Ao vencer, toca a `victory`.
+
+As vidas (fora a do zumbinho), a fase em que cada um chega e os detalhes do balão e do salto são **(sugestão)**. O
+cortador não alcança o balão. A Carnívora não engole o gigante (tira 60 por mordida).
+
+Só a fase 10 tem 4 bandeiras; as outras têm de 1 a 3. O gigante é o chefão da última bandeira da 5 e volta nas
+bandeiras 3 e 4 da 10, que é de **esteira**: sem sol e sem escolha, as plantas chegam sozinhas, uma a cada 5
+segundos **(ritmo é sugestão)**. Cada fileira tem um cortador de grama, que salva a casa uma vez. **Falta:** fusão no
+gramado e recompensas.
 
 O texto abaixo é da conversa anterior, sobre o jardim. Onde discordar desta parte, vale esta.
 
@@ -40,6 +101,21 @@ outras.
 - **Emaranhapulta:** arremessa a alga em arco. Na água fica erguida e viva; na terra,
   murcha e desbotada.
 - **Dispara-ervilha-solar:** junta uma bola de sol na boca e atira reto. Não sabe nadar, e avisa.
+- **Dispara-ervilha:** estufa a boca e cospe uma ervilha, que corre reto pela fileira. Curiosa como a
+  solar, também cutuca as catapultas.
+- **Girassol:** fecha as pétalas, junta luz e solta um sol. No jardim ele pula para a grama e se desfaz.
+- **Noz:** finca o pé e aguenta as mordidas de cara fechada, com a casca rachando.
+- **Repolho-pulta:** arma o cabo, joga o repolho em arco e outro brota na concha vazia. Também é cutucado
+  pelas ervilhas curiosas. Não entra na água: viraria sopa.
+- **Duplaervilha:** a ervilha brava, de sobrancelha franzida. Cada ataque solta duas ervilhas, uma logo atrás
+  da outra. Também não entra na água.
+- **Batata-mina:** afunda o botão, incha e explode. No jardim ela brota de novo; na batalha, fica enterrada só
+  com o botão de fora até armar. Também não entra na água.
+- **Cacto:** rabugento, enche a bochecha, fecha os olhos e cospe o espinho. Enterrado, fica só com o topo da
+  cabeça de fora e os espinhos em volta se agitam a cada golpe. Também não entra na água. Quando um
+  balão chega à fileira, ele se estica e atira no alto.
+- **Alfaceberg:** encolhido de frio, com um arrepio de vez em quando. Bate o queixo, estoura em lascas de gelo e, no
+  jardim, brota de novo. Também não entra na água: viraria gelo picado.
 - Olhos vivos: piscam, seguem o mouse e mudam de expressão.
 - **Carnívora:** dá o bote, mastiga e engole.
 - Uma interação: a ervilha curiosa cutuca o que a catapulta segura, que leva susto e fica brava.
@@ -87,12 +163,12 @@ O jardim cresce junto com as plantas impressas. Pela foto de 29/12, além da Ema
 
 | Planta da foto               | Família no jogo | Por que é interessante                                |
 | ---------------------------- | --------------- | ----------------------------------------------------- |
-| Dispara-ervilha verde        | ervilha         | Já entra curiosa, cutucando catapultas                |
+| Dispara-ervilha verde        | ervilha         | **Já está no jogo**                                   |
 | Ervilha escura com roxo      | ervilha         | Idem                                                  |
 | Amendoim com boca de tubo    | ervilha?        | A decidir se conta como ervilha                       |
 | Repolho                      | catapulta       | Já entra levando susto                                |
 | Toco em chamas (Torchwood)   | fogo            | **Sugerida como a próxima:** interage com as ervilhas |
-| Girassol                     | sol             |                                                       |
+| Girassol                     | sol             | **Já está no jogo**                                   |
 | Cacto                        | deserto?        | Bom motivo para um cenário seco                       |
 | Cereja                       | explosiva       |                                                       |
 | Planta carnívora (Chomper)   | carnívora       |                                                       |

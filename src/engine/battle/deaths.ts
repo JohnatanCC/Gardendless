@@ -1,4 +1,5 @@
 import type { Random } from '@/core/random';
+import type { DeathCause } from '@/domain/battle/types';
 
 export type Death =
   /** A cabeça cai e o corpo desaba de joelhos. */
@@ -6,12 +7,23 @@ export type Death =
   /** A cabeça cai e o corpo tomba para trás. */
   | 'back'
   /** O corpo cai inteiro e a alma sobe. */
-  | 'soul';
+  | 'soul'
+  /** Fica torrado em pé e se desfaz em cinzas. */
+  | 'ash'
+  /** Voa por cima do cortador, girando, e cai de costas. */
+  | 'swept';
 
 /** Uma alma a cada tantas mortes. */
 export const SOUL_ODDS = 12;
 
-export function pickDeath(random: Random): Death {
-  if (random.next() < 1 / SOUL_ODDS) return 'soul';
-  return random.pick(['knees', 'back'] as const);
+/** `ways` são os jeitos comuns de cair que o corpo dele permite. */
+export function pickDeath(random: Random, ways: readonly Death[] = ['knees', 'back']): Death {
+  return random.next() < 1 / SOUL_ODDS ? 'soul' : random.pick(ways);
+}
+
+/** A explosão e o cortador têm a queda deles; um golpe comum sorteia. */
+export function deathBy(cause: DeathCause, random: Random, ways?: readonly Death[]): Death {
+  if (cause === 'blast') return 'ash';
+  if (cause === 'mower') return 'swept';
+  return pickDeath(random, ways);
 }

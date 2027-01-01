@@ -6,6 +6,26 @@ const Icon = ({ children }: { children: ReactElement | ReactElement[] }) => (
 const line = { fill: 'none' } as const;
 
 export const ICONS = {
+  back: (
+    <Icon>
+      <path {...line} d="M14.500 4.500L7 12l7.500 7.500" />
+    </Icon>
+  ),
+  next: (
+    <Icon>
+      <path {...line} d="M9.500 4.500L17 12l-7.500 7.500" />
+    </Icon>
+  ),
+  thorn: (
+    <Icon>
+      <path d="M2.500 8.500L21.500 12 2.500 15.500Q5 12 2.500 8.500z" />
+    </Icon>
+  ),
+  pea: (
+    <Icon>
+      <circle cx="12" cy="12" r="8" />
+    </Icon>
+  ),
   attack: (
     <Icon>
       <circle key="a" cx="12" cy="12" r="5" />

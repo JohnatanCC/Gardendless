@@ -6,9 +6,9 @@
  * Só escolhe quais vértices ficam; não move nenhum. Ossos, animações, costuras da pintura e
  * máscaras continuam iguais. O rosto não é tocado, porque os olhos são desenhados sobre ele.
  *
- * Cada peça sai com três níveis de detalhe (perto, longe e sombra) sobre os mesmos vértices, um
+ * Cada peça sai com dois níveis de detalhe (perto e longe) sobre os mesmos vértices, um
  * depois do outro na lista de triângulos. Os trechos ficam em `extras.levels`, que o jogo lê em
- * `src/engine/render/detail.ts`. Outros programas mostram os três níveis sobrepostos.
+ * `src/engine/render/detail.ts`. Outros programas mostram os dois níveis sobrepostos.
  */
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -20,7 +20,6 @@ const KEEP = /rosto/;
 /** Níveis simplificados: parte dos triângulos que fica e o maior desvio aceito. */
 const LEVELS = [
   { ratio: 0.3, error: 0.008 }, // longe
-  { ratio: 0.12, error: 0.02 }, // sombra
 ];
 
 const [input, output, budget = '40000'] = process.argv.slice(2);

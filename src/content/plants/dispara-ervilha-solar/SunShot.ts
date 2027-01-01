@@ -2,16 +2,15 @@ import { Vector3 } from 'three';
 import { lerp, smoothstep, TAU } from '@/core/math';
 import { dice } from '@/core/random';
 import { gridWidth } from '@/domain/grid';
+import { hopOver } from '@/engine/effects/hopOver';
 import type { Projectile } from '@/engine/effects/ProjectileSystem';
 import type { Frame } from '@/engine/frame';
 import type { SolarActor } from './SolarActor';
 import { SHOT_SPEED } from './measurements';
-import { SPARKS, SunBall } from './sunBall';
+import { SPARKS, SunBall } from '@/engine/effects/sunBall';
 
 const FLIGHT_HEIGHT = 0.56;
 const SIZE = 0.135;
-/** Quanto sobe para passar por cima de uma amiga. */
-const HOP_HEIGHT = 0.8;
 
 /** O tiro: bola de sol que corre reta pela fileira, pula as amigas e estoura no fim. */
 export class SunShot implements Projectile {
@@ -33,7 +32,7 @@ export class SunShot implements Projectile {
     this.ownerId = owner.id;
     this.ball = new SunBall(owner.world.time);
     this.object = this.ball.object;
-    this.origin = from.clone();
+    this.origin = owner.world.lean.undo(from.clone());
     this.object.position.copy(from);
     this.speed = SHOT_SPEED * owner.world.map.grid.tile;
     this.end = gridWidth(owner.world.map.grid) / 2 + 1.15;
@@ -47,16 +46,18 @@ export class SunShot implements Projectile {
     const x = origin.x + this.speed * age;
     object.position.set(
       x,
-      lerp(origin.y, FLIGHT_HEIGHT, settle) + Math.sin(age * 17) * 0.008 + this.hopAt(x),
+      lerp(origin.y, FLIGHT_HEIGHT, settle) + Math.sin(age * 17) * 0.008 + hopOver(owner, x),
       lerp(origin.z, owner.position.z, Math.min(1, age / 0.35)),
     );
     object.scale.setScalar(SIZE * (1 + 0.06 * Math.sin(time * 30)));
     this.ball.spinRays(time * 6);
+    const { z } = object.position;
+    world.lean.apply(object.position);
     this.leaveTrail(dt);
 
-    if (!this.touchedWater && world.pool.contains(x, object.position.z)) {
+    if (!this.touchedWater && world.pool.contains(x, z)) {
       this.touchedWater = true;
-      world.pool.ripple(x, object.position.z, 1.1);
+      world.pool.ripple(x, z, 1.1);
     }
     if (x < this.end && !this.hasHit) return true;
     this.explode();
@@ -65,17 +66,6 @@ export class SunShot implements Projectile {
 
   strike() {
     this.hasHit = true;
-  }
-
-  private hopAt(x: number) {
-    const { owner } = this;
-    let hop = 0;
-    for (const friend of owner.world.readyActors) {
-      const isAhead = friend.position.x > owner.position.x && friend.cell.row === owner.cell.row;
-      if (friend === owner || !isAhead) continue;
-      hop = Math.max(hop, Math.exp(-(((x - friend.position.x) / 0.72) ** 4)) * HOP_HEIGHT);
-    }
-    return hop;
   }
 
   private leaveTrail(dt: number) {

@@ -1,5 +1,4 @@
 import {
-  Matrix3,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -20,7 +19,7 @@ import type { Frame } from '@/engine/frame';
 import type { GardenWorld } from '@/engine/world/GardenWorld';
 import { createSunMaterials, createSunUniforms, type SunUniforms } from './materials';
 import { FACE_YAW, MOUTH } from './measurements';
-import { glowTexture, lightSprite, raysTexture, SPARKS, SunBall } from './sunBall';
+import { glowTexture, lightSprite, raysTexture, SPARKS, SunBall } from '@/engine/effects/sunBall';
 import { SunShot } from './SunShot';
 
 export interface SolarAssets {
@@ -61,11 +60,9 @@ export class SolarActor extends PlantActor {
   /** Leva do modelo parado para o osso da boca. */
   private readonly mouthInverse: Matrix4;
   private readonly mouthMatrix = new Matrix4();
-  private readonly toTube = new Matrix3().set(
-    ...([0, 1, 2].flatMap((c) => MOUTH.basis.map((row) => row[c])) as Parameters<Matrix3['set']>),
-  );
   private readonly turnQuaternion = new Quaternion();
   private readonly mouthPoint = new Vector3();
+  private readonly underShot = new Vector3();
 
   constructor(
     world: GardenWorld,
@@ -79,7 +76,6 @@ export class SolarActor extends PlantActor {
       handledBones: ['caule', 'caule2', 'cabeca'],
       yaw: YAW,
       faceYaw: FACE_YAW,
-      soilSize: 0.66,
     });
 
     const eyeUniforms = createEyeUniforms();
@@ -88,7 +84,6 @@ export class SolarActor extends PlantActor {
     const { body, face } = createSunMaterials(painting, this.uniforms);
     for (const mesh of this.meshes) {
       mesh.material = mesh.name.includes('rosto') ? face : body;
-      mesh.castShadow = true;
       this.outline(mesh);
     }
 
@@ -116,7 +111,8 @@ export class SolarActor extends PlantActor {
     this.updateTurn(frame.dt, scene);
     this.neck.update(frame.dt, scene);
     this.updateGlow(frame.dt);
-    this.updateMouthShade();
+    this.root.updateMatrixWorld(true);
+    this.readMouth(this.mouthPoint);
     this.updateCharge(frame);
     this.updateShot(frame.dt);
     this.updateLight();
@@ -164,16 +160,6 @@ export class SolarActor extends PlantActor {
     this.charge = damp(this.charge, level, time < SHOT.fire ? 20 : 5, dt);
     this.uniforms.uGlow.value = Math.min(1.1, this.glow);
     this.uniforms.uCharge.value = this.charge;
-  }
-
-  private updateMouthShade() {
-    this.root.updateMatrixWorld(true);
-    this.readMouth(this.mouthPoint);
-    const toModel = this.mouthMatrix.invert();
-    this.uniforms.uSun.value
-      .copy(this.world.sun)
-      .transformDirection(toModel)
-      .applyMatrix3(this.toTube);
   }
 
   private updateCharge({ dt, time }: Frame) {
@@ -249,8 +235,9 @@ export class SolarActor extends PlantActor {
     const { z } = this.position;
     const shot = this.world.projectiles.latestFrom(this.id)?.object.position;
     const position = shot ?? this.mouthPoint;
+    const glowZ = shot ? this.world.lean.undo(this.underShot.copy(shot)).z : z + 0.1;
     this.world.lights.shine({ position, color: '#ffc845', intensity: shot ? 1.5 : glow * 1.55 });
-    groundGlow.position.set(position.x, 0.128, shot ? shot.z : z + 0.1);
+    groundGlow.position.set(position.x, 0.128, glowZ);
     groundGlow.scale.setScalar(shot ? 1.5 : 1.1 + 1.7 * glow);
     groundGlow.material.opacity = shot ? 0.5 : glow * 0.55;
     groundGlow.visible = groundGlow.material.opacity > 0.01;
@@ -260,7 +247,7 @@ export class SolarActor extends PlantActor {
 
   private updateEyes(dt: number, scene: PokeScene | null) {
     const { x, z } = this.position;
-    this.eyeCenter.set(x + 0.12, 0.72, z + 0.2);
+    this.world.lean.apply(this.eyeCenter.set(x + 0.12, 0.72, z + 0.2));
     const shot = this.world.projectiles.latestFrom(this.id)?.object.position;
     this.eyes.update(dt, {
       action: this.action,

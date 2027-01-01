@@ -2,7 +2,7 @@ import { Color, Group, Mesh, SphereGeometry, type BufferGeometry } from 'three';
 import { smoothstep, TAU } from '@/core/math';
 import { bare, paint, withSmoothNormals } from '@/engine/render/cartoonMesh';
 import { PLANT_PROP_INK } from '@/engine/render/ink';
-import { plantToon } from '@/engine/render/toon';
+import { characterToon } from '@/engine/render/toon';
 
 const LEAF_COUNT = 7;
 
@@ -12,7 +12,7 @@ export function createUnderwaterLeaves() {
   group.position.y = -0.18;
   const deep = new Color('#0a5f63');
   const bright = new Color('#19b89c');
-  const material = plantToon({ vertexColors: true });
+  const material = characterToon({ vertexColors: true });
 
   const add = (
     geometry: BufferGeometry,
@@ -23,7 +23,6 @@ export function createUnderwaterLeaves() {
     );
     withSmoothNormals(painted);
     const mesh = new Mesh(painted, material);
-    mesh.castShadow = true;
     group.add(mesh, new Mesh(painted, PLANT_PROP_INK));
   };
 

@@ -1,0 +1,9 @@
+# quebra de linha igual em todo sistema; sem isto, o Prettier acusa tudo no Windows
+* text=auto eol=lf
+*.glb binary
+*.npz binary
+*.wav binary
+*.mp3 binary
+*.woff2 binary
+*.jpg binary
+*.png binary

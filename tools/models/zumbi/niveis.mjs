@@ -1,23 +1,23 @@
 /**
- * Acrescenta ao zumbi duas versões mais simples da malha: a do contorno e a da sombra.
+ * Acrescenta ao zumbi uma versão mais simples da malha, a do contorno.
  * Uso: node tools/models/zumbi/niveis.mjs <entrada.glb> <saida.glb>
  *
- * As duas ignoram as costuras da pintura, que nem contorno nem sombra usam, e por isso ficam muito
- * mais leves que as de `optimize.mjs`. O jogo lê os trechos em `src/engine/render/detail.ts`.
+ * Ela ignora as costuras da pintura, que o contorno não usa, e por isso fica muito mais leve que as
+ * de `optimize.mjs`. O jogo lê os trechos em `src/engine/render/detail.ts`.
  */
 import { NodeIO } from '@gltf-transform/core';
 import { MeshoptSimplifier } from 'meshoptimizer';
 
-const [input, output] = process.argv.slice(2);
-const INK = { triangles: 3000, error: 0.01 };
-const SHADOW = { triangles: 900, error: 0.05 };
+const [input, output, ink = 3000] = process.argv.slice(2);
+const INK = { triangles: Number(ink), error: 0.01 };
 
 await MeshoptSimplifier.ready;
 const io = new NodeIO();
 const document = await io.read(input);
 const [primitive] = document.getRoot().listMeshes()[0].listPrimitives();
 const positions = primitive.getAttribute('POSITION').getArray();
-const full = Uint32Array.from(primitive.getIndices().getArray());
+const [near] = primitive.getExtras().levels ?? [[0, undefined]];
+const full = Uint32Array.from(primitive.getIndices().getArray()).slice(near[0], near[1]);
 
 // um vértice só para cada ponto do espaço que segue os mesmos ossos
 const joints = primitive.getAttribute('JOINTS_0').getArray();
@@ -53,7 +53,7 @@ const simpler = ({ triangles, error }) =>
     Uint32Array.from(clean), Float32Array.from(points), 3, triangles * 3, error,
   )[0].map((i) => origin[i]);
 
-const lists = [full, simpler(INK), simpler(SHADOW)];
+const lists = [full, simpler(INK)];
 let start = 0;
 const levels = lists.map(({ length }) => [(start += length) - length, length]);
 const all = new Uint16Array(start);

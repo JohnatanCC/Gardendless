@@ -6,17 +6,22 @@ import type { SceneryBuilder } from '@/engine/scenery/types';
 export interface CameraShot {
   position: Vec3;
   target: Vec3;
+  /** Abertura vertical, em graus. Sem ela, a câmera escolhe pela largura da tela. */
+  fov?: number;
 }
 
 /**
  * `scene`: o jardim inteiro. `board`: de cima, para arrumar. `pool`: a água de perto.
  * `battle`: o gramado todo, com espaço à direita para os zumbis entrarem.
+ * `lineup`: os zumbis da fase na calçada, ao lado do painel de escolha.
  */
-export type ScenarioShot = 'scene' | 'board' | 'pool' | 'battle';
+export type ScenarioShot = 'scene' | 'board' | 'pool' | 'battle' | 'lineup';
 
 export interface ShotContext {
   /** Tela em pé (celular). */
   tall: boolean;
+  /** Tamanho da tela, em pixels. */
+  screen: { width: number; height: number };
   /** Posição da planta escolhida, da esquerda para a direita. */
   focusX: number;
   poolCenter: Vector3 | null;

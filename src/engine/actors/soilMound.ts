@@ -40,7 +40,6 @@ export function createSoilMound(seed: number) {
   const random = createRandom(seed);
   const mound = new Group();
   const layers = new Mesh(layersGeometry, layersMaterial);
-  layers.receiveShadow = true;
   mound.add(layers);
   const lumps = Array.from({ length: 22 }, () => {
     const angle = random.range(0, TAU);

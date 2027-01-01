@@ -127,7 +127,6 @@ export const flowerBed =
       withCloudShadow(toon({ color: '#94593c' }), time),
     );
     soil.position.set(0, -0.012, z);
-    soil.receiveShadow = true;
     object.add(soil);
     return { object };
   };

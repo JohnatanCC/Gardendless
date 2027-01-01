@@ -20,15 +20,15 @@ function shot(name: ScenarioShot, { tall, focusX, poolCenter }: ShotContext): Ca
         ? { position: [-1.5, 14, 10.8], target: [-1.5, 0, -0.3] }
         : { position: [0, 9.9, 11], target: [0, -0.1, 0.1] };
     case 'battle':
-      return tall
-        ? { position: [0.35, 23, 15], target: [0.35, 0, -0.2] }
-        : { position: [0.35, 12.2, 13.4], target: [0.35, 0, -0.5] };
+    case 'lineup':
+      return null; // as fases acontecem em outro cenário
     case 'pool': {
+      // do alto, para a água aparecer por cima de quem está plantado na frente
       if (!poolCenter) return null;
       const { x, z } = poolCenter;
       return tall
-        ? { position: [x - 1.2, 3.2, z + 4.9], target: [x, 0.1, z - 0.2] }
-        : { position: [x - 1.3, 2.9, z + 4.5], target: [x - 0.05, 0.28, z - 0.1] };
+        ? { position: [x - 1.2, 4.7, z + 4.5], target: [x, 0.1, z - 0.2] }
+        : { position: [x - 1.3, 4.3, z + 4], target: [x - 0.05, 0.2, z - 0.1] };
     }
   }
 }
@@ -47,6 +47,14 @@ export const gramado: ScenarioDefinition = {
     { speciesId: 'emaranhalga-lancadora', cell: { col: 3, row: 2 } },
     { speciesId: 'dispara-ervilha-solar', cell: { col: 2, row: 2 } },
     { speciesId: 'carnivora', cell: { col: 5, row: 2 } },
+    { speciesId: 'dispara-ervilha', cell: { col: 4, row: 1 } },
+    { speciesId: 'girassol', cell: { col: 1, row: 1 } },
+    { speciesId: 'noz', cell: { col: 6, row: 3 } },
+    { speciesId: 'repolho-pulta', cell: { col: 4, row: 3 } },
+    { speciesId: 'batata-mina', cell: { col: 2, row: 3 } },
+    { speciesId: 'duplaervilha', cell: { col: 6, row: 1 } },
+    { speciesId: 'cacto', cell: { col: 7, row: 3 } },
+    { speciesId: 'alfaceberg', cell: { col: 5, row: 4 } },
   ],
   scenery: [
     sky,
@@ -73,13 +81,4 @@ export const gramado: ScenarioDefinition = {
     ambient: { sky: '#f3fbff', ground: '#9fc07a', intensity: 1.75 },
   },
   shot,
-};
-
-/** O mesmo quintal, sem piscina e sem plantas: é onde acontecem as fases do capítulo 1. */
-export const jardimDeDia: ScenarioDefinition = {
-  ...gramado,
-  id: 'jardim-de-dia',
-  name: 'Jardim de dia',
-  water: [],
-  starters: [],
 };
