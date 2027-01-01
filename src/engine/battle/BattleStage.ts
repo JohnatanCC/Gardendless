@@ -5,6 +5,7 @@ import type { GardenWorld } from '../world/GardenWorld';
 import { MowerActor } from './MowerActor';
 import { ZombieActor } from './ZombieActor';
 import { ShovelActor } from './ShovelActor';
+import { SunField } from './SunField';
 import { ZombieLineup } from './ZombieLineup';
 import type { ZombieLook } from './ZombieRig';
 
@@ -23,6 +24,7 @@ export class BattleStage {
   /** O cortador de cada fileira, até ele ser usado. */
   private readonly mowers = new Map<number, MowerActor>();
   readonly shovel: ShovelActor;
+  readonly suns: SunField;
   private looks: LookOf | null = null;
   /** Os zumbis à mostra enquanto a pessoa escolhe as plantas. */
   private lineup: ZombieLineup | null = null;
@@ -32,7 +34,8 @@ export class BattleStage {
     readonly rules: Battle,
   ) {
     this.shovel = new ShovelActor(world);
-    this.object.add(this.shovel.root);
+    this.suns = new SunField(world.map.grid);
+    this.object.add(this.shovel.root, this.suns.object);
     for (const mower of rules.mowers) {
       const actor = new MowerActor(world, mower);
       this.mowers.set(mower.row, actor);
@@ -105,6 +108,7 @@ export class BattleStage {
     if (!this.looks) return;
     this.rules.update(frame.dt);
     this.shovel.update(frame);
+    this.suns.update(frame, this.rules.drops);
     if (this.lineup && !this.lineup.update(frame)) this.lineup = null;
     this.zombies.forEach((zombie) => zombie.update(frame));
     this.mowers.forEach((mower, row) => {

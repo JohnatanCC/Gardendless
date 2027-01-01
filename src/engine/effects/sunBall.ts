@@ -11,9 +11,9 @@ import {
   type Texture,
 } from 'three';
 import { TAU } from '@/core/math';
-import type { Uniform } from '@/engine/frame';
-import { bare, rounded, withSmoothNormals } from '@/engine/render/cartoonMesh';
-import { createInk } from '@/engine/render/ink';
+import type { Uniform } from '../frame';
+import { bare, rounded, withSmoothNormals } from '../render/cartoonMesh';
+import { createInk } from '../render/ink';
 
 function drawTexture(draw: (pen: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas');
@@ -77,7 +77,23 @@ export const SPARKS = ['#fff6b8', '#ffe25a', '#ffc02e', '#ff9a1f'].map(
 );
 
 const ballGeometry = once(() => withSmoothNormals(rounded(bare(new IcosahedronGeometry(1, 4)))));
-const ballInk = once(() => createInk(0.003, '#b04a08'));
+const ballInk = once(() => createInk(0.003, SUN_EDGE));
+
+/** Tamanho da luz e dos raios em volta de uma bola de raio 1. */
+export const HALO_SIZE = 5.2;
+export const RAYS_SIZE = 4.6;
+export const SUN_EDGE = '#b04a08';
+
+/** As faixas de cor da bola, que ondulam. `at` é o ponto dela e `facing`, quanto ele olha para a câmera. */
+export const SUN_COLOR = `
+  vec3 sunColor(vec3 at, float facing, float time){
+    float a = atan(at.y, at.x);
+    float k = facing + .07 * sin(a * 5. + time * 9. + at.z * 4.) + .05 * sin(a * 3. - time * 7.);
+    vec3 c = vec3(1., .52, .08);
+    c = mix(c, vec3(1., .76, .16), smoothstep(.36, .40, k));
+    c = mix(c, vec3(1., .92, .42), smoothstep(.62, .66, k));
+    return mix(c, vec3(1., .995, .86), smoothstep(.84, .88, k));
+  }`;
 
 const createBallMaterial = (time: Uniform<number>) =>
   new ShaderMaterial({
@@ -91,14 +107,9 @@ const createBallMaterial = (time: Uniform<number>) =>
       }`,
     fragmentShader: `
       varying vec3 vNormal2, vView, vLocal; uniform float uTime;
+      ${SUN_COLOR}
       void main(){
-        float a = atan(vLocal.y, vLocal.x);
-        float k = dot(normalize(vNormal2), normalize(vView))
-          + .07 * sin(a * 5. + uTime * 9. + vLocal.z * 4.) + .05 * sin(a * 3. - uTime * 7.);
-        vec3 c = vec3(1., .52, .08);
-        c = mix(c, vec3(1., .76, .16), smoothstep(.36, .40, k));
-        c = mix(c, vec3(1., .92, .42), smoothstep(.62, .66, k));
-        c = mix(c, vec3(1., .995, .86), smoothstep(.84, .88, k));
+        vec3 c = sunColor(vLocal, dot(normalize(vNormal2), normalize(vView)), uTime);
         gl_FragColor = vec4(pow(c, vec3(2.2)), 1.);
         #include <colorspace_fragment>
       }`,
@@ -111,8 +122,8 @@ export class SunBall {
 
   constructor(time: Uniform<number>) {
     const halo = lightSprite(glowTexture(), 5);
-    halo.scale.setScalar(5.2);
-    this.rays.scale.setScalar(4.6);
+    halo.scale.setScalar(HALO_SIZE);
+    this.rays.scale.setScalar(RAYS_SIZE);
     this.object.add(
       halo,
       this.rays,

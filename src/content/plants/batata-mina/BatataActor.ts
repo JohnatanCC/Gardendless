@@ -13,7 +13,7 @@ import { PlantActor, type PlantCue } from '@/engine/actors/PlantActor';
 import type { PlantSpecies } from '@/engine/actors/species';
 import type { Frame } from '@/engine/frame';
 import type { GardenWorld } from '@/engine/world/GardenWorld';
-import { SPARKS } from '../sunBall';
+import { SPARKS } from '@/engine/effects/sunBall';
 import { createPotatoMaterial } from './materials';
 import { BOOM_AT, BURIED } from './measurements';
 

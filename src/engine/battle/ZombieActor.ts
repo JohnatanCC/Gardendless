@@ -10,7 +10,7 @@ import { characterToon } from '../render/toon';
 import type { GardenWorld } from '../world/GardenWorld';
 import { pickDeath, type Death } from './deaths';
 import { LoosePart } from './LoosePart';
-import { HAT_PAINT, HAT_SHARDS, hatShape } from './hats';
+import { HAT_PAINT, HAT_SHARDS, HAT_TILT, hatShape } from './hats';
 import { createDoor } from './screenDoor';
 import { createFlag, FLAG_CENTER } from './rallyFlag';
 import { addSmash } from './smashPose';
@@ -38,6 +38,8 @@ const RAGE = new MeshBasicMaterial({ color: '#ff3b2e' });
 /** Segundos que ele leva para cair do balão e para se recompor. */
 const DROP_TIME = 0.32;
 const LANDING_TIME = 0.5;
+/** Quem corre com a vara dá passos mais rápidos do que a distância pede, feito desenho animado. */
+const RUN = 1.9;
 /** Quase nada: um osso com escala zero estraga as contas da luz. */
 const GONE = 1e-4;
 
@@ -52,6 +54,7 @@ export class ZombieActor {
   private readonly material: MeshToonMaterial;
   private readonly z: number;
   private readonly body: ZombieBody;
+  private readonly size: number;
   /** Cada zumbi tem um jeito de andar um pouco diferente. */
   private readonly manner = { tilt: dice.range(-0.08, 0.08), sway: dice.range(0.8, 1.25) };
   private readonly loose: LoosePart[] = [];
@@ -78,6 +81,8 @@ export class ZombieActor {
   private hasPole: boolean;
   /** 1 = o braço que segurava a vara já desceu. */
   private relaxed = 0;
+  /** 1 = já se endireitou depois de cair do balão. */
+  private upright = 0;
   /** 1 = fortalecido por uma bandeira. */
   private boost = 0;
   /** A bandeira na mão de quem fortalece os outros. */
@@ -99,6 +104,7 @@ export class ZombieActor {
     private readonly options: { waiting?: boolean } = {},
   ) {
     this.body = look.body;
+    this.size = look.body.size ?? 1;
     this.material = characterToon({ map: look.painting });
     this.rig = new ZombieRig(look, this.material);
     this.hasPole = zombie.hasPole && !!this.rig.pole;
@@ -108,6 +114,7 @@ export class ZombieActor {
     this.z = cellCenter(world.map.grid, { col: 0, row: zombie.row }).z;
     this.root.add(this.rig.root);
     this.root.rotation.set(-world.lean.angle, this.body.yaw, 0);
+    this.root.scale.setScalar(this.size);
     this.field.rotation.x = -world.lean.angle;
     this.follow();
     if (zombie.flying) this.updateFlight(0);
@@ -214,7 +221,7 @@ export class ZombieActor {
     this.updateBoost(dt);
     this.loose.forEach((part) => part.update(dt));
     if (this.state === 'gulped') return this.updateGulp();
-    const { shadow } = this.body;
+    const shadow = this.body.shadow * this.size;
     const x = this.root.position.x + this.toppled * shadow;
     this.world.shadows.cast(x, this.z, shadow * this.rig.root.scale.x);
     if (this.state === 'dying') return this.updateDeath(dt);
@@ -223,6 +230,7 @@ export class ZombieActor {
     else this.updateWalk(dt);
     if (this.body.pole) this.updateVault(dt);
     if (this.falling !== null) this.updateFall(dt, this.falling);
+    this.standUp(dt);
     this.updateGroan(dt);
     return true;
   }
@@ -244,7 +252,10 @@ export class ZombieActor {
   private get pace() {
     const speed = speedOf(this.zombie);
     const { leg, stride } = this.body;
-    return (TAU * speed * this.world.map.grid.tile) / (4 * leg * Math.sin(stride));
+    const hurry = this.hasPole ? RUN : 1;
+    return (
+      (hurry * TAU * speed * this.world.map.grid.tile) / (4 * leg * this.size * Math.sin(stride))
+    );
   }
 
   private updateWalk(dt: number) {
@@ -372,20 +383,45 @@ export class ZombieActor {
     this.falling = landed < LANDING_TIME ? time : null;
   }
 
+  /** A corrida: tronco para a frente, o braço livre balançando forte e a vara firme, quase sem acompanhar o outro. */
+  private run() {
+    const { bones, root, pole } = this.rig;
+    const moving = this.world.battle?.rules.status === 'playing' ? 1 : 0.35;
+    const swing = Math.sin(this.walk) * moving;
+    root.position.y += 0.07 * Math.abs(Math.cos(this.walk)) * moving;
+    bones.torso.rotation.x += 0.1 * moving;
+    bones.leftArm.rotation.x = -0.6 * moving + 0.85 * swing;
+    bones.leftHand.rotation.x = -0.3 * moving + 0.3 * swing;
+    bones.rightArm.rotation.x = 0.14 * swing;
+    bones.rightHand.rotation.x = 0;
+    pole?.rotation.set(-0.1 * moving - 0.2 * swing, 0, 0);
+  }
+
+  /** Pendurado, ele fica deitado no ar. No chão, o tronco sobe um pouco, e a cabeça e os braços compensam. */
+  private standUp(dt: number) {
+    const { flight } = this.body;
+    if (!flight) return;
+    this.upright = damp(this.upright, this.zombie.flying ? 0 : 1, 5, dt);
+    const angle = flight.upright * this.upright;
+    const { torso, head, leftArm, rightArm } = this.rig.bones;
+    torso.rotation.x -= angle;
+    head.rotation.x += angle * 0.5;
+    leftArm.rotation.x += angle * 0.6;
+    rightArm.rotation.x += angle * 0.6;
+  }
+
   /** Segura a vara firme na corrida, salta apoiado nela e, depois de largá-la, baixa o braço. */
   private updateVault(dt: number) {
     const { rig, zombie, body } = this;
     const { bones } = rig;
     const { jump, stats } = zombie;
     this.relaxed = damp(this.relaxed, this.hasPole ? 0 : 1, 6, dt);
-    if (this.hasPole) {
-      bones.rightArm.rotation.x = 0;
-      bones.rightHand.rotation.x = 0;
-    }
+    if (this.hasPole) this.run();
     bones.rightHand.rotation.x += 1.15 * this.relaxed * (1 - 0.5 * this.hunger);
     if (!jump || !stats.vault || !body.pole) return;
     const k = Math.min(1, jump.clock / stats.vault.time);
-    poseVault(rig, k, body.pole.height, body.kneel);
+    const travelled = (jump.from - zombie.x) * this.world.map.grid.tile;
+    poseVault(rig, k, body.pole, body.kneel, travelled, this.hasPole);
     if (this.hasPole && k >= RELEASE) this.dropPole();
   }
 
@@ -494,6 +530,7 @@ export class ZombieActor {
     const { sink, gone } = DEATH_TIME[this.death];
     if (this.death === 'knees') this.poseKnees();
     else this.poseBack();
+    this.standUp(dt);
     this.rig.root.scale.setScalar(Math.max(0.001, 1 - smoothstep(this.clock, sink, sink + 0.4)));
     this.soul?.update(dt);
     return this.clock < gone;
@@ -550,7 +587,7 @@ export class ZombieActor {
   private updateGulp() {
     const k = Math.min(1, this.clock / GULP_TIME);
     this.root.position.lerp(this.mouth!(), k);
-    this.root.scale.setScalar(Math.max(0.001, 1 - k));
+    this.root.scale.setScalar(Math.max(0.001, this.size * (1 - k)));
     return k < 1;
   }
 
@@ -560,7 +597,7 @@ export class ZombieActor {
     hat.add(new Mesh(shape, HAT_PAINT), new Mesh(shape, THIN_INK));
     const { position, scale } = this.body.hat;
     hat.position.set(...position);
-    hat.rotation.set(-0.12, 0, 0.1);
+    hat.rotation.set(-0.12, 0, HAT_TILT[kind]);
     hat.scale.setScalar(scale);
     this.rig.bones.head.add(hat);
     return hat;
@@ -585,7 +622,7 @@ export class ZombieActor {
       center: new Vector3(...arm.center),
       velocity: new Vector3(dice.range(0.1, 0.5), 1.5, dice.range(0.3, 0.7)),
       spin: new Vector3(dice.range(4, 7), dice.range(-2, 2), dice.range(-4, 4)),
-      rest: arm.rest,
+      rest: arm.rest * this.size,
       life: 2,
     });
   }
@@ -602,7 +639,7 @@ export class ZombieActor {
       center: new Vector3(...part.center),
       velocity: new Vector3(way * dice.range(0.35, 0.7), 2.3, dice.range(0.35, 0.65)),
       spin: new Vector3(dice.range(-1, 1), dice.range(-2, 2), -way * dice.range(4, 7)),
-      rest: part.rest,
+      rest: part.rest * this.size,
       life: DEATH_TIME[death].gone,
     });
   }

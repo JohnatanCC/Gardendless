@@ -19,7 +19,7 @@ import type { Frame } from '@/engine/frame';
 import type { GardenWorld } from '@/engine/world/GardenWorld';
 import { createSunMaterials, createSunUniforms, type SunUniforms } from './materials';
 import { FACE_YAW, MOUTH } from './measurements';
-import { glowTexture, lightSprite, raysTexture, SPARKS, SunBall } from '../sunBall';
+import { glowTexture, lightSprite, raysTexture, SPARKS, SunBall } from '@/engine/effects/sunBall';
 import { SunShot } from './SunShot';
 
 export interface SolarAssets {

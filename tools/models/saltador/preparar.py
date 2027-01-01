@@ -1,7 +1,8 @@
 """Prepara o zumbi saltador a partir do original do Meshy.
 
 - A vara vinha fundida na mão e na faixa da cabeça. Ela sai, os furos são fechados e uma vara nova, no mesmo lugar, vira
-  uma peça que ele larga depois do salto.
+  uma peça que ele larga depois do salto. Ela passa por fora da cabeça e é comprida dos dois lados da mão, um pouco
+  mais na frente, que é a ponta que ele finca.
 - O tênis de trás apontava para trás: ele gira na altura da meia até ficar como o da frente.
 - As pernas vieram abertas no meio de um passo. Elas voltam para baixo do corpo, para os ossos partirem de em pé.
 
@@ -34,8 +35,9 @@ C.separa(cabeca,1); C.separa(maoE,2); C.migalhas(1,(0,-.4,.6),0); C.migalhas(2,(
 fica=~vara[M.T].any(1); M.F,M.T=M.F[fica],M.T[fica]
 
 # ---- ossos, ainda na pose do original
+MAO=(-.239,-.77,float((A+u*((-.77-A[1])/u[1]))[2]))
 J={'raiz':(None,(-.17,0,-.9)),'quadril':('raiz',(-.17,.0,-.20)),'tronco':('quadril',(-.17,.0,-.16)),'cabeca':('tronco',(-.05,-.08,.24)),'queixo':('cabeca',(.02,-.28,.22)),
-'bracoE':('tronco',(-.04,.05,.19)),'antebracoE':('bracoE',(-.06,.25,.19)),'bracoD':('tronco',(-.27,-.26,.17)),'antebracoD':('bracoD',(-.24,-.60,.13)),'vara':('antebracoD',tuple(A+u*((-.77-A[1])/u[1]))),
+'bracoE':('tronco',(-.04,.05,.19)),'antebracoE':('bracoE',(-.06,.25,.19)),'bracoD':('tronco',(-.27,-.26,.17)),'antebracoD':('bracoD',(-.24,-.60,.13)),'vara':('antebracoD',MAO),
 'coxaE':('quadril',(-.10,-.05,-.22)),'canelaE':('coxaE',(-.09,-.24,-.375)),'peE':('canelaE',(-.09,-.21,-.57)),'coxaD':('quadril',(-.24,.04,-.22)),'canelaD':('coxaD',(-.245,.195,-.335)),'peD':('canelaD',(-.245,.155,-.515))}
 C.corta(); x,y,z=C.PW.T; N_={o:i for i,o in enumerate(J)}; w=np.zeros((C.k,len(J))); corpo=C.pp==0
 def poe(m,**p): w[m]=0; [w.__setitem__((m,N_[o]),v[m] if np.ndim(v) else v) for o,v in p.items()]
@@ -69,7 +71,10 @@ def cilindro(a0,a1,raio,tinta,tampas=(False,False)):
     if tampas[0]: f+=[((j+1)%K,j,2*K) for j in range(K)]
     if tampas[1]: f+=[(j+K,(j+1)%K+K,2*K+1) for j in range(K)]
     C.junta(ps,np.array(f),tinta,'vara')
-C1,C2=(.34-A[1])/u[1],(.61-A[1])/u[1]; cilindro(t0,C1,RV,'verm',(True,False)); cilindro(C1,C2,RV,'branco'); cilindro(C2,t1,RV,'verm',(False,True))
+# sai da mão aberta 18° para fora. As medidas são as do jogo (`pole` em src/content/zombies/look.ts) sobre a escala
+A=np.array(MAO); u=np.array([-math.sin(math.radians(18)),math.cos(math.radians(18)),.0]); FRENTE,TRAS=1.25/.80,1.2/.80
+faixas=[(-FRENTE,-1.13,'verm'),(-1.13,-.83,'branco'),(-.83,.78,'verm'),(.78,1.08,'branco'),(1.08,TRAS,'verm')]
+for i,(a0,a1,tinta) in enumerate(faixas): cilindro(a0,a1,RV,tinta,(i==0,i==len(faixas)-1))
 
 # ---- pose de repouso: em pé, com as pernas embaixo do corpo
 ang={'coxaE':40,'canelaE':-43,'peE':21,'coxaD':-54,'canelaD':73,'peD':-6}; T={}

@@ -7,7 +7,7 @@ import type { Projectile } from '@/engine/effects/ProjectileSystem';
 import type { Frame } from '@/engine/frame';
 import type { SolarActor } from './SolarActor';
 import { SHOT_SPEED } from './measurements';
-import { SPARKS, SunBall } from '../sunBall';
+import { SPARKS, SunBall } from '@/engine/effects/sunBall';
 
 const FLIGHT_HEIGHT = 0.56;
 const SIZE = 0.135;

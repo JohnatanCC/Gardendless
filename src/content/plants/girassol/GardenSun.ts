@@ -4,7 +4,7 @@ import { dice } from '@/core/random';
 import type { PlantActor } from '@/engine/actors/PlantActor';
 import type { Projectile } from '@/engine/effects/ProjectileSystem';
 import type { Frame } from '@/engine/frame';
-import { SPARKS, SunBall } from '../sunBall';
+import { SPARKS, SunBall } from '@/engine/effects/sunBall';
 
 const SIZE = 0.15;
 const HOP_TIME = 0.75;

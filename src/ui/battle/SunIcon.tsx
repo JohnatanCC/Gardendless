@@ -1,30 +1,21 @@
 import { TAU } from '@/core/math';
-import { HUD_INK } from '../art/theme';
 
 const RAYS = Array.from({ length: 10 }, (_, i) => {
   const angle = (i / 10) * TAU;
   const at = (radius: number, turn: number) =>
     `${(32 + radius * Math.cos(angle + turn)).toFixed(1)} ${(32 + radius * Math.sin(angle + turn)).toFixed(1)}`;
-  return `M${at(17, -0.26)}L${at(i % 2 ? 26 : 29.5, 0)}L${at(17, 0.26)}Z`;
+  return `M${at(16, -0.24)}L${at(i % 2 ? 30 : 25.5, 0)}L${at(16, 0.24)}Z`;
 }).join('');
 
-/** O sol que vale como dinheiro na batalha. */
+/** O sol que vale como dinheiro na batalha, com as cores do que cai no gramado (`sunBall.ts`). */
 export function SunIcon() {
   return (
     <svg viewBox="0 0 64 64" aria-hidden="true">
-      <g stroke={HUD_INK} strokeWidth="3" strokeLinejoin="round">
-        <path d={RAYS} fill="#ffb02e" />
-        <circle cx="32" cy="32" r="18" fill="#ffd93b" />
-      </g>
-      <circle cx="32" cy="34" r="12.5" fill="#ffe97a" />
-      <path
-        d="M21 27q4-7 11-7"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="3.4"
-        strokeLinecap="round"
-        opacity=".9"
-      />
+      <path d={RAYS} fill="#ffd850" stroke="#b04a08" strokeWidth="2" strokeLinejoin="round" />
+      <circle cx="32" cy="32" r="17.5" fill="#ff8514" stroke="#b04a08" strokeWidth="2.4" />
+      <circle cx="32" cy="32" r="15.6" fill="#ffc229" />
+      <circle cx="32" cy="32" r="12.8" fill="#ffeb6b" />
+      <circle cx="32" cy="32" r="8.4" fill="#fffedb" />
     </svg>
   );
 }

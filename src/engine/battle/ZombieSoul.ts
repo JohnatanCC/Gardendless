@@ -39,6 +39,7 @@ export class ZombieSoul {
     halo.renderOrder = 2;
     this.rig.bones.head.add(halo);
     this.root.add(this.rig.root);
+    this.root.scale.setScalar(look.body.size ?? 1);
   }
 
   update(dt: number) {

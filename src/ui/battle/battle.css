@@ -143,18 +143,16 @@
   position: absolute;
   left: 0;
   top: 0;
+  width: 64px;
+  height: 64px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
   visibility: hidden;
   pointer-events: auto;
-  filter: drop-shadow(0 0 9px rgba(255, 214, 60, 0.85));
 }
-.sun svg {
-  display: block;
-  width: 62px;
-  height: 62px;
-}
-.sun--flying {
-  visibility: visible;
-  pointer-events: none;
+.sun:focus-visible {
+  outline: 3px solid #fff6c8;
 }
 
 /* ---------- menu, andamento e avisos ---------- */

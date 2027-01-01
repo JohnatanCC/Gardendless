@@ -7,7 +7,7 @@ import { PlantActor } from '@/engine/actors/PlantActor';
 import type { PlantSpecies } from '@/engine/actors/species';
 import type { Frame } from '@/engine/frame';
 import type { GardenWorld } from '@/engine/world/GardenWorld';
-import { SPARKS } from '../sunBall';
+import { SPARKS } from '@/engine/effects/sunBall';
 import { GardenSun } from './GardenSun';
 import { createSunflowerMaterial, type SunflowerUniforms } from './materials';
 import { FACE, SUN_AT } from './measurements';

@@ -6,6 +6,7 @@ import type { ZombieBody } from '@/engine/battle/zombieBody';
 
 /** Cabeçudo, de braços esticados e perna curta. É o corpo do zumbinho. */
 const SMALL: ZombieBody = {
+  size: 0.8,
   yaw: MathUtils.degToRad(-55),
   leg: 0.154,
   stride: 0.52,
@@ -65,7 +66,13 @@ const VAULTER: ZombieBody = {
     head: { center: [0.056, 0.168, 0.096], rest: 0.3 },
     arm: { center: [-0.03, -0.17, -0.2], rest: 0.08 },
   },
-  pole: { center: [0.01, 0.04, -0.62], height: 1.15 },
+  pole: {
+    center: [0, 0, 0.02],
+    height: 1.15,
+    front: 1.25,
+    back: 1.2,
+    turn: MathUtils.degToRad(18),
+  },
   hat: { position: [0.05, 0.1, 0.1], scale: 0.8 },
   halo: [0.05, 0.62, 0.1],
 };
@@ -104,7 +111,7 @@ const BALLOON: ZombieBody = {
     head: { center: [-0.05, 0.05, 0.24], rest: 0.27 },
     arm: { center: [0.08, -0.2, 0.06], rest: 0.09 },
   },
-  flight: { height: 0.3, balloon: [-0.16, 1.46, 0.07], radius: 0.5 },
+  flight: { height: 0.3, balloon: [-0.16, 1.46, 0.07], radius: 0.5, upright: 0.5 },
   hat: { position: [-0.05, 0.1, 0.2], scale: 0.8 },
   halo: [-0.05, 0.62, 0.24],
 };
