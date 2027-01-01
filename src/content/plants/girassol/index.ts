@@ -32,11 +32,11 @@ export const girassol: PlantSpecies = {
       : { position: [0.8, 1.1, 3.3], target: [0.25, 0.55, 0] },
 
   sounds: {
-    shine: sound('shine', 3, 0.3),
-    happy: sound('happy', 2, 0.22),
+    shine: sound('shine', 3, 0.22),
+    happy: sound('happy', 2, 0.18),
     hurt: sound('hurt', 2, 0.28),
-    refuse: sound('refuse', 2, 0.25),
-    planted: sound('planted', 2, 0.29),
+    refuse: sound('refuse', 2, 0.22),
+    planted: sound('planted', 2, 0.2),
   },
 
   async load() {

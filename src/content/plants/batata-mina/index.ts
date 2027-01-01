@@ -33,13 +33,13 @@ export const batataMina: PlantSpecies = {
       : { position: [0.7, 1, 3.1], target: [0.2, 0.36, 0] },
 
   sounds: {
-    press: sound('press', 2, 0.4),
-    boom: sound('boom', 3, 0.6),
-    armed: sound('armed', 2, 0.32),
-    happy: sound('happy', 2, 0.26),
-    hurt: sound('hurt', 2, 0.28),
-    refuse: sound('refuse', 2, 0.26),
-    planted: sound('planted', 2, 0.32),
+    press: sound('press', 2, 0.2),
+    boom: sound('boom', 3, 0.54),
+    armed: sound('armed', 2, 0.29),
+    happy: sound('happy', 2, 0.15),
+    hurt: sound('hurt', 2, 0.22),
+    refuse: sound('refuse', 2, 0.23),
+    planted: sound('planted', 2, 0.33),
   },
 
   async load() {

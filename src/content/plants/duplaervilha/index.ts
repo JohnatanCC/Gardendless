@@ -40,13 +40,13 @@ export const duplaervilha: PlantSpecies = {
       : { position: [0.9, 1.05, 3.1], target: [0.3, 0.5, 0] },
 
   sounds: {
-    shoot: sound('shoot', 4, 0.3),
-    hit: sound('hit', 3, 0.26),
-    happy: sound('happy', 2, 0.193),
-    hurt: sound('hurt', 2, 0.304),
-    refuse: sound('refuse', 2, 0.257),
-    planted: sound('planted', 2, 0.294),
-    curious: sound('curious', 2, 0.19),
+    shoot: sound('shoot', 4, 0.33),
+    hit: sound('hit', 3, 0.32),
+    happy: sound('happy', 2, 0.2),
+    hurt: sound('hurt', 2, 0.32),
+    refuse: sound('refuse', 2, 0.27),
+    planted: sound('planted', 2, 0.4),
+    curious: sound('curious', 2, 0.29),
   },
 
   async load() {

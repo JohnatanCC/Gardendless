@@ -9,7 +9,7 @@ const DAY: readonly Music[] = ['day-a', 'day-b'].map((name) => ({
   volume: 0.42,
   loop: true,
 }));
-const VICTORY: Music = { file: `${FOLDER}/victory.mp3`, volume: 0.6, loop: false };
+const VICTORY: Music = { file: `${FOLDER}/victory.mp3`, volume: 0.36, loop: false };
 
 /** O que toca em cada momento da fase. Quem perde ouve só o som da derrota. */
 export function musicFor(levelId: string, status: BattleStatus): Music | null {

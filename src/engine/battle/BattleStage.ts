@@ -174,6 +174,7 @@ export class BattleStage {
     const plant = this.world.actor(plantId);
     if (!plant) return;
     const { x, z } = plant.position;
+    this.say('gulp', new Vector3(x, 0, z));
     for (const height of [0.25, 0.65]) {
       this.world.particles.burst(this.world.lean.apply(new Vector3(x, height, z)), {
         colors: plant.crumbs,

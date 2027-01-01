@@ -1,6 +1,7 @@
 import { clamp } from '@/core/math';
 import { dice } from '@/core/random';
 import { assetUrl } from '../assets';
+import { Crowd } from './Crowd';
 
 /** Um som do jogo: volume e versões. Com mais de uma versão, ele nunca repete a mesma em seguida. */
 export interface Sound {
@@ -49,6 +50,7 @@ export class AudioEngine {
   private readonly volumes = new Map<string, number>();
   private readonly lastVersion = new Map<string, number>();
   private readonly voices = new Set<Voice>();
+  private readonly crowd = new Crowd();
   /** A música pedida. Ela só começa quando o navegador libera o som. */
   private music: Music | null = null;
   private track: { element: HTMLAudioElement; gain: GainNode } | null = null;
@@ -102,6 +104,9 @@ export class AudioEngine {
     const versions = this.buffers.get(key);
     if (!context || !master || !versions?.length) return null;
 
+    const space = this.crowd.admit(key, context.currentTime, versions[0].duration);
+    if (!space) return null;
+
     let version = Math.floor(dice.next() * versions.length);
     if (version === this.lastVersion.get(key)) version = (version + 1) % versions.length;
     this.lastVersion.set(key, version);
@@ -112,7 +117,7 @@ export class AudioEngine {
     const voice: Voice = { source, tied, baseRate: tied ? 1 : dice.range(0.95, 1.05) };
     source.buffer = versions[version];
     source.playbackRate.value = this.rateOf(voice);
-    gain.gain.value = this.volumes.get(key) ?? 1;
+    gain.gain.value = (this.volumes.get(key) ?? 1) * space;
     panner.pan.value = clamp(pan, -1, 1) * 0.7;
     source.connect(gain).connect(panner).connect(master);
     source.onended = () => this.voices.delete(voice);

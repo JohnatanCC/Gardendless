@@ -250,6 +250,8 @@ aparecer nele. O tempo da placa de vídeo (`EXT_disjoint_timer_query_webgl2`) mo
 ## Testes
 
 - `npm run test` cobre regras, save, contorno da piscina, interações e conteúdo.
-- Visual e som não têm teste automático: abra o jogo e olhe.
+- Visual não tem teste automático: abra o jogo e olhe.
+- Nos sons, `src/content/sounds.test.ts` mede a altura de cada um (`tools/sounds/loudness.ts`) e acusa o que
+  destoa dos outros. Se o som é bonito, só o ouvido diz.
 - Com `npm run dev`, o mundo fica no console como `gardendless`. Por exemplo,
   `gardendless.readyActors[0].perform('happy')`.

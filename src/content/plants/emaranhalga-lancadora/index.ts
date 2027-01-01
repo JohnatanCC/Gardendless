@@ -42,16 +42,16 @@ export const emaranhalgaLancadora: PlantSpecies = {
   },
 
   sounds: {
-    windup: sound('windup', 2, 0.278),
-    throw: sound('throw', 3, 0.425),
-    splat: sound('splat', 3, 0.766),
-    plunk: sound('plunk', 2, 0.499),
-    happy: sound('happy', 2, 0.318),
-    hurt: sound('hurt', 2, 0.381),
-    planted: sound('planted', 2, 0.476),
-    splash: sound('splash', 2, 0.446),
-    startled: sound('startled', 2, 0.295),
-    angry: sound('angry', 2, 0.344),
+    windup: sound('windup', 2, 0.32),
+    throw: sound('throw', 3, 0.19),
+    splat: sound('splat', 3, 0.32),
+    plunk: sound('plunk', 2, 0.26),
+    happy: sound('happy', 2, 0.3),
+    hurt: sound('hurt', 2, 0.28),
+    planted: sound('planted', 2, 0.32),
+    splash: sound('splash', 2, 0.32),
+    startled: sound('startled', 2, 0.21),
+    angry: sound('angry', 2, 0.29),
   },
 
   async load() {

@@ -33,14 +33,14 @@ export const disparaErvilhaSolar: PlantSpecies = {
       : { position: [1.35, 1.15, 3.7], target: [0.35, 0.7, 0] },
 
   sounds: {
-    charge: sound('charge', 2, 0.307),
-    shoot: sound('shoot', 3, 0.478),
-    burst: sound('burst', 3, 0.441),
-    happy: sound('happy', 2, 0.193),
-    hurt: sound('hurt', 2, 0.304),
-    refuse: sound('refuse', 2, 0.257),
-    planted: sound('planted', 2, 0.294),
-    curious: sound('curious', 2, 0.19),
+    charge: sound('charge', 2, 0.26),
+    shoot: sound('shoot', 3, 0.22),
+    burst: sound('burst', 3, 0.28),
+    happy: sound('happy', 2, 0.15),
+    hurt: sound('hurt', 2, 0.24),
+    refuse: sound('refuse', 2, 0.21),
+    planted: sound('planted', 2, 0.21),
+    curious: sound('curious', 2, 0.16),
   },
 
   async load() {

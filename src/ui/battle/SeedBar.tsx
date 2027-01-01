@@ -52,8 +52,10 @@ export function SeedBar({ battle }: { battle: Battle }) {
   const choose = (speciesId: string) => {
     const { card: current, pickCard } = useBattle.getState();
     if (current === speciesId) pickCard(null);
-    else if (battle.check(speciesId) === 'ok') pickCard(speciesId);
-    else {
+    else if (battle.check(speciesId) === 'ok') {
+      pickCard(speciesId);
+      world.battle?.say('lift');
+    } else {
       world.battle?.say('deny');
       if (battle.check(speciesId) === 'expensive') play(counter.current, SHORT_OF_SUN, 380);
     }

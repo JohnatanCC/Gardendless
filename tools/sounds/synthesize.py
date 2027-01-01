@@ -254,7 +254,7 @@ def b_pa(s): # a pá: a lâmina raspa e entra na terra, e um punhado cai de volt
     r=np.random.default_rng(s);D=.62;y=terra(r,D,.03,1.);a=T(.3);q=r.uniform(.95,1.05)
     for f,p,d in((612,.16,.05),(905,.07,.03)):poe(y,glide(q*f*np.ones(len(a)))*env(a,.002,d),.02,p)
     poe(y,glide(q*(118+80*np.exp(-a/.016)))*env(a,.003,.06),.03,.7);poe(y,folha(r,.25,[0,.02,.1,.25],[0,1,.4,0],420,1500),.30,.5);return fecha(y,.58,.08)
-def b_cor(s): # a coruja do cemitério: "hu, hu-huuu" grave e soprado
+def b_cru(s): # a coruja do cemitério: "hu, hu-huuu" grave e soprado
     r=np.random.default_rng(s);D=1.7;y=np.zeros(int(D*SR));q=r.uniform(.94,1.05)
     for t0,d,g in((.02,.20,.7),(.42,.16,.75),(.64,.62,1.)):
         a=T(d+.25);f=q*(300+26*np.sin(np.pi*np.clip(a/d,0,1)))*(1+.006*np.sin(TAU*5.5*a));e=np.clip(a/.05,0,1)*np.clip((d+.2-a)/.2,0,1)
@@ -286,6 +286,17 @@ def b_per(s): # perdeu: três notas do tubo descendo, murchas
     D=1.9;y=np.zeros(int(D*SR))
     for t0,f,d in((.0,262,.34),(.40,233,.34),(.80,196,.85)):poe(y,tu(f,d,.90 if d<.5 else .72,.03),t0,.8)
     return fecha(y,.62,.12)
+def b_pre(s): # "preparar", "apontar": um toque de madeira com a terra respondendo
+    D=.5;y=np.zeros(int(D*SR));a=T(.3);poe(y,macio(nota(5,261.63),.10),.0,.8);poe(y,macio(nota(3,261.63),.08),.0,.4);poe(y,glide(84+60*np.exp(-a/.02))*env(a,.004,.05),.0,.5);return fecha(y,.6,.08)
+def b_vai(s): # "plantar!": o acorde se abre, subindo
+    r=np.random.default_rng(s);D=1.1;y=.10*folha(r,D,[0,.05,.16,.4,1.1],[0,.5,1,.2,0]);a=T(.4);poe(y,glide(78+80*np.exp(-a/.025))*env(a,.004,.07),.0,.6)
+    for i,n in enumerate((5,7,8,10)):poe(y,macio(nota(n,261.63),.17),.045*i,.6)
+    return fecha(y,.62,.15)
+def b_eng(s): # a última mordida: folha rasgando e um "glup" grave
+    r=np.random.default_rng(s);D=.62;y=.75*folha(r,D,[0,.012,.06,.13,.17,.30,.62],[0,1,.4,.9,.3,.05,0],420,1700);poe(y,nhac(r,.6),.0,1.);b=T(.16);q=r.uniform(.94,1.06)
+    poe(y,glide(q*(118+190*(b/.16)**1.8))*np.sin(np.pi*b/.16)**1.2,.27,.95);a=T(.2);poe(y,glide(q*(66+40*np.exp(-a/.02)))*env(a,.004,.05),.42,.5);return fecha(y,.62,.08)
+def b_peg(s): # pega a carta: "toc" curtinho de papelão
+    r=np.random.default_rng(s);D=.16;y=.22*folha(r,D,[0,.006,.04,.16],[0,1,.2,0],500,1900);a=T(.14);q=r.uniform(.96,1.05);poe(y,glide(q*(262+90*np.exp(-a/.008)))*env(a,.002,.022),.0,.9);return fecha(y,.55,.04)
 def v_tir(s): # dispara-ervilha atira: "pú" redondo de zarabatana, com um sopro curto
     r=np.random.default_rng(s);D=.34;t=T(D);q=r.uniform(.94,1.06);a=T(.22)
     y=.55*svf(r.normal(size=len(t)),interp(t,[0,.03,.12,.34],[500,1500,700,350],True),1.6)*np.interp(t,[0,.006,.05,.16,.34],[0,1,.45,.08,0]);poe(y,glide(q*(170+260*np.exp(-a/.022)))*env(a,.003,.05),.0,1.);poe(y,glide(q*(330+120*np.clip(a/.04,0,1)))*env(a,.004,.022),.012,.35)
@@ -524,7 +535,7 @@ SOUNDS = [
     ('plants/cacto/sounds', 'planted', k_pla, 2, 138),
     ('battle/sounds', 'groan', b_gem, 3, 41),
     ('battle/sounds', 'dig', b_pa, 2, 58),
-    ('battle/sounds', 'owl', b_cor, 2, 59),
+    ('battle/sounds', 'owl', b_cru, 2, 59),
     ('battle/sounds', 'bite', b_mor, 3, 42),
     ('battle/sounds', 'fall', b_cai, 2, 43),
     ('battle/sounds', 'sun', b_sol, 2, 44),
@@ -540,6 +551,10 @@ SOUNDS = [
     ('battle/sounds', 'deny', b_nao, 1, 45),
     ('battle/sounds', 'wave', b_ond, 1, 46),
     ('battle/sounds', 'lose', b_per, 1, 48),
+    ('battle/sounds', 'ready', b_pre, 1, 60),
+    ('battle/sounds', 'go', b_vai, 1, 61),
+    ('battle/sounds', 'gulp', b_eng, 2, 62),
+    ('battle/sounds', 'lift', b_peg, 2, 63),
     ('interactions/curious-poke', 'touch', e_toq, 2, 16),
 ]
 

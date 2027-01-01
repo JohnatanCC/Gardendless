@@ -27,12 +27,12 @@ export const noz: PlantSpecies = {
       : { position: [0.8, 1.1, 3.3], target: [0.25, 0.48, 0] },
 
   sounds: {
-    stomp: sound('stomp', 2, 0.3),
-    crack: sound('crack', 2, 0.34),
-    happy: sound('happy', 2, 0.24),
-    hurt: sound('hurt', 2, 0.28),
-    refuse: sound('refuse', 2, 0.26),
-    planted: sound('planted', 2, 0.3),
+    stomp: sound('stomp', 2, 0.53),
+    crack: sound('crack', 2, 0.32),
+    happy: sound('happy', 2, 0.36),
+    hurt: sound('hurt', 2, 0.44),
+    refuse: sound('refuse', 2, 0.41),
+    planted: sound('planted', 2, 0.69),
   },
 
   async load() {

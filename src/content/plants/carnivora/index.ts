@@ -33,14 +33,14 @@ export const carnivora: PlantSpecies = {
       : { position: [1, 1.15, 3.9], target: [0.45, 0.6, 0] },
 
   sounds: {
-    windup: sound('windup', 2, 0.3),
-    bite: sound('bite', 3, 0.5),
-    chew: sound('chew', 4, 0.24),
-    swallow: sound('swallow', 2, 0.3),
-    happy: sound('happy', 2, 0.4),
-    hurt: sound('hurt', 2, 0.42),
-    refuse: sound('refuse', 2, 0.34),
-    planted: sound('planted', 2, 0.39),
+    windup: sound('windup', 2, 0.21),
+    bite: sound('bite', 3, 0.44),
+    chew: sound('chew', 4, 0.22),
+    swallow: sound('swallow', 2, 0.28),
+    happy: sound('happy', 2, 0.3),
+    hurt: sound('hurt', 2, 0.34),
+    refuse: sound('refuse', 2, 0.33),
+    planted: sound('planted', 2, 0.38),
   },
 
   async load() {

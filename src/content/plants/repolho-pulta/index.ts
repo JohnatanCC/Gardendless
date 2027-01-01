@@ -32,16 +32,16 @@ export const repolhoPulta: PlantSpecies = {
       : { position: [0.8, 1.2, 3.5], target: [0.2, 0.48, 0] },
 
   sounds: {
-    windup: sound('windup', 2, 0.2),
-    throw: sound('throw', 3, 0.3),
-    splat: sound('splat', 3, 0.4),
-    plunk: sound('plunk', 2, 0.45),
-    happy: sound('happy', 2, 0.24),
-    hurt: sound('hurt', 2, 0.28),
-    refuse: sound('refuse', 2, 0.26),
-    planted: sound('planted', 2, 0.32),
-    startled: sound('startled', 2, 0.28),
-    angry: sound('angry', 2, 0.28),
+    windup: sound('windup', 2, 0.22),
+    throw: sound('throw', 3, 0.2),
+    splat: sound('splat', 3, 0.34),
+    plunk: sound('plunk', 2, 0.26),
+    happy: sound('happy', 2, 0.22),
+    hurt: sound('hurt', 2, 0.22),
+    refuse: sound('refuse', 2, 0.19),
+    planted: sound('planted', 2, 0.26),
+    startled: sound('startled', 2, 0.24),
+    angry: sound('angry', 2, 0.26),
   },
 
   async load() {

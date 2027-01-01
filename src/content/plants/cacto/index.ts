@@ -43,15 +43,15 @@ export const cacto: PlantSpecies = {
       : { position: [1, 1.3, 4.5], target: [0.38, 0.62, 0] },
 
   sounds: {
-    shoot: sound('shoot', 4, 0.28),
-    hit: sound('hit', 3, 0.26),
-    dig: sound('dig', 2, 0.34),
-    rise: sound('rise', 2, 0.32),
-    stab: sound('stab', 3, 0.26),
-    happy: sound('happy', 2, 0.26),
-    hurt: sound('hurt', 2, 0.3),
+    shoot: sound('shoot', 4, 0.31),
+    hit: sound('hit', 3, 0.3),
+    dig: sound('dig', 2, 0.3),
+    rise: sound('rise', 2, 0.34),
+    stab: sound('stab', 3, 0.21),
+    happy: sound('happy', 2, 0.31),
+    hurt: sound('hurt', 2, 0.34),
     refuse: sound('refuse', 2, 0.28),
-    planted: sound('planted', 2, 0.32),
+    planted: sound('planted', 2, 0.45),
   },
 
   async load() {
