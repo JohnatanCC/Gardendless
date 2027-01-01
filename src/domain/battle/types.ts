@@ -228,6 +228,9 @@ export interface SunDrop {
   readonly from: 'sky' | 'plant';
 }
 
+/** O que derrubou o zumbi: um golpe qualquer, uma explosão ou o cortador de grama. */
+export type DeathCause = 'hit' | 'blast' | 'mower';
+
 export interface BattleEvents {
   planted: PlantInBattle;
   attack: { plantId: string };
@@ -255,7 +258,7 @@ export interface BattleEvents {
   /** Fincou a vara e saiu do chão. */
   vaulting: { zombieId: string };
   zombieHurt: { zombieId: string };
-  zombieDied: { zombieId: string };
+  zombieDied: { zombieId: string; cause: DeathCause };
   mowerStarted: Mower;
   /** `left` é quanto sobrou da vida da planta, de 1 a 0. */
   bitten: { plantId: string; zombieId: string; left: number };
@@ -267,7 +270,8 @@ export interface BattleEvents {
   /** A pá arrancou uma planta. */
   dugUp: { plantId: string; cell: Cell };
   sunCollected: SunDrop;
-  hugeWave: null;
+  /** `last`: depois desta não vem mais nenhuma enorme. */
+  hugeWave: { last: boolean };
   finished: { won: boolean };
   /** Mudou algo que a tela mostra: sol, plantas, gotas de sol ou o andamento. */
   changed: null;

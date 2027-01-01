@@ -116,6 +116,8 @@ export class BatataActor extends PlantActor {
     this.scatter(DEBRIS, { count: 34, speed: 3.4, lift: 5.8, size: 0.1 });
     const { calm, particles } = this.world;
     const center = this.blastCenter(0.3);
+    this.world.blasts.at(this.blastCenter(0.45), 1.05);
+    this.world.quake.kick(0.1);
     for (let i = 0; i < (calm ? 6 : 34); i++) {
       particles.spark({
         position: center,
@@ -128,7 +130,7 @@ export class BatataActor extends PlantActor {
     for (let i = 0; i < (calm ? 3 : 14); i++) {
       const velocity = direction().multiplyScalar(dice.range(1.2, 3.2));
       velocity.y = Math.abs(velocity.y) + 0.5;
-      particles.puff(center, velocity, dice.range(0.55, 1), dice.range(0.14, 0.3));
+      particles.puff(center, velocity, dice.range(0.6, 1.2), dice.range(0.2, 0.42));
     }
   }
 

@@ -35,6 +35,8 @@ export function CameraRig() {
   const move = useRef<Move | null>(null);
   /** A primeira vista chega de um pouco mais longe, como uma abertura. */
   const hasOpened = useRef(false);
+  /** Quanto o tremor tirou a câmera do lugar neste quadro. */
+  const shift = useRef(new Vector3());
   const aspect = size.width / size.height;
   const tall = aspect < 0.85;
 
@@ -121,6 +123,8 @@ export function CameraRig() {
   useFrame((_, dt) => {
     const orbit = controls.current;
     if (!orbit) return;
+    // tira o tremor do quadro anterior, senão ele se acumularia
+    camera.position.sub(shift.current);
     const going = move.current;
     if (going) {
       going.progress = Math.min(1, going.progress + Math.min(dt, 0.05) / going.seconds);
@@ -130,6 +134,9 @@ export function CameraRig() {
       if (going.progress >= 1) move.current = null;
     }
     orbit.update();
+    const { x, y } = world.quake.offset;
+    shift.current.set(x, y, 0).applyQuaternion(camera.quaternion);
+    camera.position.add(shift.current);
   });
 
   return null;

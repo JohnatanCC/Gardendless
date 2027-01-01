@@ -2,13 +2,13 @@ import { Group, MathUtils, Mesh, MeshBasicMaterial, Vector3, type MeshToonMateri
 import { damp, keyframes, smoothstep, TAU } from '@/core/math';
 import { dice } from '@/core/random';
 import { speedOf } from '@/domain/battle/Battle';
-import type { HatKind, ZombieInBattle } from '@/domain/battle/types';
+import type { DeathCause, HatKind, ZombieInBattle } from '@/domain/battle/types';
 import { cellCenter } from '@/domain/grid';
 import type { Frame } from '../frame';
 import { THIN_INK } from '../render/ink';
 import { characterToon } from '../render/toon';
 import type { GardenWorld } from '../world/GardenWorld';
-import { pickDeath, type Death } from './deaths';
+import { deathBy, type Death } from './deaths';
 import { LoosePart } from './LoosePart';
 import { HAT_PAINT, HAT_SHARDS, HAT_TILT, hatShape } from './hats';
 import { createDoor } from './screenDoor';
@@ -25,7 +25,13 @@ const DEATH_TIME: Record<Death, { sink: number; gone: number }> = {
   knees: { sink: 2, gone: 2.4 },
   back: { sink: 1.7, gone: 2.1 },
   soul: { sink: 1.8, gone: SOUL_TIME },
+  ash: { sink: 0.8, gone: 1.35 },
+  swept: { sink: 2, gone: 2.4 },
 };
+const ASH = ['#3a302c', '#1f1917', '#5c5049'];
+const CHARRED = '#75665d';
+/** O voo de quem é pego pelo cortador: segundos, distância, altura e o meio do corpo, em volta de onde gira. */
+const SWEPT = { time: 0.75, far: 1.7, high: 1.25, middle: 0.75 };
 const SCRAPS = ['#6b4220', '#9db08e', '#e6dfc9'];
 const DUST = ['#8a6a43', '#b89a6a', '#7fb957'];
 const RUBBER = ['#dc1a1e', '#f04a44', '#a80f14'];
@@ -60,6 +66,10 @@ export class ZombieActor {
   private readonly loose: LoosePart[] = [];
   private state: State = 'alive';
   private death: Death = 'back';
+  /** Onde estava quando caiu. */
+  private fellAt = 0;
+  /** Já bateu no chão ou já se desfez, conforme a queda. */
+  private hasLanded = false;
   private soul: ZombieSoul | null = null;
   private clock = 0;
   private walk = dice.range(0, 6);
@@ -193,8 +203,9 @@ export class ZombieActor {
     this.world.sound('burst', at);
   }
 
-  /** Morre de um dos jeitos que o corpo dele permite. Sem dizer qual, sorteia. */
-  fall(death = pickDeath(dice, this.body.deaths)) {
+  /** Cai de um jeito que combina com o que o derrubou. */
+  fall(cause: DeathCause = 'hit') {
+    const death = deathBy(cause, dice, this.body.deaths);
     this.state = 'dying';
     this.death = death;
     this.clock = 0;
@@ -202,8 +213,10 @@ export class ZombieActor {
     if (this.hasPole) this.dropPole();
     if (this.flag) this.dropFlag(this.flag);
     if (this.door) this.dropDoor(this.door);
+    this.fellAt = this.root.position.x;
     if (death === 'soul') this.releaseSoul();
-    else this.dropHead(death);
+    else if (death === 'ash') this.char();
+    else if (death !== 'swept') this.dropHead(death);
   }
 
   /** Some para dentro da boca de quem o engoliu. */
@@ -528,12 +541,74 @@ export class ZombieActor {
 
   private updateDeath(dt: number) {
     const { sink, gone } = DEATH_TIME[this.death];
+    if (this.death === 'ash') return this.crumble(sink, gone);
     if (this.death === 'knees') this.poseKnees();
+    else if (this.death === 'swept') this.poseSwept();
     else this.poseBack();
     this.standUp(dt);
     this.rig.root.scale.setScalar(Math.max(0.001, 1 - smoothstep(this.clock, sink, sink + 0.4)));
     this.soul?.update(dt);
     return this.clock < gone;
+  }
+
+  /** Torrado: o chapéu se quebra e o corpo escurece, parado na pose em que estava. */
+  private char() {
+    this.flash = 0;
+    if (this.hat) this.breakHat(this.hat);
+    this.material.color.set(CHARRED);
+  }
+
+  /** Treme um instante e desmancha de cima para baixo. */
+  private crumble(sink: number, gone: number) {
+    const { rig, clock, size } = this;
+    const k = smoothstep(clock, sink, sink + 0.3);
+    rig.root.rotation.z = Math.sin(clock * 60) * 0.02 * smoothstep(clock, 0.3, sink);
+    const wide = (1 + 0.25 * k) * (1 - smoothstep(clock, gone - 0.25, gone));
+    rig.root.scale.set(Math.max(GONE, wide), Math.max(GONE, 1 - 0.95 * k), Math.max(GONE, wide));
+    if (clock >= sink && !this.hasLanded) {
+      this.hasLanded = true;
+      for (const height of [0.25, 0.7, 1.15]) {
+        const at = this.root.localToWorld(new Vector3(0, height, 0.1));
+        this.world.particles.burst(at, {
+          colors: ASH,
+          count: this.world.calm ? 2 : 11,
+          speed: 0.8 * size,
+          lift: 1.3,
+          size: 0.085 * size,
+        });
+      }
+    }
+    return clock < gone;
+  }
+
+  /** Sobe girando por cima do cortador e cai de costas mais à frente, onde perde a cabeça. */
+  private poseSwept() {
+    const { rig, clock, body } = this;
+    const { time, far, high, middle } = SWEPT;
+    const k = Math.min(1, clock / time);
+    const air = 1 - k;
+    const { bones } = rig;
+    for (const side of ['left', 'right'] as const) {
+      const way = side === 'left' ? 1 : -1;
+      const flail = Math.sin(clock * 26 + way) * air;
+      bones[`${side}Thigh`].rotation.set(-0.5 * air + 0.4 * flail, 0, 0.12 * way);
+      bones[`${side}Shin`].rotation.set(0.6 * air, 0, 0);
+      bones[`${side}Arm`].rotation.set(-0.3 - 0.8 * air, 0, (0.5 + 0.4 * flail) * way);
+    }
+    bones.torso.rotation.set(-0.12, 0, 0);
+    // uma cambalhota inteira e mais um quarto de volta, até ficar deitado
+    const angle = -(TAU + 1.5) * k;
+    const center = middle * Math.sin(Math.PI * k);
+    rig.root.rotation.x = angle;
+    rig.root.position.y = high * 4 * k * air + center * (1 - Math.cos(angle)) + body.lying * k;
+    rig.root.position.z = -center * Math.sin(angle);
+    this.root.position.x = this.fellAt + far * k;
+    this.lieDown(k);
+    this.toppled = k;
+    if (k < 1 || this.hasLanded) return;
+    this.hasLanded = true;
+    this.land(this.root.position, 'fall');
+    this.dropHead('back');
   }
 
   /** Dobra as pernas, fica um instante de joelhos e tomba de frente. */
@@ -640,7 +715,7 @@ export class ZombieActor {
       velocity: new Vector3(way * dice.range(0.35, 0.7), 2.3, dice.range(0.35, 0.65)),
       spin: new Vector3(dice.range(-1, 1), dice.range(-2, 2), -way * dice.range(4, 7)),
       rest: part.rest * this.size,
-      life: DEATH_TIME[death].gone,
+      life: DEATH_TIME[this.death].gone - this.clock,
     });
   }
 

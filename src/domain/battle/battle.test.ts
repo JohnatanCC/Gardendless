@@ -870,6 +870,47 @@ describe('zumbi-porta', () => {
   });
 });
 
+describe('como cada um caiu', () => {
+  const causes = (battle: Battle) => {
+    const seen: string[] = [];
+    battle.events.on('zombieDied', ({ cause }) => seen.push(cause));
+    return seen;
+  };
+
+  it('diz se foi um golpe, uma explosão ou o cortador', () => {
+    const shooting = start();
+    const byShot = causes(shooting);
+    shooting.plant('tiro', at(0));
+    run(shooting, 30);
+    expect(byShot).toEqual(['hit']);
+
+    const mined = start({ waves: [{ at: 12, zombies: ['zumbi'] }] });
+    const byMine = causes(mined);
+    mined.plant('mina', at(6));
+    run(mined, 40);
+    expect(byMine).toEqual(['blast']);
+
+    const open = start();
+    const byMower = causes(open);
+    run(open, 60);
+    expect(byMower).toEqual(['mower']);
+  });
+
+  it('só a última onda enorme é a final', () => {
+    const battle = start({
+      waves: [
+        { at: 1, zombies: ['zumbi'], huge: true },
+        { at: 2, zombies: ['zumbi'] },
+        { at: 3, zombies: ['zumbi'], huge: true },
+      ],
+    });
+    const finals: boolean[] = [];
+    battle.events.on('hugeWave', ({ last }) => finals.push(last));
+    run(battle, 4);
+    expect(finals).toEqual([false, true]);
+  });
+});
+
 describe('pá', () => {
   it('arranca a planta, libera o quadrado e não devolve o sol', () => {
     const battle = start();

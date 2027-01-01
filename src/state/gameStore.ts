@@ -41,6 +41,8 @@ interface SessionState {
   speech: Speech | null;
   /** Retrato de cada espécie, tirado do modelo 3D. */
   portraits: Record<string, string>;
+  /** As plantas de corpo inteiro, para a que está na mão durante uma fase. */
+  figures: Record<string, string>;
 }
 
 interface GameActions {
@@ -52,6 +54,7 @@ interface GameActions {
   setAction(plantId: string, action: PlantAction): void;
   setSpeech(speech: Speech | null): void;
   setPortrait(speciesId: string, image: string): void;
+  setFigure(speciesId: string, image: string): void;
 }
 
 export type GameState = SavedState & SessionState & GameActions;
@@ -88,6 +91,7 @@ export const useGame = create<GameState>()(
       actions: {},
       speech: null,
       portraits: {},
+      figures: {},
 
       select: (selectedId) => set({ selectedId }),
       movePlant: (plantId, cell) =>
@@ -111,6 +115,8 @@ export const useGame = create<GameState>()(
       setSpeech: (speech) => set({ speech }),
       setPortrait: (speciesId, image) =>
         set(({ portraits }) => ({ portraits: { ...portraits, [speciesId]: image } })),
+      setFigure: (speciesId, image) =>
+        set(({ figures }) => ({ figures: { ...figures, [speciesId]: image } })),
     }),
     {
       name: 'gardendless',

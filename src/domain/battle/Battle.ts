@@ -9,6 +9,7 @@ import type {
   BattleStatus,
   BeltCard,
   Burrow,
+  DeathCause,
   Mower,
   PlantAttack,
   PlantInBattle,
@@ -298,7 +299,10 @@ export class Battle {
     const { waves } = this.level;
     while (this.nextWave < waves.length && waves[this.nextWave].at <= this.time) {
       const wave = waves[this.nextWave++];
-      if (wave.huge) this.events.emit('hugeWave', null);
+      if (wave.huge) {
+        const last = !waves.slice(this.nextWave).some(({ huge }) => huge);
+        this.events.emit('hugeWave', { last });
+      }
       wave.zombies.forEach((id, i) => this.spawn(id, i));
     }
   }
@@ -462,7 +466,7 @@ export class Battle {
     this.zombies
       .filter(({ flying, stats }) => !flying && !stats.shield)
       .filter((zombie) => zombie.row === row && Math.abs(zombie.x - col) <= BLAST_REACH)
-      .forEach((zombie) => this.hurt(zombie, damage));
+      .forEach((zombie) => this.hurt(zombie, damage, 'blast'));
     this.events.emit('changed', null);
   }
 
@@ -569,7 +573,7 @@ export class Battle {
     });
   }
 
-  private hurt(zombie: ZombieInBattle, damage: number) {
+  private hurt(zombie: ZombieInBattle, damage: number, cause: DeathCause = 'hit') {
     if (zombie.flying) {
       Object.assign(zombie, { flying: false, resting: POP_REST });
       this.events.emit('popped', { zombieId: zombie.id });
@@ -577,12 +581,12 @@ export class Battle {
     }
     zombie.health -= damage;
     if (zombie.health > 0) this.events.emit('zombieHurt', { zombieId: zombie.id });
-    else this.kill(zombie);
+    else this.kill(zombie, cause);
   }
 
-  private kill(zombie: ZombieInBattle) {
+  private kill(zombie: ZombieInBattle, cause: DeathCause) {
     this.zombies = this.zombies.filter((other) => other !== zombie);
-    this.events.emit('zombieDied', { zombieId: zombie.id });
+    this.events.emit('zombieDied', { zombieId: zombie.id, cause });
   }
 
   // ---------- zumbis
@@ -711,7 +715,7 @@ export class Battle {
         mower.running = true;
         this.events.emit('mowerStarted', mower);
       }
-      reached.forEach((zombie) => this.kill(zombie));
+      reached.forEach((zombie) => this.kill(zombie, 'mower'));
       return mower.x < this.map.grid.cols + 0.5;
     });
   }

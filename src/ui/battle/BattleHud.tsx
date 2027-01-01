@@ -6,6 +6,8 @@ import { useGame } from '@/state/gameStore';
 import { playLevel } from '@/state/playLevel';
 import { useWorldEvent } from '@/state/worldContext';
 import { WoodButton } from '../WoodButton';
+import { HeldCard } from './HeldCard';
+import { Opening } from './Opening';
 import { Panel } from './Panel';
 import { BeltBar } from './BeltBar';
 import { SeedBar } from './SeedBar';
@@ -15,13 +17,15 @@ import './battle.css';
 
 /** Tudo o que fica por cima do gramado durante uma fase. */
 export function BattleHud({ battle }: { battle: Battle }) {
-  const { paused, status, hugeWaves, card, digging, plants, loadFailed } = useBattle();
+  const { paused, status, hugeWaves, lastWave, card, digging, plants, loadFailed } = useBattle();
   const playing = status === 'playing' && !loadFailed;
   const choosing = status === 'choosing';
   const isFirstMove = playing && !plants.length && battle.time < 20;
   return (
     <>
       <SunLayer battle={battle} />
+      {playing && <Opening battle={battle} />}
+      {playing && card && !paused && <HeldCard speciesId={card} />}
       {battle.level.conveyor ? (
         <BeltBar battle={battle} />
       ) : (
@@ -37,7 +41,7 @@ export function BattleHud({ battle }: { battle: Battle }) {
       {digging && playing && <p className="battle-hint">Clique na planta que quer arrancar</p>}
       {hugeWaves > 0 && playing && (
         <p className="battle-alert" key={hugeWaves} role="alert">
-          Uma onda enorme de zumbis!
+          {lastWave ? 'Onda final!' : 'Uma onda enorme de zumbis!'}
         </p>
       )}
       {playing && paused && <PausePanel />}
@@ -137,7 +141,7 @@ function EndPanel({ battle }: { battle: Battle }) {
   const won = battle.status === 'won';
   const next = won ? levelAfter(battle.level.id) : undefined;
   return (
-    <Panel title={won ? 'Você venceu!' : 'Os zumbis chegaram à casa!'}>
+    <Panel title={won ? 'Você venceu!' : 'Os zumbis chegaram à casa!'} late>
       <div className="battle-panel__buttons">
         {next && (
           <WoodButton name="Próxima" theme="green" onClick={() => playLevel(next.id)}>

@@ -29,6 +29,8 @@ interface BattleState {
   hand: readonly string[];
   /** Quantas ondas enormes já começaram. */
   hugeWaves: number;
+  /** A onda enorme que está chegando é a última. */
+  lastWave: boolean;
   /** Os zumbis não baixaram, então a fase não tem como começar. */
   loadFailed: boolean;
 
@@ -56,6 +58,7 @@ const NOTHING = {
   digging: false,
   paused: false,
   hugeWaves: 0,
+  lastWave: false,
   loadFailed: false,
 } as const;
 
@@ -86,7 +89,9 @@ export const useBattle = create<BattleState>()((set, get) => ({
         status: battle.status,
       });
     });
-    battle.events.on('hugeWave', () => set(({ hugeWaves }) => ({ hugeWaves: hugeWaves + 1 })));
+    battle.events.on('hugeWave', ({ last }) =>
+      set(({ hugeWaves }) => ({ hugeWaves: hugeWaves + 1, lastWave: last })),
+    );
     battle.events.on('finished', ({ won }) => {
       if (won) useProgress.getState().markWon(levelId);
     });

@@ -248,6 +248,48 @@
   }
 }
 
+.battle-opening {
+  position: fixed;
+  left: 50%;
+  top: 38%;
+  margin: 0;
+  font-size: clamp(40px, 8vw, 92px);
+  white-space: nowrap;
+  color: #ffe25a;
+  -webkit-text-stroke: 10px #2a1710;
+  paint-order: stroke fill;
+  pointer-events: none;
+  translate: -50% -50%;
+  animation: battle-opening 0.75s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes battle-opening {
+  0% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  25%,
+  78% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.12;
+  }
+}
+.held-card {
+  position: fixed;
+  left: 0;
+  top: 0;
+  opacity: 0.72;
+  pointer-events: none;
+}
+@media (hover: none) {
+  .held-card {
+    display: none;
+  }
+}
+
 /* ---------- pausa e fim ---------- */
 .battle-panel {
   position: fixed;
@@ -267,6 +309,19 @@
   border-radius: 22px;
   box-shadow: 0 9px 0 #a07c46;
   animation: pop 0.25s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.battle-panel--late {
+  animation: panel-late 0.35s 1.9s both;
+}
+.battle-panel--late .battle-panel__card {
+  animation-delay: 1.9s;
+  animation-fill-mode: both;
+}
+@keyframes panel-late {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
 }
 .battle-panel h2 {
   margin: 0 0 20px;
@@ -623,6 +678,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .battle-alert,
+  .battle-opening,
   .belt__card,
   .battle-panel__card,
   .chooser {

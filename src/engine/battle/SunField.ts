@@ -32,7 +32,7 @@ import type { Frame } from '../frame';
 const SKY_HEIGHT = 5.5;
 const SKY_TIME = 3;
 const HOP_TIME = 0.7;
-const FLY_TIME = 0.48;
+export const SUN_FLIGHT = 0.48;
 /** Raio da bola. */
 const SIZE = 0.26;
 /** Bem mais do que cabe no gramado de uma vez. */
@@ -174,7 +174,7 @@ export class SunField {
     }
     this.flights = this.flights.filter((flight) => {
       flight.clock += dt;
-      const k = Math.min(1, flight.clock / FLY_TIME);
+      const k = Math.min(1, flight.clock / SUN_FLIGHT);
       flight.sun.spot.lerpVectors(flight.from, flight.to, k * k);
       if (k < 1) this.draw(flight.sun, SIZE * (1 - 0.35 * k), 1);
       return k < 1;

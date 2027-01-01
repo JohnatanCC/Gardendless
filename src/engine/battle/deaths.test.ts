@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createRandom } from '@/core/random';
-import { pickDeath, SOUL_ODDS, type Death } from './deaths';
+import { deathBy, pickDeath, SOUL_ODDS, type Death } from './deaths';
 
 describe('morte do zumbi', () => {
   it('sorteia as três, com a da alma bem mais rara', () => {
     const random = createRandom(7);
-    const seen: Record<Death, number> = { knees: 0, back: 0, soul: 0 };
+    const seen: Record<Death, number> = { knees: 0, back: 0, soul: 0, ash: 0, swept: 0 };
     const total = 12000;
     for (let i = 0; i < total; i++) seen[pickDeath(random)]++;
 
@@ -13,6 +13,15 @@ describe('morte do zumbi', () => {
     expect(seen.soul).toBeGreaterThan(0);
     expect(seen.soul * 3).toBeLessThan(Math.min(seen.knees, seen.back));
     expect(seen.knees / seen.back).toBeCloseTo(1, 0);
+  });
+
+  it('a explosão sempre torra e o cortador sempre arremessa', () => {
+    const random = createRandom(7);
+    for (let i = 0; i < 50; i++) {
+      expect(deathBy('blast', random, ['knees'])).toBe('ash');
+      expect(deathBy('mower', random, ['knees'])).toBe('swept');
+      expect(['knees', 'soul']).toContain(deathBy('hit', random, ['knees']));
+    }
   });
 
   it('só usa os jeitos que o corpo dele permite', () => {

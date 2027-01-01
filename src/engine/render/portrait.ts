@@ -25,11 +25,32 @@ const PITCH = MathUtils.degToRad(8);
  * dela sem precisar de imagem separada. Só funciona antes de a planta brotar.
  */
 export function takePortrait(renderer: WebGLRenderer, actor: PlantActor): string {
-  const { portrait } = actor.species.card;
+  const { face, size } = actor.species.card.portrait;
+  return photographPlant(renderer, actor, face, size);
+}
+
+/** Largura de mundo que aparece na foto de corpo inteiro. Os pés ficam a `FIGURE.feet` do topo, de 0 a 1. */
+export const FIGURE = { size: 2.2, feet: 0.88 };
+
+/** A planta inteira, na mesma pose do retrato. */
+export function takeFigure(renderer: WebGLRenderer, actor: PlantActor): string {
+  return photographPlant(renderer, actor, [0, (FIGURE.feet - 0.5) * FIGURE.size, 0], FIGURE.size);
+}
+
+function photographPlant(
+  renderer: WebGLRenderer,
+  actor: PlantActor,
+  middle: readonly [number, number, number],
+  size: number,
+) {
   const parent = actor.root.parent;
-  const undoPose = actor.strikePose(portrait);
-  const face = actor.root.localToWorld(new Vector3(...portrait.face));
-  const image = photograph(renderer, actor.root, face, portrait.size);
+  const undoPose = actor.strikePose(actor.species.card.portrait);
+  const image = photograph(
+    renderer,
+    actor.root,
+    actor.root.localToWorld(new Vector3(...middle)),
+    size,
+  );
   undoPose();
   if (parent) parent.add(actor.root);
   else actor.root.removeFromParent();

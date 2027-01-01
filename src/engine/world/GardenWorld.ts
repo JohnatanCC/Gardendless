@@ -9,9 +9,11 @@ import type { PlantActor } from '../actors/PlantActor';
 import { AudioEngine } from '../audio/AudioEngine';
 import { BattleStage } from '../battle/BattleStage';
 import { BATTLE_LEAN, NO_LEAN, type Lean } from '../battle/lean';
+import { Blasts } from '../effects/Blasts';
 import { GlowLights } from '../effects/GlowLights';
 import { ParticleSystem } from '../effects/ParticleSystem';
 import { ProjectileSystem } from '../effects/ProjectileSystem';
+import { Quake } from '../effects/Quake';
 import type { Frame, Uniform } from '../frame';
 import { InteractionSystem, type InteractionDefinition } from '../interactions/InteractionSystem';
 import { Pool } from '../pool/Pool';
@@ -51,6 +53,8 @@ export class GardenWorld {
   readonly pointer = new PointerWatcher();
   readonly projectiles = new ProjectileSystem();
   readonly lights = new GlowLights();
+  readonly blasts = new Blasts(this);
+  readonly quake: Quake;
   readonly planted: PlantedMask;
   readonly pool: Pool;
   readonly shadows: GroundShadows;
@@ -73,6 +77,7 @@ export class GardenWorld {
     { interactions, calm = false, battle = null }: WorldOptions,
   ) {
     this.calm = calm;
+    this.quake = new Quake({ calm });
     this.lean = battle ? BATTLE_LEAN : NO_LEAN;
     this.planted = new PlantedMask(map.grid);
     this.pool = new Pool(map, this.time);
@@ -83,6 +88,7 @@ export class GardenWorld {
       this.shadows.object,
       this.projectiles.object,
       this.particles.object,
+      this.blasts.object,
       this.lights.object,
     );
     this.battle = battle && new BattleStage(this, battle);
@@ -140,6 +146,8 @@ export class GardenWorld {
     this.projectiles.update(frame);
     this.projectiles.castShadows(this.shadows, this.lean);
     this.particles.update(frame);
+    this.blasts.update(frame);
+    this.quake.update(dt);
     this.lights.update();
     this.events.emit('frame', frame);
   }

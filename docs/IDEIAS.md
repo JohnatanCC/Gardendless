@@ -50,6 +50,10 @@ cortador de grama. A Carnívora não o engole e a Batata-mina não o pega **(sug
 Antes da fase, a névoa recua e os zumbis que vêm aí esperam na calçada. Todo tipo aparece pelo menos uma vez, e mais
 uma a cada 5 que vêm na fase, até 5 **(sugestão)**. Quando o jogo começa, a névoa volta a cobrir a calçada.
 
+A fase abre com "Preparar, apontar, plantar!", avisa a **onda final** e, na vitória, solta papel picado antes do painel. A
+planta escolhida acompanha o mouse. A mina deixa o zumbi torrado, que se desfaz em cinzas, e o cortador arremessa quem
+pega **(sugestão)**.
+
 A **pá** arranca uma planta do gramado e não devolve o sol, como no primeiro jogo **(não devolver é sugestão)**.
 
 O **almanaque** tem uma página por planta e por zumbi, com o personagem vivo em 3D. As plantas ficam no jardim, com a

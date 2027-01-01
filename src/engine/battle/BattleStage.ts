@@ -1,5 +1,6 @@
 import { Group, Vector3 } from 'three';
 import type { Battle } from '@/domain/battle/Battle';
+import { cellCenter } from '@/domain/grid';
 import type { Frame } from '../frame';
 import type { GardenWorld } from '../world/GardenWorld';
 import { MowerActor } from './MowerActor';
@@ -11,6 +12,7 @@ import type { ZombieLook } from './ZombieRig';
 
 /** Do pé do gigante até onde o tronco bate. */
 const SMASH_AHEAD = 1;
+const CONFETTI = ['#ffd23e', '#ff6fa8', '#4fc6de', '#8ed84a', '#ffffff'];
 
 /** O corpo de cada tipo de zumbi da fase. */
 export type LookOf = (zombieId: string) => ZombieLook;
@@ -64,10 +66,12 @@ export class BattleStage {
       events.on('popped', ({ zombieId }) => this.zombies.get(zombieId)?.pop()),
       events.on('vaulting', ({ zombieId }) => this.zombies.get(zombieId)?.vault()),
       events.on('zombieHurt', ({ zombieId }) => this.zombies.get(zombieId)?.hurt()),
-      events.on('zombieDied', ({ zombieId }) => {
+      events.on('zombieDied', ({ zombieId, cause }) => {
         const zombie = this.dismiss(zombieId);
-        zombie?.fall();
-        if (zombie) this.say('fall', zombie.root.position);
+        zombie?.fall(cause);
+        // o arremessado só faz barulho quando chega ao chão
+        if (zombie && cause === 'hit') this.say('fall', zombie.root.position);
+        if (cause === 'mower') this.world.quake.kick(0.04);
       }),
       events.on('caught', ({ plantId, zombieId }) => {
         const plant = this.world.actor(plantId);
@@ -82,8 +86,9 @@ export class BattleStage {
       events.on('stabbed', ({ plantId }) => this.world.actor(plantId)?.cue('stabbed')),
       events.on('mowerStarted', ({ row }) => this.say('mower', this.mowers.get(row)?.position)),
       events.on('bitten', ({ plantId, left }) => this.bitten(plantId, left)),
+      events.on('plantEaten', ({ plantId }) => this.eaten(plantId)),
       events.on('smashing', ({ zombieId }) => this.zombies.get(zombieId)?.smash()),
-      events.on('smashed', ({ zombieId, plantId }) => this.smashed(zombieId, plantId)),
+      events.on('smashed', ({ zombieId }) => this.smashed(zombieId)),
       events.on('dugUp', ({ cell }) => {
         this.shovel.dig(cell);
         this.say('dig', this.shovel.root.position);
@@ -154,27 +159,54 @@ export class BattleStage {
     });
   }
 
-  /** O tronco caiu: poeira no chão e, se havia planta, o que sobrou dela para todo lado. */
-  private smashed(zombieId: string, plantId: string | null) {
+  /** O tronco caiu: poeira no chão e a tela treme. */
+  private smashed(zombieId: string) {
     const zombie = this.zombies.get(zombieId);
     if (!zombie) return;
-    const plant = plantId ? this.world.actor(plantId) : undefined;
     const at = zombie.root.position.clone();
     at.x -= SMASH_AHEAD;
     zombie.land(at);
+    this.world.quake.kick(0.07);
+  }
+
+  /** O que sobrou da planta voa para todo lado. */
+  private eaten(plantId: string) {
+    const plant = this.world.actor(plantId);
     if (!plant) return;
-    this.world.particles.burst(at, {
-      colors: plant.crumbs,
-      count: this.world.calm ? 4 : 22,
-      speed: 2,
-      lift: 2.6,
-      size: 0.08,
-    });
+    const { x, z } = plant.position;
+    for (const height of [0.25, 0.65]) {
+      this.world.particles.burst(this.world.lean.apply(new Vector3(x, height, z)), {
+        colors: plant.crumbs,
+        count: this.world.calm ? 3 : 13,
+        speed: 1.9,
+        lift: 2.4,
+        size: 0.085,
+      });
+    }
   }
 
   private finish(won: boolean) {
     // a vitória tem música própria
     if (!won) return this.say('lose');
     for (const plant of this.world.readyActors) if (plant.isIdle) plant.perform('happy');
+    this.celebrate();
+  }
+
+  /** Papel picado saindo do gramado inteiro. */
+  private celebrate() {
+    const { grid } = this.rules.map;
+    for (let i = 0; i < (this.world.calm ? 2 : 14); i++) {
+      this.world.scheduler.after(i * 0.13, () => {
+        const col = (i * 5) % grid.cols;
+        const { x, z } = cellCenter(grid, { col, row: i % grid.rows });
+        this.world.particles.burst(this.world.lean.apply(new Vector3(x, 0.4, z)), {
+          colors: CONFETTI,
+          count: 15,
+          speed: 1.5,
+          lift: 5.5,
+          size: 0.085,
+        });
+      });
+    }
   }
 }
