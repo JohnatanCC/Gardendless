@@ -63,6 +63,7 @@ export class BattleStage {
         this.world.actor(plantId)?.cue(high ? 'aimedHigh' : 'aimedLow'),
       ),
       events.on('blocked', ({ zombieId }) => this.zombies.get(zombieId)?.block()),
+      events.on('balloonHurt', ({ zombieId }) => this.zombies.get(zombieId)?.dentBalloon()),
       events.on('popped', ({ zombieId }) => this.zombies.get(zombieId)?.pop()),
       events.on('vaulting', ({ zombieId }) => this.zombies.get(zombieId)?.vault()),
       events.on('throwing', ({ zombieId }) => this.zombies.get(zombieId)?.throwRider()),
@@ -70,12 +71,14 @@ export class BattleStage {
         const from = this.zombies.get(zombieId)?.letGo();
         if (from) this.zombies.get(riderId)?.flyFrom(from);
       }),
-      events.on('zombieHurt', ({ zombieId }) => this.zombies.get(zombieId)?.hurt()),
+      events.on('zombieHurt', ({ zombieId, cause }) =>
+        this.zombies.get(zombieId)?.hurt(cause === 'drain' || cause === 'burn'),
+      ),
       events.on('zombieDied', ({ zombieId, cause }) => {
         const zombie = this.dismiss(zombieId);
         zombie?.fall(cause);
         // o arremessado só faz barulho quando chega ao chão
-        if (zombie && cause === 'hit') this.say('fall', zombie.root.position);
+        if (zombie && (cause === 'hit' || cause === 'burn')) this.say('fall', zombie.root.position);
         if (cause === 'mower') this.world.quake.kick(0.04);
       }),
       events.on('caught', ({ plantId, zombieId }) => {
@@ -86,6 +89,11 @@ export class BattleStage {
       events.on('digested', ({ plantId }) => this.world.actor(plantId)?.cue('digested')),
       events.on('armed', ({ plantId }) => this.world.actor(plantId)?.cue('armed')),
       events.on('exploded', ({ plantId }) => this.world.actor(plantId)?.cue('exploded')),
+      events.on('drained', ({ plantId, zombieIds, full }) => {
+        const chests = zombieIds.flatMap((id) => this.zombies.get(id)?.chest() ?? []);
+        this.world.actor(plantId)?.drain(chests, full);
+      }),
+      events.on('fading', ({ plantId }) => this.world.actor(plantId)?.cue('fading')),
       events.on('burrowed', ({ plantId }) => this.world.actor(plantId)?.cue('burrowed')),
       events.on('surfaced', ({ plantId }) => this.world.actor(plantId)?.cue('surfaced')),
       events.on('stabbed', ({ plantId }) => this.world.actor(plantId)?.cue('stabbed')),

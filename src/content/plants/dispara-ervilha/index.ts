@@ -11,6 +11,7 @@ const sound = soundsIn(`${FOLDER}/sounds`);
 export const disparaErvilha: PlantSpecies = {
   id: 'dispara-ervilha',
   name: 'Dispara-ervilha',
+  family: 'pea',
   traits: ['pea'],
   habitat: { favorite: 'land', lives: ['land'] },
   about: 'Atira ervilhas em linha reta. É a atacante simples e barata, mas não passa por portas.',
@@ -24,7 +25,6 @@ export const disparaErvilha: PlantSpecies = {
   },
 
   card: {
-    colors: ['#ffe08a', '#e2a23c'],
     portrait: { face: [-0.02, 0.62, 0.2], size: 0.86, time: 0.3 },
   },
   closeUp: ({ tall }) =>

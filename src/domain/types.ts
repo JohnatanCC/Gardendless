@@ -13,8 +13,12 @@ export interface Grid {
 
 export type Terrain = 'land' | 'water';
 
+/** A que grupo ela pertence, pelo jeito de lutar. Define a cor do fundo do retrato (`content/families.ts`). */
+export type PlantFamily =
+  'pea' | 'fire' | 'explosive' | 'ice' | 'strength' | 'sun' | 'defense' | 'launcher' | 'piercing';
+
 /**
- * Família da planta. As interações são escritas para famílias, e não para plantas:
+ * O que ela é, para as interações, que são escritas para traços, e não para plantas:
  * toda "pea" é curiosa com toda "catapult", inclusive as que ainda vão chegar.
  */
 export type PlantTrait = 'pea' | 'catapult';

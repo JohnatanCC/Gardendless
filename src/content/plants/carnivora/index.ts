@@ -10,6 +10,7 @@ const sound = soundsIn(`${FOLDER}/sounds`);
 export const carnivora: PlantSpecies = {
   id: 'carnivora',
   name: 'Carnívora',
+  family: 'strength',
   traits: [],
   habitat: { favorite: 'land', lives: ['land'] },
   about:
@@ -24,7 +25,6 @@ export const carnivora: PlantSpecies = {
   },
 
   card: {
-    colors: ['#ffb36b', '#c2473f'],
     portrait: { face: [0.09, 0.65, 0.26], size: 0.96, time: 0.8 },
   },
   closeUp: ({ tall }) =>

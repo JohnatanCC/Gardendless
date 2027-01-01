@@ -12,6 +12,7 @@ const LAYERS = [1.07, 1, 0.76, 0.5];
 const KINDS = {
   fire: { layers: ['#2a1710', '#ff7a1c', '#ffd23e', '#fffbe0'], light: '#ffc46b', glow: 9 },
   ice: { layers: ['#0f3a4c', '#35b6d6', '#9eeaf5', '#f6ffff'], light: '#8fe4ff', glow: 3.5 },
+  ghost: { layers: ['#1d3a66', '#4f9fe0', '#b5e4ff', '#ffffff'], light: '#9fd8ff', glow: 3 },
 };
 export type BlastKind = keyof typeof KINDS;
 
@@ -45,7 +46,11 @@ export class Blasts {
   readonly object = new Group();
   private blasts: Blast[] = [];
   private readonly shape = burstShape();
-  private readonly paints = { fire: paintsOf('fire'), ice: paintsOf('ice') };
+  private readonly paints = {
+    fire: paintsOf('fire'),
+    ice: paintsOf('ice'),
+    ghost: paintsOf('ghost'),
+  };
 
   constructor(private readonly world: GardenWorld) {}
 

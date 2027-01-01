@@ -35,11 +35,9 @@ const flag = (at: number, group: Group): Wave => ({
   huge: true,
 });
 
-/** O sol que a fase dá sozinha: o do começo e, a cada `every` segundos, 25 do céu. */
-interface FreeSun {
-  start: number;
-  every: number;
-}
+/** Toda fase começa com o sol de um Girassol. Os segundos a mais antes da primeira onda são para ele render. */
+const STARTING_SUN = 50;
+const PREPARATION = 20;
 
 /**
  * Da fase 3 em diante chegam os zumbis que aguentam mais. A Noz ocupa a vaga da solar, e a Emaranhapulta,
@@ -73,12 +71,16 @@ const base = (number: number, waves: readonly Wave[]) => ({
   waves,
 });
 
-const dayGarden = (number: number, sun: FreeSun, waves: readonly Wave[]): BattleLevel => ({
-  ...base(number, waves),
+/** `every` são os segundos entre um sol do céu, de 25, e o seguinte. O `at` das ondas conta depois do preparo. */
+const dayGarden = (number: number, every: number, waves: readonly Wave[]): BattleLevel => ({
+  ...base(
+    number,
+    waves.map((each) => ({ ...each, at: each.at + PREPARATION })),
+  ),
   cards: EVERY_PLANT,
   slots: CARD_SLOTS,
-  startingSun: sun.start,
-  skySun: { amount: 25, every: sun.every },
+  startingSun: STARTING_SUN,
+  skySun: { amount: 25, every },
 });
 
 /** Fase de esteira: nada de sol nem de escolha, as plantas vêm sozinhas. */
@@ -94,11 +96,11 @@ const beltGarden = (number: number, conveyor: Conveyor, waves: readonly Wave[]):
  * Todas as fases, na ordem. Cada uma apresenta no máximo um zumbi novo, e o padrão é sempre o mais comum:
  * 2 zumbinho, 3 vaso, 4 balão, 5 gigante como chefão, 6 saltador, 7 balde, 8 porta. Da 9 em diante eles se misturam,
  * e a 10 fecha com quatro bandeiras e dois gigantes.
- * O sol sobe junto, medido por simulação: `content.test.ts` acusa se faltar ou sobrar demais, se quem joga
- * devagar perde quase sempre e se a última fase fica fácil.
+ * O sol do céu cai mais depressa na 1, para aprender, e nas difíceis. Foi medido por simulação: `content.test.ts`
+ * acusa se faltar ou sobrar demais, se quem joga devagar perde quase sempre e se a última fase fica fácil.
  */
 export const LEVELS: readonly BattleLevel[] = [
-  dayGarden(1, { start: 200, every: 7 }, [
+  dayGarden(1, 4, [
     wave(22, { padrao: 1 }),
     wave(40, { padrao: 1 }),
     wave(55, { padrao: 1 }),
@@ -107,7 +109,7 @@ export const LEVELS: readonly BattleLevel[] = [
     wave(95, { padrao: 2 }),
     flag(112, { padrao: 5 }),
   ]),
-  dayGarden(2, { start: 200, every: 7 }, [
+  dayGarden(2, 5, [
     wave(20, { padrao: 1 }),
     wave(36, { padrao: 1 }),
     wave(50, { padrao: 2 }),
@@ -117,7 +119,7 @@ export const LEVELS: readonly BattleLevel[] = [
     wave(102, { padrao: 3 }),
     flag(120, { padrao: 6, zumbinho: 2 }),
   ]),
-  dayGarden(3, { start: 200, every: 6 }, [
+  dayGarden(3, 5, [
     wave(20, { padrao: 1 }),
     wave(35, { padrao: 1, zumbinho: 2 }),
     wave(49, { padrao: 1, vaso: 1 }),
@@ -128,7 +130,7 @@ export const LEVELS: readonly BattleLevel[] = [
     wave(120, { padrao: 2, zumbinho: 2, vaso: 2 }),
     flag(138, { padrao: 5, zumbinho: 2, vaso: 4 }),
   ]),
-  dayGarden(4, { start: 325, every: 5 }, [
+  dayGarden(4, 4, [
     wave(19, { padrao: 1 }),
     wave(33, { padrao: 1, zumbinho: 2 }),
     wave(46, { padrao: 2, vaso: 1 }),
@@ -140,7 +142,7 @@ export const LEVELS: readonly BattleLevel[] = [
     wave(125, { padrao: 4, vaso: 3 }),
     flag(143, { padrao: 5, zumbinho: 1, vaso: 4, balao: 2 }),
   ]),
-  dayGarden(5, { start: 325, every: 4 }, [
+  dayGarden(5, 3.5, [
     wave(18, { padrao: 1 }),
     wave(30, { padrao: 2 }),
     wave(42, { padrao: 2, vaso: 1 }),
@@ -154,7 +156,7 @@ export const LEVELS: readonly BattleLevel[] = [
     wave(148, { padrao: 4, zumbinho: 2, vaso: 3 }),
     flag(166, { padrao: 7, vaso: 5, gigante: 1 }),
   ]),
-  dayGarden(6, { start: 400, every: 5 }, [
+  dayGarden(6, 3.5, [
     wave(19, { padrao: 1 }),
     wave(32, { saltador: 1 }),
     wave(45, { padrao: 2, zumbinho: 1 }),
@@ -166,7 +168,7 @@ export const LEVELS: readonly BattleLevel[] = [
     wave(124, { padrao: 3, vaso: 2, saltador: 2 }),
     flag(142, { padrao: 6, zumbinho: 2, vaso: 4, saltador: 3 }),
   ]),
-  dayGarden(7, { start: 350, every: 5 }, [
+  dayGarden(7, 3.5, [
     wave(19, { padrao: 1 }),
     wave(32, { padrao: 2, zumbinho: 1 }),
     wave(45, { padrao: 1, balde: 1 }),
@@ -178,7 +180,7 @@ export const LEVELS: readonly BattleLevel[] = [
     wave(125, { padrao: 3, saltador: 1, balde: 2 }),
     flag(143, { padrao: 6, zumbinho: 2, vaso: 2, balde: 4 }),
   ]),
-  dayGarden(8, { start: 550, every: 4 }, [
+  dayGarden(8, 3, [
     wave(18, { padrao: 2 }),
     wave(30, { padrao: 1, saltador: 1 }),
     wave(42, { padrao: 2, porta: 1 }),
@@ -191,7 +193,7 @@ export const LEVELS: readonly BattleLevel[] = [
     wave(136, { padrao: 4, vaso: 1, balde: 1, porta: 1 }),
     flag(154, { padrao: 6, zumbinho: 2, saltador: 1, vaso: 1, balde: 1, porta: 1, balao: 1 }),
   ]),
-  dayGarden(9, { start: 550, every: 4 }, [
+  dayGarden(9, 2.5, [
     wave(18, { padrao: 2 }),
     wave(30, { padrao: 2, vaso: 1 }),
     wave(42, { padrao: 2, saltador: 1, vaso: 1 }),

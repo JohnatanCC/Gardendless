@@ -11,6 +11,7 @@ const sound = soundsIn(`${FOLDER}/sounds`);
 export const duplaervilha: PlantSpecies = {
   id: 'duplaervilha',
   name: 'Duplaervilha',
+  family: 'pea',
   traits: ['pea'],
   habitat: { favorite: 'land', lives: ['land'] },
   about: 'Solta duas ervilhas por ataque, uma logo atrás da outra. Também não passa por portas.',
@@ -31,7 +32,6 @@ export const duplaervilha: PlantSpecies = {
   },
 
   card: {
-    colors: ['#ffb3a0', '#d9583f'],
     portrait: { face: [-0.06, 0.6, 0.17], size: 0.86, time: 0.3 },
   },
   closeUp: ({ tall }) =>

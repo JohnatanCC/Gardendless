@@ -56,6 +56,8 @@ const ICY = new Color('#62c4ee');
 const WARM = new Color('#ffffff');
 const CHILLED = 0.5;
 const RAGE = new MeshBasicMaterial({ color: '#ff3b2e' });
+/** Altura do meio do corpo em um zumbi de tamanho 1. */
+const CHEST = 0.72;
 /** Segundos que ele leva para cair do balão e para se recompor. */
 const DROP_TIME = 0.32;
 const LANDING_TIME = 0.5;
@@ -97,6 +99,8 @@ export class ZombieActor {
   private flash = 0;
   /** Tranco para trás de cada golpe. */
   private recoil = 0;
+  /** Quanto o balão está amassado, de 1 a 0. */
+  private dent = 0;
   private hasArm = true;
   /** Segundos desde que começou a erguer o tronco. */
   private smashing: number | null = null;
@@ -159,9 +163,10 @@ export class ZombieActor {
     else this.updateWalk(0);
   }
 
-  hurt() {
-    this.flash = 1;
-    this.recoil = 1;
+  /** `soft` é de quem perde vida aos poucos: ele clareia, mas não leva tranco. */
+  hurt(soft = false) {
+    this.flash = soft ? 0.6 : 1;
+    if (!soft) this.recoil = 1;
     const { health, stats } = this.zombie;
     const bodyHealth = stats.hat?.breaksAt ?? stats.health;
     if (this.hat && health <= bodyHealth) this.breakHat(this.hat);
@@ -224,6 +229,12 @@ export class ZombieActor {
   block() {
     this.knock = 1;
     this.world.sound('door', this.root.position);
+  }
+
+  /** O balão levou um golpe e aguentou: amassa, treme e volta. */
+  dentBalloon() {
+    this.dent = 1;
+    this.world.sound('dent', this.root.position);
   }
 
   /** O balão estoura e ele despenca. */
@@ -448,7 +459,10 @@ export class ZombieActor {
     bones.head.rotation.set(-0.06 * late, 0.08 * late, 0.05 * late);
     bones.jaw.rotation.x = -0.03 * (1 + late);
     // o balão fica quase parado; quem balança embaixo dele é o zumbi
-    balloon?.rotation.set(-0.05 * swing, 0, -0.06 * swing);
+    this.dent = damp(this.dent, 0, 5, dt);
+    const squash = this.dent * Math.cos((1 - this.dent) * 14) * 0.24;
+    balloon?.scale.set(1 + squash, 1 - squash, 1 + squash);
+    balloon?.rotation.set(-0.05 * swing, 0, -0.06 * swing + 0.2 * this.dent);
     bones.hips.rotation.set(0.12 + 0.05 * late, 0, 0);
     for (const side of ['left', 'right'] as const) {
       const way = side === 'left' ? 1 : -1;
@@ -568,6 +582,11 @@ export class ZombieActor {
     this.ice = null;
     shatterIce(this.world, this.root.position, this.body.shadow * this.size);
     this.world.sound('crack', this.root.position);
+  }
+
+  /** O meio do corpo, no mundo. */
+  chest() {
+    return this.root.localToWorld(new Vector3(0, CHEST, 0));
   }
 
   /** Um pontinho de luz em volta do corpo, que sobe ou desce. */

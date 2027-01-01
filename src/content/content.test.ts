@@ -9,6 +9,7 @@ import type { BattleLevel, Wave } from '@/domain/battle/types';
 import { BATTLE_SOUNDS } from './battle/sounds';
 import { INTERACTION_SOUNDS, INTERACTIONS } from './interactions';
 import { CARD_SLOTS, LEVELS, suggestedCards } from './levels';
+import { FAMILIES } from './families';
 import { getSpecies, PLANTS } from './plants';
 import { getScenario, SCENARIOS } from './scenarios';
 import { getZombie, ZOMBIES } from './zombies';
@@ -88,6 +89,10 @@ describe('as dez fases', () => {
     for (const { cards } of LEVELS.slice(0, 9)) {
       expect(new Set(cards)).toEqual(new Set(PLANTS.map(({ id }) => id)));
     }
+  });
+
+  it('todas começam com 50 de sol, menos a de esteira, que não usa sol', () => {
+    expect(LEVELS.map(({ startingSun }) => startingSun)).toEqual([...Array(9).fill(50), 0]);
   });
 
   it('só a fase 10 tem quatro bandeiras, e só ela é de esteira', () => {
@@ -204,14 +209,15 @@ describe.each(GAMES)('fase $level.name', ({ level, hand }) => {
         ).length;
       const zombies = (row: number) => battle.zombies.filter((zombie) => zombie.row === row).length;
       const danger = (row: number) => zombies(row) * 2 - inRow(row, 'attack');
-      // só quem mira no alto resolve um balão, e precisa estar atrás dele
-      const aimsHigh = ({ speciesId }: { speciesId: string }) => {
+      // quem mira no alto, quem arremessa e o tornado resolvem um balão, e precisam estar atrás dele
+      const reachesBalloon = ({ speciesId }: { speciesId: string }) => {
         const { attack } = getSpecies(speciesId).battle;
-        return attack?.kind === 'shot' && !!attack.sky;
+        return attack?.kind === 'lob' || (attack?.kind === 'shot' && !!(attack.sky || attack.tall));
       };
       for (const { row, x } of battle.zombies.filter(({ flying }) => flying)) {
-        if (battle.plants.some((plant) => plant.cell.row === row && aimsHigh(plant))) continue;
-        const card = hand.find((speciesId) => aimsHigh({ speciesId }));
+        if (battle.plants.some((plant) => plant.cell.row === row && reachesBalloon(plant)))
+          continue;
+        const card = hand.find((speciesId) => reachesBalloon({ speciesId }));
         const behind = Array.from({ length: 9 }, (_, col) => col).filter((col) => col < x - 1);
         if (card && behind.some((col) => battle.plant(card, { col, row }) === 'ok')) return;
         // guarda o sol para ele
@@ -230,9 +236,9 @@ describe.each(GAMES)('fase $level.name', ({ level, hand }) => {
           return;
       }
       // na esteira não dá para pedir um na hora: deixa um em cada fileira
-      const lookout = level.conveyor && battle.belt.find(aimsHigh);
+      const lookout = level.conveyor && battle.belt.find(reachesBalloon);
       const unwatched = [0, 1, 2, 3, 4].filter(
-        (row) => !battle.plants.some((plant) => plant.cell.row === row && aimsHigh(plant)),
+        (row) => !battle.plants.some((plant) => plant.cell.row === row && reachesBalloon(plant)),
       );
       if (
         lookout &&
@@ -307,10 +313,78 @@ describe.each(GAMES)('fase $level.name', ({ level, hand }) => {
   );
 });
 
+describe('famílias', () => {
+  const FAMILY_OF: Record<string, string> = {
+    'dispara-ervilha': 'pea',
+    duplaervilha: 'pea',
+    'pimenta-fantasma': 'fire',
+    'folha-infernal': 'fire',
+    'batata-mina': 'explosive',
+    alfaceberg: 'ice',
+    carnivora: 'strength',
+    girassol: 'sun',
+    'dispara-ervilha-solar': 'sun',
+    noz: 'defense',
+    'repolho-pulta': 'launcher',
+    'emaranhalga-lancadora': 'launcher',
+    cacto: 'piercing',
+  };
+
+  it('cada planta está na família combinada', () => {
+    expect(Object.fromEntries(PLANTS.map(({ id, family }) => [id, family]))).toEqual(FAMILY_OF);
+  });
+
+  it('cada família tem um fundo só dela', () => {
+    const backs = Object.values(FAMILIES).map(({ colors }) => colors.join());
+    expect(new Set(backs).size).toBe(backs.length);
+  });
+});
+
+describe('zumbi do balão', () => {
+  const lifeOfBalloon = getZombie('zumbi-do-balao').balloon!.health;
+
+  it('o balão tem 50 de vida', () => {
+    expect(lifeOfBalloon).toBe(50);
+  });
+
+  it.each(['repolho-pulta', 'emaranhalga-lancadora', 'folha-infernal'])(
+    '%s o alcança e estoura de uma vez',
+    (id) => {
+      const { attack } = getSpecies(id).battle;
+      expect(attack?.kind === 'lob' || (attack?.kind === 'shot' && attack.tall)).toBe(true);
+      expect(attack && 'damage' in attack && attack.damage).toBeGreaterThanOrEqual(lifeOfBalloon);
+    },
+  );
+});
+
 describe('Alfaceberg', () => {
   it('custa 25, congela por 6 segundos e deixa 50% mais lento por 10', () => {
     const { cost, attack } = PLANTS.find(({ id }) => id === 'alfaceberg')!.battle;
     expect(cost).toBe(25);
     expect(attack).toMatchObject({ kind: 'freeze', hold: 6, chill: { pace: 0.5, time: 10 } });
+  });
+});
+
+describe('Folha Infernal', () => {
+  it('custa 225, volta em 20 segundos e lança a cada 6 um tornado que queima o caminho por 3', () => {
+    const { cost, recharge, attack } = PLANTS.find(({ id }) => id === 'folha-infernal')!.battle;
+    expect(cost).toBe(225);
+    expect(recharge).toBe(20);
+    expect(attack).toMatchObject({
+      kind: 'shot',
+      every: 6,
+      pierce: { targets: Infinity, loss: 0 },
+      trail: { damage: 20, time: 3 },
+    });
+  });
+});
+
+describe('Pimenta-fantasma', () => {
+  it('custa 75, volta em 10 segundos e suga quem está até 2 quadrados à frente', () => {
+    const { cost, recharge, attack } = PLANTS.find(({ id }) => id === 'pimenta-fantasma')!.battle;
+    expect(cost).toBe(75);
+    expect(recharge).toBe(10);
+    // o meio quadrado a mais leva até a borda do segundo
+    expect(attack).toMatchObject({ kind: 'drain', reach: 2.5 });
   });
 });

@@ -1,4 +1,4 @@
-import { Group } from 'three';
+import { Group, Vector3 } from 'three';
 import { cellCenter } from '@/domain/grid';
 import type { PlantActor } from '../actors/PlantActor';
 import { shatterIce } from '../battle/IceBlock';
@@ -14,6 +14,9 @@ const TARGET = { far: 2.45, near: 1.12 };
 const FROZEN_TIME = 2.2;
 /** O zumbi de papelão cutuca a Noz tantas vezes. O número é a vida que sobra. */
 const SHOVES = [0.66, 0.33, 0.05];
+
+/** Goles até a Pimenta-fantasma encher. */
+const DRAINS = 5;
 
 /** A planta escolhida no almanaque, com um zumbi de papelão para treinar. */
 export class PlantShow {
@@ -70,7 +73,10 @@ export class PlantShow {
       this.after(0.75 + attack.windup, () => this.target.freeze(FROZEN_TIME));
       this.after(1.1 + attack.windup + FROZEN_TIME, () => this.target.roll());
       this.busy(2 + attack.windup + FROZEN_TIME);
-    } else if (!attack && !sun) this.shove(actor);
+    } else if (attack?.kind === 'drain') this.haunt(actor, attack.windup);
+    else if (attack?.kind === 'shot' && attack.trail)
+      this.blaze(actor, attack.windup, attack.speed);
+    else if (!attack && !sun) this.shove(actor);
     else {
       actor.perform('attack');
       this.busy(1.1);
@@ -115,6 +121,33 @@ export class PlantShow {
       this.world.sound('crack', this.target.root.position);
     }
     this.world.shadows.cast(x, z, 0.4);
+  }
+
+  /** Suga o alvo, começa a sumir e explode antes de a contagem acabar. */
+  private haunt(actor: PlantActor, windup: number) {
+    this.target.roll(this.spotX + TARGET.near + 0.5);
+    for (let i = 0; i < DRAINS; i++) {
+      this.after(0.7 + i * 0.45, () => {
+        const { x, z } = this.target.root.position;
+        actor.drain([new Vector3(x, 0.75, z)], (i + 1) / DRAINS);
+        this.target.hit();
+      });
+    }
+    const drained = 0.7 + DRAINS * 0.45;
+    this.after(drained, () => actor.cue('fading'));
+    this.after(drained + 2.4, () => actor.perform('attack'));
+    this.after(drained + 2.4 + windup, () => this.target.hit(true));
+    this.after(drained + 3.8, () => this.target.roll());
+    this.busy(drained + 4.6);
+  }
+
+  /** O tornado passa pelo alvo, que fica queimando no caminho. */
+  private blaze(actor: PlantActor, windup: number, speed: number) {
+    actor.perform('attack');
+    const reached = windup + TARGET.far / (speed * this.world.map.grid.tile);
+    this.after(reached, () => this.target.hit(true));
+    for (const later of [0.9, 1.7, 2.5]) this.after(reached + later, () => this.target.hit());
+    this.busy(reached + 3.2);
   }
 
   /** O alvo dá trancos na Noz, que racha, aguenta e se recupera. */

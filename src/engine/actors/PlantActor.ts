@@ -42,13 +42,14 @@ export const SPLASH_COLORS = ['#ffffff', '#8fe6f0', '#4fc6de'];
 
 /**
  * Engoliu um zumbi, terminou de mastigar, a mina armou ou explodiu; entrou na terra, saiu dela ou feriu
- * quem estava em cima.
+ * quem estava em cima; começou a contagem de quem suga vida.
  */
 export type PlantCue =
   | 'caught'
   | 'digested'
   | 'armed'
   | 'exploded'
+  | 'fading'
   | 'burrowed'
   | 'surfaced'
   | 'stabbed'
@@ -268,6 +269,9 @@ export abstract class PlantActor {
   /** Aviso das regras sobre algo que só algumas plantas fazem. */
   cue(_cue: PlantCue) {}
 
+  /** Sugou a vida de quem está nesses pontos. `full` vai de 0 a 1, quando ela enche. */
+  drain(_from: readonly Vector3[], _full: number) {}
+
   /** Onde fica a boca, para quem engole zumbis. */
   bitePoint(): Vector3 {
     const { x, z } = this.position;
@@ -317,11 +321,11 @@ export abstract class PlantActor {
   // ---------- retrato
 
   /** Congela a planta na pose do retrato. Devolve a função que desfaz. Só antes de `appear`. */
-  strikePose({ time, bend = {}, follow }: PortraitPose): () => void {
+  strikePose({ time, yaw = this.yaw, bend = {}, follow }: PortraitPose): () => void {
     const { root, rig, mixer } = this;
     const position = root.position.clone();
     root.position.set(0, 0, 0);
-    root.rotation.set(0, this.yaw, 0);
+    root.rotation.set(0, yaw, 0);
     root.scale.setScalar(this.scale);
     root.visible = true;
     this.animations.get('idle')!.reset().play();

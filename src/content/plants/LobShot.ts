@@ -6,8 +6,9 @@ import type { Frame } from '@/engine/frame';
 
 /** No jardim, sem zumbis, ele cai tantos quadrados à frente. */
 const RANGE = 5;
-/** Altura do peito de um zumbi. */
+/** Altura do peito de um zumbi e do balão de quem voa. */
 const CHEST = 0.75;
+const BALLOON = 1.75;
 const GRAVITY = 9;
 const SPIN = 9;
 const SHADOW = 0.2;
@@ -49,7 +50,7 @@ export class LobShot implements Projectile {
     const targetX = aim ? centerOf(aim.x) : garden;
     const targetZ = owner.position.z;
     const ground = pool.contains(targetX, targetZ) ? pool.level + 0.1 : 0.2;
-    const targetY = aim ? CHEST : ground;
+    const targetY = aim ? (aim.high ? BALLOON : CHEST) : ground;
     this.flightTime = aim?.seconds ?? 0.62 + 0.075 * (targetX - this.origin.x);
     this.velocity = new Vector3(
       (targetX - this.origin.x) / this.flightTime,

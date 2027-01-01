@@ -10,6 +10,7 @@ const sound = soundsIn(`${FOLDER}/sounds`);
 export const alfaceberg: PlantSpecies = {
   id: 'alfaceberg',
   name: 'Alfaceberg',
+  family: 'ice',
   traits: [],
   habitat: { favorite: 'land', lives: ['land'] },
   about:
@@ -30,7 +31,6 @@ export const alfaceberg: PlantSpecies = {
   },
 
   card: {
-    colors: ['#c8f6f4', '#2fa9b8'],
     portrait: { face: [0.02, 0.45, 0.1], size: 1.02, time: 0.2 },
   },
   closeUp: ({ tall }) =>

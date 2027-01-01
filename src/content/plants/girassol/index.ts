@@ -10,6 +10,7 @@ const sound = soundsIn(`${FOLDER}/sounds`);
 export const girassol: PlantSpecies = {
   id: 'girassol',
   name: 'Girassol',
+  family: 'sun',
   traits: [],
   habitat: { favorite: 'land', lives: ['land'] },
   about: 'Não ataca: dá 25 de sol a cada 14 segundos. Comece por ele.',
@@ -23,7 +24,6 @@ export const girassol: PlantSpecies = {
   },
 
   card: {
-    colors: ['#a6e07a', '#3f9a52'],
     portrait: { face: [0.01, 0.68, 0.1], size: 0.9, time: 0.2 },
   },
   closeUp: ({ tall }) =>

@@ -10,6 +10,7 @@ const sound = soundsIn(`${FOLDER}/sounds`);
 export const disparaErvilhaSolar: PlantSpecies = {
   id: 'dispara-ervilha-solar',
   name: 'Dispara-ervilha-solar',
+  family: 'sun',
   traits: ['pea'],
   habitat: { favorite: 'land', lives: ['land'] },
   about: 'Atira bolas de sol e ainda dá 25 de sol a cada 10 segundos.',
@@ -24,7 +25,6 @@ export const disparaErvilhaSolar: PlantSpecies = {
   },
 
   card: {
-    colors: ['#7fdcf2', '#2a83c4'],
     portrait: { face: [0.06, 0.76, 0.1], size: 0.86, time: 0.42 },
   },
   closeUp: ({ tall }) =>

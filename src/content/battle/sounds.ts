@@ -15,6 +15,7 @@ export const BATTLE_SOUNDS: SoundBank = {
   vault: sound('vault', 2, 0.37),
   pop: sound('pop', 2, 0.32),
   soul: sound('soul', 1, 0.28),
+  dent: sound('dent', 2, 0.3),
   burst: sound('burst', 2, 0.44),
   smash: sound('smash', 2, 0.74),
   mower: sound('mower', 1, 0.48),
