@@ -70,7 +70,9 @@ export class BattleStage {
         const from = this.zombies.get(zombieId)?.letGo();
         if (from) this.zombies.get(riderId)?.flyFrom(from);
       }),
-      events.on('zombieHurt', ({ zombieId }) => this.zombies.get(zombieId)?.hurt()),
+      events.on('zombieHurt', ({ zombieId, cause }) =>
+        this.zombies.get(zombieId)?.hurt(cause === 'drain'),
+      ),
       events.on('zombieDied', ({ zombieId, cause }) => {
         const zombie = this.dismiss(zombieId);
         zombie?.fall(cause);
@@ -86,6 +88,11 @@ export class BattleStage {
       events.on('digested', ({ plantId }) => this.world.actor(plantId)?.cue('digested')),
       events.on('armed', ({ plantId }) => this.world.actor(plantId)?.cue('armed')),
       events.on('exploded', ({ plantId }) => this.world.actor(plantId)?.cue('exploded')),
+      events.on('drained', ({ plantId, zombieIds, full }) => {
+        const chests = zombieIds.flatMap((id) => this.zombies.get(id)?.chest() ?? []);
+        this.world.actor(plantId)?.drain(chests, full);
+      }),
+      events.on('fading', ({ plantId }) => this.world.actor(plantId)?.cue('fading')),
       events.on('burrowed', ({ plantId }) => this.world.actor(plantId)?.cue('burrowed')),
       events.on('surfaced', ({ plantId }) => this.world.actor(plantId)?.cue('surfaced')),
       events.on('stabbed', ({ plantId }) => this.world.actor(plantId)?.cue('stabbed')),

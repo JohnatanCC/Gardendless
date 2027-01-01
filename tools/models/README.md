@@ -59,6 +59,10 @@ original era magro perto das outras plantas.
 sem olhos e de costas: `corrigir.py` o vira para a frente, alisa a bola só onde ficam os olhos e os pinta no lugar do
 desenho de referência. O brilho branco não é pintado, porque o jogo desenha um que segue o olhar. A forma é a do original.
 
+`bash tools/models/pimenta-fantasma/refazer.sh <original.glb>` faz a Pimenta-fantasma (`Blue_Friendly_Raindrop_Character`).
+Olhos e boca vieram cavados: `corrigir.py` alisa o rosto e deixa só o sorriso na pintura. Os olhos são desenhados pelo jogo
+(`materials.ts`), nas cores do original, porque trocam pelos da cara furiosa. Cabo, folhas, babado e cauda são os do original.
+
 A Dispara-ervilha-solar e a Emaranhapulta também têm `refazer.sh`, sem argumento: ele parte da versão cheia guardada no
 primeiro commit. Na Solar, `alisar.mjs` achata antes o sulco em volta dos olhos.
 

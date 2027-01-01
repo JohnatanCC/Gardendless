@@ -61,6 +61,17 @@ const ice: PlantAttack = {
   hold: 6,
   chill: { pace: 0.5, time: 10 },
 };
+const ghost: PlantAttack = {
+  kind: 'drain',
+  reach: 2.5,
+  damage: 10,
+  every: 0.5,
+  capacity: 100,
+  patience: 4,
+  fuse: 2,
+  windup: 0.3,
+  blast: { damage: 400, reach: 1.5 },
+};
 const plants = [
   plant('sol', { sun: { amount: 50, every: 6 } }),
   plant('flor', { sun: { amount: 25, every: 6, windup: 0.6 } }),
@@ -73,6 +84,7 @@ const plants = [
   plant('boca', { attack: swallow }),
   plant('mina', { attack: mine }),
   plant('gelo', { attack: ice }),
+  plant('fantasma', { attack: ghost }),
   plant('muro', { health: 500 }),
 ];
 
@@ -1058,6 +1070,140 @@ describe('pá', () => {
     battle.dig(at(8));
     run(battle, 8);
     expect(log).not.toContain('exploded');
+  });
+});
+
+describe('planta que absorve vida', () => {
+  const garden = { ...map, grid: { ...map.grid, rows: 3 } };
+  let drained: { full: number; zombieIds: readonly string[] }[];
+  let fading: number[];
+  beforeEach(() => {
+    log = [];
+    extra = [{ ...giant, id: 'parado', speed: 0 }];
+    drained = [];
+    fading = [];
+  });
+
+  /** Quem não anda, a `x` do começo do gramado, e a planta já brotada na coluna 3 da fileira do meio. */
+  const meet = (x: number, changes: Partial<ZombieInBattle> = {}) => {
+    const battle = start({ waves: [{ at: 1, zombies: ['parado'] }] }, garden);
+    battle.events.on('drained', ({ full, zombieIds }) => drained.push({ full, zombieIds }));
+    battle.events.on('fading', () => fading.push(battle.time));
+    run(battle, 1.1);
+    Object.assign(battle.zombies[0], { x, row: 1, ...changes });
+    battle.plant('fantasma', { col: 3, row: 1 });
+    return battle;
+  };
+  const clone = (battle: Battle, changes: Partial<ZombieInBattle>) => {
+    const other = { ...battle.zombies[0], id: `outro-${battle.zombies.length}`, ...changes };
+    battle.zombies.push(other);
+    return other;
+  };
+  const untilBoom = (battle: Battle) => {
+    const from = battle.time;
+    for (let i = 0; i < 1200 && !log.includes('exploded'); i++) run(battle, 1 / 60);
+    return battle.time - from;
+  };
+
+  it('alcança os dois quadrados da frente, na fileira dela, e mais ninguém', () => {
+    const battle = meet(5.4);
+    const [near] = battle.zombies;
+    const far = clone(battle, { x: 5.6 });
+    const beside = clone(battle, { x: 4, row: 0 });
+    const behind = clone(battle, { x: 2.4 });
+    run(battle, 2);
+    expect(near.health).toBeLessThan(1000);
+    for (const { health } of [far, beside, behind]) expect(health).toBe(1000);
+  });
+
+  it('sem ninguém ao alcance, espera sem gastar o tempo dela', () => {
+    const battle = meet(8);
+    run(battle, 30);
+    expect(battle.plants).toHaveLength(1);
+    expect(drained).toEqual([]);
+  });
+
+  it('absorve de todos ao mesmo tempo e enche mais depressa', () => {
+    const battle = meet(5);
+    clone(battle, { x: 5.2 });
+    run(battle, 1.25);
+    expect(drained[0]).toEqual({ full: 0.2, zombieIds: [battle.zombies[0].id, 'outro-1'] });
+  });
+
+  it('cheia, explode e fere muito quem está em volta, nas três fileiras', () => {
+    const battle = meet(4.3);
+    const [target] = battle.zombies;
+    clone(battle, { x: 4.4 });
+    const beside = clone(battle, { x: 3, row: 0 });
+    const far = clone(battle, { x: 4.8, row: 2 });
+    untilBoom(battle);
+    expect(fading).toEqual([]);
+    expect(battle.plants).toEqual([]);
+    expect(target.health).toBe(1000 - 50 - 400);
+    expect(beside.health).toBe(600);
+    expect(far.health).toBe(1000);
+  });
+
+  it('se não enche a tempo, avisa, faz a contagem e explode com a força do que absorveu', () => {
+    const battle = meet(4.3, { health: 30 });
+    const beside = clone(battle, { x: 3, row: 2, health: 1000 });
+    const time = untilBoom(battle);
+    expect(fading).toHaveLength(1);
+    // brotar, paciência, contagem e preparo
+    expect(time).toBeCloseTo(1.2 + 4 + 2 + 0.3, 1);
+    expect(beside.health).toBeCloseTo(1000 - 400 * 0.3);
+  });
+
+  it('de quem está no fim, só conta a vida que ele ainda tinha', () => {
+    const battle = meet(4.3, { health: 4 });
+    run(battle, 1.5);
+    expect(drained[0].full).toBeCloseTo(0.04);
+    expect(log).toContain('zombieDied');
+  });
+
+  it('continua absorvendo durante a contagem e pode encher antes do fim', () => {
+    const battle = meet(8);
+    const [target] = battle.zombies;
+    clone(battle, { x: 4, health: 20 });
+    run(battle, 5.5);
+    expect(fading).toHaveLength(1);
+    target.x = 4;
+    clone(battle, { x: 4, health: 1000 });
+    clone(battle, { x: 4, health: 1000 });
+    clone(battle, { x: 4, health: 1000 });
+    expect(untilBoom(battle)).toBeLessThan(1.5);
+  });
+
+  it('a porta não segura um fantasma, nem ao absorver nem na explosão', () => {
+    extra.push({ ...zombie, id: 'porta', speed: 0, health: 1000, shield: true });
+    const battle = meet(8);
+    const door = clone(battle, { x: 4, stats: extra[1] });
+    untilBoom(battle);
+    expect(door.health).toBeLessThan(1000 - 200);
+  });
+
+  it('não alcança quem voa', () => {
+    const battle = meet(4.3, { flying: true });
+    run(battle, 3);
+    expect(drained).toEqual([]);
+  });
+
+  it('se for comida antes de encher, não explode', () => {
+    const battle = meet(3.3, { health: 100_000 });
+    const stats = { ...zombie, speed: 0, bite: { damage: 300, every: 0.5 } };
+    Object.assign(battle.zombies[0], { stats });
+    run(battle, 10);
+    expect(battle.plants).toEqual([]);
+    expect(log).not.toContain('exploded');
+  });
+
+  it('se sair do gramado antes, não explode', () => {
+    const battle = meet(4.3);
+    run(battle, 2);
+    battle.dig({ col: 3, row: 1 });
+    run(battle, 8);
+    expect(log).not.toContain('exploded');
+    expect(battle.zombies[0].health).toBeGreaterThan(900);
   });
 });
 

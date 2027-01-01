@@ -45,7 +45,24 @@ export type PlantAttack =
    * O primeiro zumbi que chega a `reach` a faz estourar e sumir. Não fere: todos os do quadrado ficam
    * `hold` segundos congelados e, quando o gelo quebra, gelados.
    */
-  | { kind: 'freeze'; windup: number; reach: number; hold: number; chill: Chill };
+  | { kind: 'freeze'; windup: number; reach: number; hold: number; chill: Chill }
+  /**
+   * Suga `damage` de vida, a cada `every` segundos, de todos os que estão a até `reach` à frente na fileira, e
+   * explode quando junta `capacity`. O tempo corre desde o primeiro que ela alcança: depois de `patience` segundos
+   * começa a contagem, de `fuse`, e no fim ela explode do mesmo jeito, com a força do que juntou.
+   */
+  | {
+      kind: 'drain';
+      reach: number;
+      damage: number;
+      every: number;
+      capacity: number;
+      patience: number;
+      fuse: number;
+      windup: number;
+      /** Cheia, causa `damage` a até `reach` quadrados, na fileira dela e nas vizinhas. */
+      blast: { damage: number; reach: number };
+    };
 
 /** Por `time` segundos, tudo o que o zumbi faz corre em `pace` do ritmo normal: 0,5 é a metade. */
 export interface Chill {
@@ -132,7 +149,7 @@ interface ZombieBasics {
   rally?: Rally;
   /**
    * Anda atrás de uma porta. Das plantas, só o ferem os tiros que perfuram, os arremessos, que caem por cima, e
-   * quem espeta de baixo da terra. Os outros tiros param nela, e bocas e minas o ignoram.
+   * quem espeta de baixo da terra ou suga a vida. Os outros tiros param nela, e bocas e minas o ignoram.
    */
   shield?: true;
   /** Não cabe na boca de nenhuma planta. */
@@ -213,6 +230,9 @@ export interface PlantInBattle extends PlacedPlant {
   /** Enterrada: segundos até o próximo golpe e até sair. */
   stabIn: number;
   calmFor: number;
+  /** Vida que já sugou e segundos desde a primeira vez. */
+  absorbed: number;
+  hauntedFor: number | null;
 }
 
 export interface ZombieInBattle {
@@ -264,8 +284,8 @@ export interface SunDrop {
   readonly from: 'sky' | 'plant';
 }
 
-/** O que derrubou o zumbi: um golpe qualquer, uma explosão ou o cortador de grama. */
-export type DeathCause = 'hit' | 'blast' | 'mower';
+/** O que derrubou o zumbi: um golpe qualquer, uma explosão, o cortador de grama ou a falta de vida. */
+export type DeathCause = 'hit' | 'blast' | 'mower' | 'drain';
 
 export interface BattleEvents {
   planted: PlantInBattle;
@@ -279,6 +299,10 @@ export interface BattleEvents {
   armed: { plantId: string };
   /** Ela se gastou de uma vez: a mina explodiu ou o gelo estourou. */
   exploded: { plantId: string };
+  /** Sugou a vida destes zumbis. `full` vai de 0 a 1, quando ela enche e explode. */
+  drained: { plantId: string; zombieIds: readonly string[]; full: number };
+  /** Não encheu a tempo: começou a contagem para explodir assim mesmo. */
+  fading: { plantId: string };
   burrowed: { plantId: string };
   surfaced: { plantId: string };
   /** Enterrada, feriu quem estava em cima. */
@@ -298,7 +322,7 @@ export interface BattleEvents {
   throwing: { zombieId: string };
   /** Lançou: `riderId` é o zumbi novo, que acabou de sair pelo ar. */
   thrown: { zombieId: string; riderId: string };
-  zombieHurt: { zombieId: string };
+  zombieHurt: { zombieId: string; cause: DeathCause };
   zombieDied: { zombieId: string; cause: DeathCause };
   mowerStarted: Mower;
   /** `left` é quanto sobrou da vida da planta, de 1 a 0. */

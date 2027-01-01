@@ -482,6 +482,35 @@ def al_pla(s): # brota: neve amassada, terra e um cristal
     r=np.random.default_rng(s);D=1.15;y=terra(r,D,.17,.9);al_lasc(r,y,.18,16,.3,.4)
     for t0,f in((.60,784),(.70,1175)):al_cris(r,y,t0,f,.09,.28)
     poe(y,p_voz(r,392,.2,1.3,1.),.74,.6);return fecha(y,.7,.06)
+def pf_uu(f0,d,ab=.75): # voz de fantasma: "uuu" redondo e soprado, com vibrato que cresce
+    t=T(d)[:len(f0)];k=t/d;v=voz(f0*(1+.022*k*np.sin(TAU*5.2*t)),[(np.full(len(t),330*ab+60),4.5,1.),(np.full(len(t),760*ab),6,.3)],1.1)*sil(t,.05,.12,d);return v/np.max(np.abs(v))
+def pf_sop(r,d,f,q,g): # sopro que passa: o tom segue os pontos de f e a força, os de g
+    t=T(d);p=np.linspace(0,d,len(f));return svf(r.normal(size=len(t)),interp(t,p,f,True),q)*np.interp(t,np.linspace(0,d,len(g)),g)
+def pf_abs(s): # um gole de vida: sopro puxado para dentro e um "uup" curto que sobe
+    r=np.random.default_rng(s);D=.46;t=T(D);y=1.5*pf_sop(r,D,[500,800,1500,2100,1300],2.2,[0,.25,.7,1,0]);b=r.uniform(.94,1.06);y+=.42*glide(interp(t,[0,.3,.46],[190*b,430*b,520*b],True))*np.interp(t,[0,.12,.32,.40,.46],[0,.5,1,.3,0]);poe(y,gota(r,330*b,690*b,.03),.35,.5);return fecha(y,.62,.05)
+def pf_sum(s): # começa a sumir: "uuuh" que desce e vira ar
+    r=np.random.default_rng(s);D=1.15;t=T(D);f=interp(t,[0,.18,1.15],[392,440,247],True)*r.uniform(.98,1.02);y=.9*pf_uu(f,D)*np.interp(t,[0,.1,.5,1.15],[0,1,.7,0]);y+=.7*pf_sop(r,D,[700,1400,900,600],1.6,[0,.5,.8,0]);return fecha(y,.62,.12)
+def pf_bat(s): # cada piscada da contagem: batida fofa com um fiapo de ar
+    r=np.random.default_rng(s);D=.34;y=.5*pf_sop(r,D,[500,1100,700],2,[0,1,0]);a=T(.25);poe(y,glide(96+70*np.exp(-a/.028))*env(a,.006,.06),0,1.);poe(y,sino(587*r.uniform(.98,1.02),.05,.15),.02,.16);return fecha(y,.62,.06)
+def pf_jun(s): # antes de explodir: o ar todo corre para dentro dela
+    r=np.random.default_rng(s);D=.36;t=T(D);y=1.5*pf_sop(r,D,[400,900,1900,2400],1.8,[0,.35,1,.1]);y+=.5*glide(interp(t,[0,.36],[150,620],True))*np.interp(t,[0,.1,.31,.36],[0,.4,1,0]);return fecha(y,.6,.03)
+def pf_bum(s): # explosão de fantasma: pancada grave e fofa, um uivo que se abre e o ar se espalhando
+    r=np.random.default_rng(s);D=1.55;t=T(D);y=1.5*glide(58+190*np.exp(-t/.045))*env(t,.002,.17);y+=1.7*pf_sop(r,D,[900,1900,1000,620,420],1.1,[0,1,.35,.14,0])*np.interp(t,[0,.02,1.55],[.2,1,1])
+    for m,g in((1,.55),(1.5,.3)):
+        f=interp(t[:int(1.2*SR)],[0,.16,1.2],[262*m,523*m,233*m],True)*r.uniform(.99,1.01);poe(y,pf_uu(f,1.2)*np.exp(-np.arange(len(f))/SR/.5),.03,g)
+    return fecha(y,.78,.2)
+def pf_fel(s): # feliz: "u-hu-huuu!" assombrando de brincadeira
+    r=np.random.default_rng(s);D=1.4;y=np.zeros(int(D*SR))
+    for t0,d,a,b in((.10,.17,392,466),(.40,.17,440,523),(.70,.58,494,659)):n=len(T(d));poe(y,pf_uu(np.geomspace(a,b,n)*r.uniform(.985,1.015),d),t0,.8)
+    poe(y,pf_sop(r,.7,[600,1500,800],1.8,[0,1,0]),.62,.35);return fecha(y,.66,.08)
+def pf_dan(s): # dano: um tapa no lençol e "uh!"
+    r=np.random.default_rng(s);D=.52;y=np.zeros(int(D*SR));poe(y,n_toc(r.uniform(210,250),.04),0,.7);poe(y,pf_sop(r,.2,[1500,900,500],1.3,[1,.4,0]),0,.9);n=len(T(.32));poe(y,pf_uu(np.geomspace(466,277,n),.32,1.),.05,.8);return fecha(y,.66,.05)
+def pf_rec(s): # recusa a água: "uh-uuh", de cima para baixo
+    r=np.random.default_rng(s);D=.72;y=np.zeros(int(D*SR))
+    for t0,d,a,b in((.02,.2,370,392),(.28,.38,330,262)):poe(y,pf_uu(np.geomspace(a,b,len(T(d)))*r.uniform(.985,1.015),d),t0,.8)
+    return fecha(y,.66,.06)
+def pf_pla(s): # brota: a terra se abre e ela sai com um "uuu?" curioso
+    r=np.random.default_rng(s);D=1.25;y=terra(r,D,.17,.9);poe(y,pf_sop(r,.6,[400,1300,800],1.8,[0,1,0]),.32,.55);poe(y,pf_uu(np.geomspace(294,466,len(T(.36))),.36),.78,.6);return fecha(y,.7,.06)
 def b_gel(s): # o gelo que prendia um zumbi se quebra
     r=np.random.default_rng(s);D=.6;y=np.zeros(int(D*SR))
     for t0,g in((.0,1.),(.05,.6),(.11,.45)):poe(y,n_toc(r.uniform(330,430),.022),t0,.7*g)
@@ -595,6 +624,15 @@ SOUNDS = [
     ('plants/alfaceberg/sounds', 'hurt', al_dan, 2, 144),
     ('plants/alfaceberg/sounds', 'refuse', al_rec, 2, 145),
     ('plants/alfaceberg/sounds', 'planted', al_pla, 2, 146),
+    ('plants/pimenta-fantasma/sounds', 'absorb', pf_abs, 3, 150),
+    ('plants/pimenta-fantasma/sounds', 'fade', pf_sum, 2, 151),
+    ('plants/pimenta-fantasma/sounds', 'beat', pf_bat, 2, 152),
+    ('plants/pimenta-fantasma/sounds', 'gather', pf_jun, 2, 153),
+    ('plants/pimenta-fantasma/sounds', 'boom', pf_bum, 2, 154),
+    ('plants/pimenta-fantasma/sounds', 'happy', pf_fel, 2, 155),
+    ('plants/pimenta-fantasma/sounds', 'hurt', pf_dan, 2, 156),
+    ('plants/pimenta-fantasma/sounds', 'refuse', pf_rec, 2, 157),
+    ('plants/pimenta-fantasma/sounds', 'planted', pf_pla, 2, 158),
     ('interactions/curious-poke', 'touch', e_toq, 2, 16),
 ]
 

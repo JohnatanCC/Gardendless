@@ -20,6 +20,7 @@ describe('morte do zumbi', () => {
     for (let i = 0; i < 50; i++) {
       expect(deathBy('blast', random, ['knees'])).toBe('ash');
       expect(deathBy('mower', random, ['knees'])).toBe('swept');
+      expect(deathBy('drain', random, ['knees'])).toBe('soul');
       expect(['knees', 'soul']).toContain(deathBy('hit', random, ['knees']));
     }
   });

@@ -314,3 +314,13 @@ describe('Alfaceberg', () => {
     expect(attack).toMatchObject({ kind: 'freeze', hold: 6, chill: { pace: 0.5, time: 10 } });
   });
 });
+
+describe('Pimenta-fantasma', () => {
+  it('custa 75, volta em 10 segundos e suga quem está até 2 quadrados à frente', () => {
+    const { cost, recharge, attack } = PLANTS.find(({ id }) => id === 'pimenta-fantasma')!.battle;
+    expect(cost).toBe(75);
+    expect(recharge).toBe(10);
+    // o meio quadrado a mais leva até a borda do segundo
+    expect(attack).toMatchObject({ kind: 'drain', reach: 2.5 });
+  });
+});

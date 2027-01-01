@@ -93,6 +93,13 @@ export const PLANT_PAGES: Record<string, PlantPageText> = {
     tip: 'Plante bem no quadrado dos zumbis. Parados e depois lentos, eles levam muito mais tiros.',
     lines: ['Brrr… que calor!', 'Fecha a porta da geladeira!', 'Calma. Esfria a cabeça.'],
   },
+  'pimenta-fantasma': {
+    nickname: 'Ardida até no além',
+    story:
+      'Foi esquecida no fundo de um vidro de conserva e voltou para reclamar. É um doce de pimenta, até alguém chegar perto demais.',
+    tip: 'Quanto mais zumbis juntos à frente, mais depressa ela enche e mais forte é a explosão.',
+    lines: ['Buuu! Assustei?', 'Atravesso parede, mas bato na porta.', 'Só um golinho de vida…'],
+  },
 };
 
 export const ZOMBIE_PAGES: Record<string, AlmanacPageText> = {

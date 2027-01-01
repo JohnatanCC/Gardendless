@@ -56,6 +56,8 @@ const ICY = new Color('#62c4ee');
 const WARM = new Color('#ffffff');
 const CHILLED = 0.5;
 const RAGE = new MeshBasicMaterial({ color: '#ff3b2e' });
+/** Altura do meio do corpo em um zumbi de tamanho 1. */
+const CHEST = 0.72;
 /** Segundos que ele leva para cair do balão e para se recompor. */
 const DROP_TIME = 0.32;
 const LANDING_TIME = 0.5;
@@ -159,9 +161,10 @@ export class ZombieActor {
     else this.updateWalk(0);
   }
 
-  hurt() {
-    this.flash = 1;
-    this.recoil = 1;
+  /** `soft` é de quem perde vida aos poucos: ele clareia, mas não leva tranco. */
+  hurt(soft = false) {
+    this.flash = soft ? 0.6 : 1;
+    if (!soft) this.recoil = 1;
     const { health, stats } = this.zombie;
     const bodyHealth = stats.hat?.breaksAt ?? stats.health;
     if (this.hat && health <= bodyHealth) this.breakHat(this.hat);
@@ -568,6 +571,11 @@ export class ZombieActor {
     this.ice = null;
     shatterIce(this.world, this.root.position, this.body.shadow * this.size);
     this.world.sound('crack', this.root.position);
+  }
+
+  /** O meio do corpo, no mundo. */
+  chest() {
+    return this.root.localToWorld(new Vector3(0, CHEST, 0));
   }
 
   /** Um pontinho de luz em volta do corpo, que sobe ou desce. */

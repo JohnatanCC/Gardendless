@@ -42,13 +42,14 @@ export const SPLASH_COLORS = ['#ffffff', '#8fe6f0', '#4fc6de'];
 
 /**
  * Engoliu um zumbi, terminou de mastigar, a mina armou ou explodiu; entrou na terra, saiu dela ou feriu
- * quem estava em cima.
+ * quem estava em cima; começou a contagem de quem suga vida.
  */
 export type PlantCue =
   | 'caught'
   | 'digested'
   | 'armed'
   | 'exploded'
+  | 'fading'
   | 'burrowed'
   | 'surfaced'
   | 'stabbed'
@@ -267,6 +268,9 @@ export abstract class PlantActor {
 
   /** Aviso das regras sobre algo que só algumas plantas fazem. */
   cue(_cue: PlantCue) {}
+
+  /** Sugou a vida de quem está nesses pontos. `full` vai de 0 a 1, quando ela enche. */
+  drain(_from: readonly Vector3[], _full: number) {}
 
   /** Onde fica a boca, para quem engole zumbis. */
   bitePoint(): Vector3 {

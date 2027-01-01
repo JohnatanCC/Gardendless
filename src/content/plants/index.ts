@@ -9,6 +9,7 @@ import { duplaervilha } from './duplaervilha';
 import { emaranhalgaLancadora } from './emaranhalga-lancadora';
 import { girassol } from './girassol';
 import { noz } from './noz';
+import { pimentaFantasma } from './pimenta-fantasma';
 import { repolhoPulta } from './repolho-pulta';
 
 /** Todas as plantas do jogo. Planta nova: crie a pasta dela e acrescente aqui. */
@@ -24,6 +25,7 @@ export const PLANTS: readonly PlantSpecies[] = [
   duplaervilha,
   cacto,
   alfaceberg,
+  pimentaFantasma,
 ];
 
 export const findSpecies = (id: string) => PLANTS.find((species) => species.id === id);

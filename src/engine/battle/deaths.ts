@@ -21,9 +21,10 @@ export function pickDeath(random: Random, ways: readonly Death[] = ['knees', 'ba
   return random.next() < 1 / SOUL_ODDS ? 'soul' : random.pick(ways);
 }
 
-/** A explosão e o cortador têm a queda deles; um golpe comum sorteia. */
+/** A explosão e o cortador têm a queda deles, quem fica sem vida solta a alma, e um golpe comum sorteia. */
 export function deathBy(cause: DeathCause, random: Random, ways?: readonly Death[]): Death {
   if (cause === 'blast') return 'ash';
   if (cause === 'mower') return 'swept';
+  if (cause === 'drain') return 'soul';
   return pickDeath(random, ways);
 }

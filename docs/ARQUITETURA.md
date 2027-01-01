@@ -130,6 +130,10 @@ vem depois. Cada zumbi guarda `frozen` e `chilled`, e `paceOf` diz o ritmo dele 
 o tempo multiplicado por esse ritmo, então um golpe novo já fica lento sozinho: dentro dele, use `strideOf` e nunca
 `speedOf`, que já conta o frio. Os cristais nos pés estão em `engine/battle/IceBlock.ts`.
 
+Quem suga vida usa o ataque `drain`. A planta guarda `absorbed`, o que já juntou, e `hauntedFor`, os segundos desde o
+primeiro gole: depois de `patience` sai o evento `fading`, e depois de `fuse` ela explode com `absorbed / capacity` da
+força. Cada gole é um evento `drained`, que chega à planta em `drain(pontos, quanto encheu)`.
+
 ### Nova música
 
 Ponha o arquivo em `public/battle/music/` e escolha quando ela toca em `src/content/battle/music.ts`. As músicas são

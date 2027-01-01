@@ -27,7 +27,12 @@ jardim continua: é para onde vão as plantas conquistadas.
   sugestão)**. O Alfaceberg (25 de sol) espera um zumbi chegar e estoura: congela por 6 segundos todos os do quadrado,
   e depois eles andam, mordem, batem e arremessam na metade da velocidade por 10 segundos. Ele não fere e some, como a
   Batata-mina. O frio não pega quem voa nem quem está saltando, e a porta não protege; a recarga é de 20 segundos e um
-  segundo gelo recomeça a contagem **(sugestão)**. Ainda não está na esteira da fase 10.
+  segundo gelo recomeça a contagem **(sugestão)**. Ainda não está na esteira da fase 10. A Pimenta-fantasma (75 de
+  sol, recarga de 10 segundos) suga a vida de todos os zumbis até 2 quadrados à frente, na fileira dela, e explode quando
+  enche. Se não encher a tempo, vai ficando transparente em uma contagem e explode com a força do que juntou. Os números
+  são **(sugestão)**: suga 15 de cada um a cada meio segundo, enche com 300, espera 8 segundos desde o primeiro gole,
+  conta mais 4 e, cheia, causa 900 de dano no 3x3. Também são **(sugestão)**: a porta não segura o fantasma, quem voa
+  escapa, e se for comida antes ela não explode. Ainda não está na esteira da fase 10.
 
 **Já dá para jogar:** o capítulo 1 inteiro, com 10 fases. O zumbi-básico é sempre o mais comum.
 
@@ -116,6 +121,9 @@ outras.
   balão chega à fileira, ele se estica e atira no alto.
 - **Alfaceberg:** encolhido de frio, com um arrepio de vez em quando. Bate o queixo, estoura em lascas de gelo e, no
   jardim, brota de novo. Também não entra na água: viraria gelo picado.
+- **Pimenta-fantasma:** flutua sobre a terra, com a cauda e o babado balançando. Quando suga, vira um fantasma furioso, de
+  olhos brancos e bocão cheio de dentes, e um fio de vida corre de cada zumbi até ela. Quem morre assim solta a alma. Na
+  contagem ela some aos poucos, piscando cada vez mais depressa. No jardim, brota de novo. Também não entra na água.
 - Olhos vivos: piscam, seguem o mouse e mudam de expressão.
 - **Carnívora:** dá o bote, mastiga e engole.
 - Uma interação: a ervilha curiosa cutuca o que a catapulta segura, que leva susto e fica brava.

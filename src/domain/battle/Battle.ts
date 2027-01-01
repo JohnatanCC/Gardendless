@@ -60,7 +60,7 @@ export const lobTime = (distance: number) => 0.62 + 0.1 * Math.max(0, distance);
 
 type Attack<Kind extends PlantAttack['kind']> = Extract<PlantAttack, { kind: Kind }>;
 /** Os golpes que têm preparo e se repetem. Quem estoura usa o dela uma vez só. */
-type AimedAttack = Exclude<PlantAttack, Attack<'mine' | 'freeze'>>;
+type AimedAttack = Exclude<PlantAttack, Attack<'mine' | 'freeze' | 'drain'>>;
 
 /** O ritmo de tudo o que ele faz: 0 congelado, 1 normal. */
 export function paceOf({ frozen, chilled, chill }: ZombieInBattle) {
@@ -243,6 +243,8 @@ export class Battle {
       burrowed: false,
       stabIn: 0,
       calmFor: 0,
+      absorbed: 0,
+      hauntedFor: null,
     };
     this.plants = [...this.plants, plant];
     this.events.emit('planted', plant);
@@ -414,6 +416,7 @@ export class Battle {
     if (!attack) return;
     if (attack.kind === 'mine') return this.updateMine(plant, attack, dt);
     if (attack.kind === 'freeze') return this.updateFreeze(plant, attack, dt);
+    if (attack.kind === 'drain') return this.updateDrain(plant, attack, dt);
     if (attack.kind === 'shot' && attack.sky) this.aimAt(plant, !!this.firstAhead(plant, true));
     if (plant.digesting > 0) {
       plant.digesting -= dt;
@@ -506,6 +509,56 @@ export class Battle {
     for (const zombie of near) {
       Object.assign(zombie, { frozen: ice.hold, chilled: ice.chill.time, chill: ice.chill });
     }
+    this.events.emit('changed', null);
+  }
+
+  /** Suga quem está à frente até encher ou até o tempo dela acabar, e explode. */
+  private updateDrain(plant: PlantInBattle, ghost: Attack<'drain'>, dt: number) {
+    const { id: plantId } = plant;
+    if (plant.windup !== null) {
+      plant.windup -= dt;
+      if (plant.windup <= 0) this.haunt(plant, ghost);
+      return;
+    }
+    const { row, col } = plant.cell;
+    const near = this.zombies.filter(
+      ({ flying, jump, x, ...zombie }) =>
+        !flying && !jump && zombie.row === row && x >= col - BEHIND && x <= col + ghost.reach,
+    );
+    if (plant.hauntedFor === null) {
+      if (plant.age < SPROUTING || !near.length) return;
+      plant.hauntedFor = 0;
+    }
+    const before = plant.hauntedFor;
+    plant.hauntedFor += dt;
+    plant.attackIn = Math.max(0, plant.attackIn - dt);
+    if (near.length && plant.attackIn <= 0) {
+      plant.attackIn = ghost.every;
+      for (const { health } of near) plant.absorbed += Math.min(ghost.damage, health);
+      const full = Math.min(1, plant.absorbed / ghost.capacity);
+      this.events.emit('drained', { plantId, zombieIds: near.map(({ id }) => id), full });
+      for (const zombie of near) this.hurt(zombie, ghost.damage, 'drain');
+    }
+    const isFull = plant.absorbed >= ghost.capacity;
+    if (!isFull && before < ghost.patience && plant.hauntedFor >= ghost.patience) {
+      this.events.emit('fading', { plantId });
+    }
+    if (!isFull && plant.hauntedFor < ghost.patience + ghost.fuse) return;
+    plant.windup = ghost.windup;
+    this.events.emit('attack', { plantId });
+  }
+
+  /** Explode em volta, com a força da vida que juntou. Nem a porta segura. */
+  private haunt(plant: PlantInBattle, { blast, capacity }: Attack<'drain'>) {
+    const { row, col } = plant.cell;
+    const damage = blast.damage * Math.min(1, plant.absorbed / capacity);
+    this.burst(plant);
+    this.zombies
+      .filter(({ flying }) => !flying)
+      .filter(
+        ({ x, ...zombie }) => Math.abs(zombie.row - row) <= 1 && Math.abs(x - col) <= blast.reach,
+      )
+      .forEach((zombie) => this.hurt(zombie, damage, 'blast'));
     this.events.emit('changed', null);
   }
 
@@ -635,7 +688,7 @@ export class Battle {
       return;
     }
     zombie.health -= damage;
-    if (zombie.health > 0) this.events.emit('zombieHurt', { zombieId: zombie.id });
+    if (zombie.health > 0) this.events.emit('zombieHurt', { zombieId: zombie.id, cause });
     else this.kill(zombie, cause);
   }
 
