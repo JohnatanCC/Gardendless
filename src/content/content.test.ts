@@ -190,8 +190,9 @@ describe.each(GAMES)('fase $level.name', ({ level, hand }) => {
    * fileira que está pior, até a coluna `cols`, e põe uma noz na frente de quem já está atirando. Onde
    * quase não há defesa, enterra uma mina longe o bastante para ela armar antes de o zumbi chegar.
    */
-  const playWithCare = (seed: number, cols: number) =>
-    playThrough(seed, 3, (battle) => {
+  const playWithCare = (seed: number, cols: number, pace = 3, closest = { x: 9 }) =>
+    playThrough(seed, pace, (battle) => {
+      closest.x = Math.min(closest.x, ...battle.zombies.map(({ x }) => x));
       battle.drops.slice(0, 3).forEach(({ id }) => battle.collect(id));
       const inRow = (row: number, role: Role) =>
         battle.plants.filter(
@@ -266,6 +267,20 @@ describe.each(GAMES)('fase $level.name', ({ level, hand }) => {
 
   it.each([1, 2, 3, 4, 5, 6])('dá para vencer com atenção (sorteio %i)', (seed) => {
     expect(playWithCare(seed, 5).status).toBe('won');
+  });
+
+  it('quem joga devagar ainda vence na maioria das vezes', () => {
+    const games = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => playWithCare(seed, 5, 4.5));
+    expect(games.filter(({ status }) => status === 'won').length).toBeGreaterThanOrEqual(5);
+  });
+
+  it.runIf(level === LEVELS.at(-1))('a última fase aperta: os zumbis passam do meio', () => {
+    const games = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => {
+      const closest = { x: 9 };
+      playWithCare(seed, 5, 3, closest);
+      return closest.x;
+    });
+    expect(games.reduce((sum, x) => sum + x, 0) / games.length).toBeLessThan(3);
   });
 
   // com sol sobrando, escolher o que plantar deixa de importar

@@ -94,7 +94,8 @@ const beltGarden = (number: number, conveyor: Conveyor, waves: readonly Wave[]):
  * Todas as fases, na ordem. Cada uma apresenta no máximo um zumbi novo, e o padrão é sempre o mais comum:
  * 2 zumbinho, 3 vaso, 4 balão, 5 gigante como chefão, 6 saltador, 7 balde, 8 porta. Da 9 em diante eles se misturam,
  * e a 10 fecha com quatro bandeiras e dois gigantes.
- * O sol sobe junto, medido por simulação: `content.test.ts` acusa se faltar ou sobrar demais.
+ * O sol sobe junto, medido por simulação: `content.test.ts` acusa se faltar ou sobrar demais, se quem joga
+ * devagar perde quase sempre e se a última fase fica fácil.
  */
 export const LEVELS: readonly BattleLevel[] = [
   dayGarden(1, { start: 200, every: 7 }, [
@@ -132,26 +133,26 @@ export const LEVELS: readonly BattleLevel[] = [
     wave(33, { padrao: 1, zumbinho: 2 }),
     wave(46, { padrao: 2, vaso: 1 }),
     wave(58, { padrao: 2, vaso: 2 }),
-    flag(72, { padrao: 5, vaso: 3 }),
+    flag(72, { padrao: 4, vaso: 2 }),
     wave(89, { padrao: 2, vaso: 2, balao: 1 }),
     wave(101, { padrao: 2, zumbinho: 2, vaso: 3 }),
     wave(113, { padrao: 3, vaso: 2, balao: 1 }),
     wave(125, { padrao: 4, vaso: 3 }),
     flag(143, { padrao: 5, zumbinho: 1, vaso: 4, balao: 2 }),
   ]),
-  dayGarden(5, { start: 350, every: 4 }, [
+  dayGarden(5, { start: 325, every: 4 }, [
     wave(18, { padrao: 1 }),
     wave(30, { padrao: 2 }),
     wave(42, { padrao: 2, vaso: 1 }),
     wave(54, { padrao: 3, vaso: 2 }),
-    flag(67, { padrao: 6, vaso: 3 }),
-    wave(83, { padrao: 3, vaso: 2, balao: 1 }),
-    wave(95, { padrao: 3, zumbinho: 2, vaso: 3 }),
-    flag(108, { padrao: 6, zumbinho: 1, vaso: 4 }),
+    flag(67, { padrao: 5, vaso: 2 }),
+    wave(83, { padrao: 3, vaso: 1, balao: 1 }),
+    wave(95, { padrao: 3, zumbinho: 2, vaso: 2 }),
+    flag(108, { padrao: 5, zumbinho: 1, vaso: 3 }),
     wave(124, { padrao: 4, vaso: 3, balao: 1 }),
-    wave(136, { padrao: 4, vaso: 4 }),
+    wave(136, { padrao: 4, vaso: 3 }),
     wave(148, { padrao: 4, zumbinho: 2, vaso: 3 }),
-    flag(166, { padrao: 9, vaso: 7, gigante: 1 }),
+    flag(166, { padrao: 7, vaso: 5, gigante: 1 }),
   ]),
   dayGarden(6, { start: 400, every: 5 }, [
     wave(19, { padrao: 1 }),
@@ -184,11 +185,11 @@ export const LEVELS: readonly BattleLevel[] = [
     wave(54, { padrao: 2, zumbinho: 1, balde: 1 }),
     flag(67, { padrao: 5, vaso: 2, saltador: 2 }),
     wave(83, { padrao: 3, vaso: 1, balao: 1 }),
-    wave(95, { padrao: 3, zumbinho: 2, balde: 2 }),
-    flag(108, { padrao: 5, vaso: 3, balde: 1 }),
+    wave(95, { padrao: 3, zumbinho: 2, balde: 1 }),
+    flag(108, { padrao: 5, vaso: 2, balde: 1 }),
     wave(124, { padrao: 3, saltador: 1, balao: 1 }),
     wave(136, { padrao: 4, vaso: 1, balde: 1, porta: 1 }),
-    flag(154, { padrao: 7, zumbinho: 2, saltador: 1, vaso: 1, balde: 1, porta: 2, balao: 1 }),
+    flag(154, { padrao: 6, zumbinho: 2, saltador: 1, vaso: 1, balde: 1, porta: 1, balao: 1 }),
   ]),
   dayGarden(9, { start: 550, every: 4 }, [
     wave(18, { padrao: 2 }),
@@ -207,7 +208,7 @@ export const LEVELS: readonly BattleLevel[] = [
   beltGarden(
     10,
     {
-      every: 3.5,
+      every: 5,
       capacity: 7,
       cards: [
         ...['dispara-ervilha', 'dispara-ervilha', 'duplaervilha', 'duplaervilha', 'cacto', 'cacto'],
@@ -217,23 +218,23 @@ export const LEVELS: readonly BattleLevel[] = [
     },
     [
       wave(16, { padrao: 2 }),
-      wave(28, { padrao: 2, zumbinho: 1 }),
-      wave(40, { padrao: 2, saltador: 1 }),
-      flag(54, { padrao: 5, zumbinho: 2, vaso: 2 }),
-      wave(70, { padrao: 3, vaso: 2, balao: 1 }),
-      wave(82, { padrao: 3, saltador: 2, balde: 1 }),
-      flag(96, { padrao: 6, vaso: 3, balde: 2 }),
-      wave(112, { padrao: 3, zumbinho: 2, balao: 1 }),
-      wave(124, { padrao: 3, saltador: 2, porta: 1 }),
-      flag(140, { padrao: 6, vaso: 3, balde: 2, gigante: 1 }),
-      wave(158, { padrao: 3, vaso: 2, balao: 2 }),
-      wave(170, { padrao: 4, saltador: 2, balde: 1, porta: 1 }),
+      wave(27, { padrao: 2, zumbinho: 2 }),
+      wave(39, { padrao: 3, saltador: 1 }),
+      flag(53, { padrao: 6, zumbinho: 2, vaso: 3 }),
+      wave(70, { padrao: 4, vaso: 2, balao: 1 }),
+      wave(82, { padrao: 4, saltador: 2, balde: 2 }),
+      flag(96, { padrao: 7, vaso: 4, balde: 3 }),
+      wave(112, { padrao: 4, zumbinho: 2, balde: 1, balao: 1 }),
+      wave(124, { padrao: 4, saltador: 2, vaso: 1, porta: 2 }),
+      flag(140, { padrao: 7, vaso: 4, balde: 3, gigante: 1 }),
+      wave(158, { padrao: 4, vaso: 3, balao: 2 }),
+      wave(170, { padrao: 5, saltador: 2, balde: 2, porta: 2 }),
       flag(188, {
-        padrao: 7,
+        padrao: 9,
         zumbinho: 3,
         saltador: 2,
-        vaso: 3,
-        balde: 2,
+        vaso: 4,
+        balde: 3,
         porta: 2,
         balao: 1,
         gigante: 1,
