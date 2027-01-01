@@ -2,6 +2,8 @@ import { Emitter } from '@/core/Emitter';
 import type { Random } from '@/core/random';
 import { checkPlacement, plantAt } from '../placement';
 import type { Cell, GardenMap } from '../types';
+import { BossFight } from './BossFight';
+import { occupies, rowGap } from './rows';
 import type {
   BattleEvents,
   BattleLevel,
@@ -9,6 +11,7 @@ import type {
   BattleStatus,
   BeltCard,
   Burrow,
+  Chill,
   DeathCause,
   Mower,
   PlantAttack,
@@ -111,6 +114,9 @@ export const newZombie = (
   frozen: 0,
   chilled: 0,
   chill: null,
+  act: null,
+  cracks: 0,
+  slidingTo: null,
 });
 
 interface Shot {
@@ -129,6 +135,9 @@ interface Shot {
   loss: number;
   /** Os que já atravessou. */
   pierced: ZombieInBattle[];
+  /** O frio que ele leva e, se está carregado, os segundos que congela. */
+  chill: Chill | null;
+  hold: number;
 }
 
 /** Uma fileira em chamas. A frente do fogo corre com o tiro que o deixou, e cada ponto apaga `time` segundos depois. */
@@ -146,6 +155,14 @@ interface Lob {
   landsIn: number;
   damage: number;
 }
+
+/** O próximo ataque desta planta sai carregado. */
+const isCharged = ({ volleys }: PlantInBattle, attack: PlantAttack) =>
+  attack.kind === 'shot' && !!attack.charge && volleys >= attack.charge.after;
+
+/** O dano de um golpe que perfura: a concha do chefão é mais fraca contra ele. */
+const piercedBy = ({ stats }: ZombieInBattle, damage: number) =>
+  damage * (stats.boss?.pierced ?? 1);
 
 interface Setup {
   level: BattleLevel;
@@ -182,6 +199,7 @@ export class Battle {
   private shots: Shot[] = [];
   private lobs: Lob[] = [];
   private fires: Fire[] = [];
+  private readonly boss: BossFight;
   private nextWave = 0;
   private nextSkySun: number;
   private nextCard = 0;
@@ -201,6 +219,13 @@ export class Battle {
       running: false,
     }));
     this.nextSkySun = setup.level.skySun.every / 2;
+    this.boss = new BossFight({
+      events: this.events,
+      random: setup.random,
+      grid: setup.map.grid,
+      plants: () => this.plants,
+      lose: (plant) => this.lose(plant),
+    });
   }
 
   // ---------- jogadas
@@ -262,6 +287,7 @@ export class Battle {
       calmFor: 0,
       absorbed: 0,
       hauntedFor: null,
+      volleys: 0,
     };
     this.plants = [...this.plants, plant];
     this.events.emit('planted', plant);
@@ -301,6 +327,11 @@ export class Battle {
     return last ? Math.min(1, this.time / last) : 1;
   }
 
+  /** A gosma que ainda está no chão. */
+  get slime() {
+    return this.boss.slime;
+  }
+
   zombieStats(id: string) {
     return this.setup.findZombie(id);
   }
@@ -310,7 +341,7 @@ export class Battle {
     const plant = this.plants.find(({ id }) => id === plantId);
     const target = plant && this.firstAhead(plant, 'both');
     if (!plant || !target) return null;
-    const speed = target.eating ? 0 : speedOf(target);
+    const speed = target.eating || target.act ? 0 : speedOf(target);
     let { x } = target;
     let seconds = 0;
     for (let i = 0; i < 4; i++) {
@@ -332,6 +363,7 @@ export class Battle {
     this.updateShots(dt);
     this.updateLobs(dt);
     this.updateFires(dt);
+    this.boss.updateSlime(dt);
     this.updateZombies(dt);
     this.updateMowers(dt);
     this.checkEnd();
@@ -351,10 +383,11 @@ export class Battle {
 
   private spawn(kind: string, order: number) {
     const { grid } = this.map;
-    const zombie = newZombie(this.newId(kind), this.setup.findZombie(kind), {
-      row: this.pickRow(),
-      // quem entra junto não anda colado
-      x: grid.cols + 0.3 + order * 0.35,
+    const stats = this.setup.findZombie(kind);
+    const zombie = newZombie(this.newId(kind), stats, {
+      row: stats.boss ? this.boss.pickRow() : this.pickRow(),
+      // quem entra junto não anda colado. O chefão, lento como é, entra na frente
+      x: grid.cols + 0.3 + (stats.boss ? 0 : order * 0.35),
     });
     this.zombies.push(zombie);
     this.events.emit('spawned', zombie);
@@ -450,7 +483,7 @@ export class Battle {
     } else if (plant.age >= SPROUTING && plant.attackIn <= 0 && this.hasTarget(plant, attack)) {
       plant.windup = attack.windup;
       plant.attackIn = attack.kind === 'swallow' ? attack.rest : attack.every;
-      this.events.emit('attack', { plantId: plant.id });
+      this.events.emit('attack', { plantId: plant.id, charged: isCharged(plant, attack) });
     }
   }
 
@@ -464,8 +497,11 @@ export class Battle {
   private updateBurrow(plant: PlantInBattle, burrow: Burrow, dt: number) {
     const { id: plantId, cell } = plant;
     const above = this.zombies.filter(
-      ({ row, x, flying, jump }) =>
-        !flying && !jump && row === cell.row && Math.abs(x - cell.col) <= burrow.reach,
+      (zombie) =>
+        !zombie.flying &&
+        !zombie.jump &&
+        occupies(zombie, cell.row) &&
+        Math.abs(zombie.x - cell.col) <= burrow.reach,
     );
     if (!plant.burrowed) {
       if (!above.length || plant.age < SPROUTING) return false;
@@ -485,7 +521,7 @@ export class Battle {
     plant.stabIn += burrow.every;
     if (!above.length) return true;
     this.events.emit('stabbed', { plantId });
-    above.forEach((zombie) => this.hurt(zombie, burrow.damage));
+    above.forEach((zombie) => this.hurt(zombie, piercedBy(zombie, burrow.damage)));
     return true;
   }
 
@@ -511,7 +547,7 @@ export class Battle {
       (zombie) =>
         !zombie.flying &&
         !zombie.jump &&
-        zombie.row === row &&
+        occupies(zombie, row) &&
         zombie.x >= col - BEHIND &&
         zombie.x <= col + ice.reach,
     );
@@ -524,9 +560,7 @@ export class Battle {
     plant.windup -= dt;
     if (plant.windup > 0) return;
     this.burst(plant);
-    for (const zombie of near) {
-      Object.assign(zombie, { frozen: ice.hold, chilled: ice.chill.time, chill: ice.chill });
-    }
+    for (const zombie of near) this.cool(zombie, ice.chill, ice.hold);
     this.events.emit('changed', null);
   }
 
@@ -540,8 +574,12 @@ export class Battle {
     }
     const { row, col } = plant.cell;
     const near = this.zombies.filter(
-      ({ flying, jump, x, ...zombie }) =>
-        !flying && !jump && zombie.row === row && x >= col - BEHIND && x <= col + ghost.reach,
+      (zombie) =>
+        !zombie.flying &&
+        !zombie.jump &&
+        occupies(zombie, row) &&
+        zombie.x >= col - BEHIND &&
+        zombie.x <= col + ghost.reach,
     );
     if (plant.hauntedFor === null) {
       if (plant.age < SPROUTING || !near.length) return;
@@ -573,9 +611,7 @@ export class Battle {
     this.burst(plant);
     this.zombies
       .filter(({ flying }) => !flying)
-      .filter(
-        ({ x, ...zombie }) => Math.abs(zombie.row - row) <= 1 && Math.abs(x - col) <= blast.reach,
-      )
+      .filter((zombie) => rowGap(zombie, row) <= 1 && Math.abs(zombie.x - col) <= blast.reach)
       .forEach((zombie) => this.hurt(zombie, damage, 'blast'));
     this.events.emit('changed', null);
   }
@@ -591,7 +627,7 @@ export class Battle {
     this.burst(plant);
     this.zombies
       .filter(({ flying, stats }) => !flying && !stats.shield)
-      .filter((zombie) => zombie.row === row && Math.abs(zombie.x - col) <= BLAST_REACH)
+      .filter((zombie) => occupies(zombie, row) && Math.abs(zombie.x - col) <= BLAST_REACH)
       .forEach((zombie) => this.hurt(zombie, damage, 'blast'));
     this.events.emit('changed', null);
   }
@@ -615,7 +651,18 @@ export class Battle {
       const pierce = attack.pierce ?? { targets: 1, loss: 0 };
       const height = this.heightOf(plant, attack);
       const from = { row: cell.row, x: cell.col + MUZZLE, height };
-      const shot = { plantId, ...from, speed, damage, piercing: !!attack.pierce, ...pierce };
+      const ice = isCharged(plant, attack) ? attack.charge : null;
+      plant.volleys = ice ? 0 : plant.volleys + 1;
+      const cold = { chill: ice?.chill ?? attack.chill ?? null, hold: ice?.hold ?? 0 };
+      const shot = {
+        plantId,
+        ...from,
+        speed,
+        damage,
+        piercing: !!attack.pierce,
+        ...pierce,
+        ...cold,
+      };
       for (let i = 0; i < volley.shots; i++) {
         this.shots.push({ ...shot, leavesIn: i * volley.gap, pierced: [] });
       }
@@ -662,7 +709,7 @@ export class Battle {
   ) {
     let best: ZombieInBattle | null = null;
     for (const zombie of this.zombies) {
-      if (zombie.row !== row || zombie.x < from || zombie.x > to) continue;
+      if (!occupies(zombie, row) || zombie.x < from || zombie.x > to) continue;
       if (zombie.jump || !reaches(height, zombie) || except.includes(zombie)) continue;
       if (!best || zombie.x < best.x) best = zombie;
     }
@@ -690,7 +737,10 @@ export class Battle {
         const stops = --shot.targets <= 0 || blocked;
         this.events.emit('shotLanded', { plantId: shot.plantId, zombieId: target.id, stops });
         if (blocked) this.events.emit('blocked', { zombieId: target.id });
-        else this.hurt(target, shot.damage);
+        else {
+          this.hurt(target, shot.piercing ? piercedBy(target, shot.damage) : shot.damage);
+          if (shot.chill) this.cool(target, shot.chill, shot.hold);
+        }
         if (stops) return false;
         shot.damage -= shot.loss;
         shot.pierced.push(target);
@@ -721,11 +771,18 @@ export class Battle {
       for (let i = before; i < Math.floor(fire.age / BURN_EVERY); i++) {
         this.zombies
           .filter(({ flying, jump }) => !flying && !jump)
-          .filter((zombie) => zombie.row === row && zombie.x > back && zombie.x <= front)
+          .filter((zombie) => occupies(zombie, row) && zombie.x > back && zombie.x <= front)
           .forEach((zombie) => this.hurt(zombie, damage * BURN_EVERY, 'burn'));
       }
       return back < end;
     });
+  }
+
+  /** Congela por `hold` segundos e deixa gelado. Um frio nunca encurta outro, e o chefão não chega a congelar. */
+  private cool(zombie: ZombieInBattle, chill: Chill, hold: number) {
+    if (!zombie.stats.boss) zombie.frozen = Math.max(zombie.frozen, hold);
+    zombie.chilled = Math.max(zombie.chilled, chill.time);
+    zombie.chill = chill;
   }
 
   private hurt(zombie: ZombieInBattle, damage: number, cause: DeathCause = 'hit') {
@@ -740,8 +797,10 @@ export class Battle {
       return;
     }
     zombie.health -= damage;
-    if (zombie.health > 0) this.events.emit('zombieHurt', { zombieId: zombie.id, cause });
-    else this.kill(zombie, cause);
+    if (zombie.health > 0) {
+      this.events.emit('zombieHurt', { zombieId: zombie.id, cause });
+      if (zombie.stats.boss) this.boss.wear(zombie, zombie.stats.boss);
+    } else this.kill(zombie, cause);
   }
 
   private kill(zombie: ZombieInBattle, cause: DeathCause) {
@@ -759,7 +818,8 @@ export class Battle {
         ({ row, x, stats }) =>
           Math.abs(row - zombie.row) <= 1 && Math.abs(x - zombie.x) <= stats.rally!.reach,
       );
-      zombie.boost = (!zombie.stats.rally && bearer?.stats.rally) || null;
+      const { rally, boss } = zombie.stats;
+      zombie.boost = (!rally && !boss && bearer?.stats.rally) || null;
       if (!zombie.boost || zombie.toughened) continue;
       const { health } = zombie.stats;
       zombie.health += health * zombie.boost.health - health;
@@ -778,9 +838,13 @@ export class Battle {
   private updateZombies(seconds: number) {
     this.updateRally();
     for (const zombie of this.zombies) {
-      const { smash, bite, vault, rider } = zombie.stats;
+      const { smash, bite, vault, rider, boss } = zombie.stats;
       const dt = this.thaw(zombie, seconds);
       if (!dt) continue;
+      if (boss) {
+        this.boss.update(zombie, boss, dt);
+        continue;
+      }
       if (zombie.flying) {
         zombie.x -= strideOf(zombie) * dt;
         continue;
@@ -910,14 +974,25 @@ export class Battle {
     this.mowers = this.mowers.filter((mower) => {
       if (mower.running) mower.x += MOWER_SPEED * dt;
       const reached = this.zombies.filter(
-        ({ row, x, flying, jump }) =>
-          !flying && !jump && row === mower.row && x <= mower.x + MOWER_REACH,
+        (zombie) =>
+          !zombie.flying &&
+          !zombie.jump &&
+          occupies(zombie, mower.row) &&
+          zombie.x <= mower.x + MOWER_REACH,
       );
       if (reached.length && !mower.running) {
         mower.running = true;
         this.events.emit('mowerStarted', mower);
       }
-      reached.forEach((zombie) => this.kill(zombie, 'mower'));
+      for (const zombie of reached) {
+        const { boss } = zombie.stats;
+        if (!boss) this.kill(zombie, 'mower');
+        else if (!mower.struck) {
+          // passa por ele uma vez só e nunca o derruba
+          mower.struck = true;
+          this.hurt(zombie, Math.min(boss.mowed, Math.max(0, zombie.health - 1)), 'mower');
+        }
+      }
       return mower.x < this.map.grid.cols + 0.5;
     });
   }

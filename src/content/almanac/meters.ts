@@ -50,6 +50,6 @@ export const zombieMeters = (stats: ZombieStats): Meter[] => [
   },
   {
     label: 'Estrago',
-    level: stats.smash ? 5 : grade(stats.bite!.damage / stats.bite!.every, [1, 50, 100, 150, 200]),
+    level: !stats.bite ? 5 : grade(stats.bite.damage / stats.bite.every, [1, 50, 100, 150, 200]),
   },
 ];

@@ -39,6 +39,7 @@ export class LoosePart {
     this.spin = toss.spin.clone();
   }
 
+  /** Devolve `false` quando já sumiu. */
   update(dt: number) {
     this.age += dt;
     const { carrier, velocity, spin, toss } = this;
@@ -57,6 +58,9 @@ export class LoosePart {
     }
     const gone = smoothstep(this.age, toss.life - FADE, toss.life);
     carrier.scale.setScalar(Math.max(0.001, 1 - gone));
+    if (gone < 1) return true;
+    this.dispose();
+    return false;
   }
 
   dispose() {

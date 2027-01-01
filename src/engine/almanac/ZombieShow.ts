@@ -3,9 +3,16 @@ import { clamp, damp, smoothstep } from '@/core/math';
 import { dice } from '@/core/random';
 import { newZombie } from '@/domain/battle/Battle';
 import { trainingHit, trickOf, type Ammo, type HitResult } from '@/domain/battle/training';
-import type { Rider, ZombieInBattle, ZombieStats } from '@/domain/battle/types';
+import type {
+  Boss,
+  BossAct,
+  BossPhase,
+  Rider,
+  ZombieInBattle,
+  ZombieStats,
+} from '@/domain/battle/types';
+import { createFighter, type Fighter, type FighterLook } from '../battle/fighter';
 import { ZombieActor } from '../battle/ZombieActor';
-import type { ZombieLook } from '../battle/ZombieRig';
 import type { Frame } from '../frame';
 import type { GardenWorld } from '../world/GardenWorld';
 import { createBrain, TrainingShot } from './props';
@@ -13,6 +20,8 @@ import { Turntable } from './Turntable';
 
 /** O meio dos dois quadrados do cenário, que é o meio do mundo. */
 const HOME = 0.5;
+/** O chefão é contado pela frente do corpo. */
+const BOSS_HOME = HOME - 0.75;
 const SOIL = ['#4a3350', '#5d4260', '#372640', '#6f5170'];
 const BRAINS = ['#f59ab0', '#dd7590', '#ffc2cf'];
 const RISE_TIME = 1.25;
@@ -27,9 +36,9 @@ export class ZombieShow {
   /** Sobe e desce com a cova. */
   private readonly lift = new Group();
   private readonly brain = createBrain();
-  private cast: { stats: ZombieStats; look: ZombieLook } | null = null;
+  private cast: { stats: ZombieStats; look: FighterLook } | null = null;
   private zombie: ZombieInBattle | null = null;
-  private actor: ZombieActor | null = null;
+  private actor: Fighter | null = null;
   private rising = 0;
   private nextDirt = 0;
   private scene = 0;
@@ -45,7 +54,7 @@ export class ZombieShow {
     this.object.add(this.turntable.object, this.brain);
   }
 
-  present(stats: ZombieStats, look: ZombieLook) {
+  present(stats: ZombieStats, look: FighterLook) {
     this.cast = { stats, look };
     this.turntable.face();
     this.raise();
@@ -80,6 +89,7 @@ export class ZombieShow {
     if (this.isBusy || !zombie || !actor) return;
     const { stats } = zombie;
     this.turntable.face();
+    if (!(actor instanceof ZombieActor)) return this.spin(zombie, stats.boss!);
     switch (trickOf(stats)) {
       case 'rally':
         zombie.boost = stats.rally!;
@@ -116,6 +126,7 @@ export class ZombieShow {
     this.updateRise(dt);
     const { brain, zombie } = this;
     if (zombie?.jump) this.updateJump(zombie, dt);
+    if (zombie?.act) this.updateAct(zombie, zombie.act, dt);
     const size = Math.max(0.001, damp(brain.scale.x, this.brainSize, 12, dt));
     brain.scale.setScalar(size);
     brain.visible = size > 0.05;
@@ -134,8 +145,11 @@ export class ZombieShow {
     if (!cast) return;
     this.scene++;
     this.bury();
-    this.zombie = newZombie('almanaque', cast.stats, { row: 0, x: HOME });
-    this.actor = new ZombieActor(this.world, this.zombie, cast.look, { waiting: true });
+    this.zombie = newZombie('almanaque', cast.stats, {
+      row: 0,
+      x: cast.stats.boss ? BOSS_HOME : HOME,
+    });
+    this.actor = createFighter(this.world, this.zombie, cast.look, { waiting: true });
     this.lift.add(this.actor.root);
     this.lift.position.y = -GRAVE_DEPTH;
     this.rising = RISE_TIME;
@@ -186,11 +200,13 @@ export class ZombieShow {
       if (zombie.flying) this.report(result);
       return true;
     }
+    const isWalker = actor instanceof ZombieActor;
     if (result === 'popped') {
-      actor.pop();
+      if (isWalker) actor.pop();
       this.busy(1);
-    } else if (result === 'blocked') actor.block();
-    else {
+    } else if (result === 'blocked') {
+      if (isWalker) actor.block();
+    } else {
       actor.hurt();
       world.audio.play('dispara-ervilha/hit', {});
     }
@@ -204,7 +220,7 @@ export class ZombieShow {
     }
     this.report(result);
     const { rider } = zombie.stats;
-    if (rider && zombie.hasRider && result === 'hurt') {
+    if (isWalker && rider && zombie.hasRider && result === 'hurt') {
       if (zombie.health <= zombie.stats.health * rider.below) this.throwRider(zombie, actor, rider);
     }
     return false;
@@ -236,7 +252,8 @@ export class ZombieShow {
 
   /** Ferido, o gigante lança o zumbinho, que voa para fora da página. */
   private throwRider(zombie: ZombieInBattle, actor: ZombieActor, rider: Rider) {
-    const { rider: small } = this.cast!.look;
+    const { look } = this.cast!;
+    const small = 'shell' in look ? undefined : look.rider;
     if (!small) return;
     this.turntable.face();
     zombie.throwIn = rider.windup;
@@ -272,7 +289,8 @@ export class ZombieShow {
 
   /** Um cérebro aparece na frente dele, e some em quatro mordidas. */
   private snack(zombie: ZombieInBattle) {
-    const height = this.cast!.look.body.leg < 0.2 ? 0.62 : 0.98;
+    const { look } = this.cast!;
+    const height = !('shell' in look) && look.body.leg < 0.2 ? 0.62 : 0.98;
     this.brain.position.set(-0.5, height, 0.3);
     this.brainSize = 1;
     this.after(0.35, () => (zombie.eating = 'cerebro'));
@@ -291,6 +309,34 @@ export class ZombieShow {
     }
     this.after(2.5, () => (zombie.eating = null));
     this.busy(2.8);
+  }
+
+  /** O giro do chefão, do esconder ao pousar, sem nada na frente para esmagar. */
+  private spin(zombie: ZombieInBattle, { spin }: Boss) {
+    const home = zombie.x;
+    const far = home - 0.9;
+    const steps: [phase: BossPhase, time: number, from: number, to: number, sound?: string][] = [
+      ['hide', spin.hide, home, home, 'boss-hide'],
+      ['rev', spin.windup, home, home, 'boss-spin'],
+      ['dash', 0.16, home, far],
+      ['hop', spin.hop, far, home, 'boss-splat'],
+      ['emerge', spin.rest, home, home, 'boss-land'],
+    ];
+    let at = 0;
+    for (const [phase, time, from, to, sound] of steps) {
+      this.after(at, () => {
+        zombie.act = { phase, clock: 0, time, from, to };
+        if (sound) this.world.sound(sound);
+      });
+      at += time;
+    }
+    this.after(at, () => (zombie.act = null));
+    this.busy(at);
+  }
+
+  private updateAct(zombie: ZombieInBattle, act: BossAct, dt: number) {
+    act.clock += dt;
+    zombie.x = act.from + (act.to - act.from) * Math.min(1, act.clock / act.time);
   }
 
   private busy(seconds: number) {

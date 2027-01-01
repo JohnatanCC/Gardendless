@@ -14,7 +14,7 @@ import {
 import type { ZombieStats } from '@/domain/battle/types';
 import type { PlantActor } from '../actors/PlantActor';
 import type { PortraitPose } from '../actors/species';
-import type { ZombieActor } from '../battle/ZombieActor';
+import type { Fighter } from '../battle/fighter';
 
 const SIZE = 384;
 const FOV = 22;
@@ -64,14 +64,14 @@ function photographPlant(
 /** O retrato de um zumbi: a cabeça e o que ele leva nela. Só para quem ainda não entrou em cena. */
 export function takeZombiePortrait(
   renderer: WebGLRenderer,
-  actor: ZombieActor,
-  { tooBig, hat }: ZombieStats,
+  actor: Fighter,
+  { tooBig, hat, boss }: ZombieStats,
 ) {
   // virado um pouco mais para a câmera do que no gramado
   actor.root.rotation.y += 0.4;
   const face = actor.faceCenter();
-  face.y += hat ? 0.14 : 0.02;
-  return photograph(renderer, actor.root, face, tooBig ? 1.25 : hat ? 1 : 0.8);
+  face.y += boss ? -0.12 : hat ? 0.14 : 0.02;
+  return photograph(renderer, actor.root, face, boss ? 1.45 : tooBig ? 1.25 : hat ? 1 : 0.8);
 }
 
 /** Fotografa o objeto em um estúdio à parte. `size` é a largura que aparece em volta de `face`. */

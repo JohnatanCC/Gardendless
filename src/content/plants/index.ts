@@ -8,6 +8,7 @@ import { disparaErvilhaSolar } from './dispara-ervilha-solar';
 import { duplaervilha } from './duplaervilha';
 import { emaranhalgaLancadora } from './emaranhalga-lancadora';
 import { folhaInfernal } from './folha-infernal';
+import { gelevilha } from './gelevilha';
 import { girassol } from './girassol';
 import { noz } from './noz';
 import { pimentaFantasma } from './pimenta-fantasma';
@@ -28,6 +29,7 @@ export const PLANTS: readonly PlantSpecies[] = [
   alfaceberg,
   pimentaFantasma,
   folhaInfernal,
+  gelevilha,
 ];
 
 export const findSpecies = (id: string) => PLANTS.find((species) => species.id === id);

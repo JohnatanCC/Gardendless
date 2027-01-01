@@ -8,8 +8,7 @@ import { dice } from '@/core/random';
 import { newZombie } from '@/domain/battle/Battle';
 import { PlantShow } from '@/engine/almanac/PlantShow';
 import { ZombieShow } from '@/engine/almanac/ZombieShow';
-import { ZombieActor } from '@/engine/battle/ZombieActor';
-import type { LookOf } from '@/engine/battle/BattleStage';
+import { createFighter, type LookOf } from '@/engine/battle/fighter';
 import { takePortrait, takeZombiePortrait } from '@/engine/render/portrait';
 import { useAlmanac } from '@/state/almanacStore';
 import { useGame } from '@/state/gameStore';
@@ -141,7 +140,7 @@ function ZombiePortrait({ zombieId }: { zombieId: string }) {
     const { portraits, setPortrait } = useGame.getState();
     if (portraits[zombieId]) return;
     const model = newZombie(`retrato-${zombieId}`, getZombie(zombieId), { row: 0, x: 0 });
-    const actor = new ZombieActor(world, model, lookOf(zombieId), { waiting: true });
+    const actor = createFighter(world, model, lookOf(zombieId), { waiting: true });
     setPortrait(zombieId, takeZombiePortrait(renderer, actor, model.stats));
     actor.dispose();
   }, [world, renderer, lookOf, zombieId]);

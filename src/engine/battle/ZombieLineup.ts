@@ -5,8 +5,7 @@ import { lineup, lineupSpots } from '@/domain/battle/lineup';
 import { gridDepth, gridWidth } from '@/domain/grid';
 import type { Frame } from '../frame';
 import type { GardenWorld } from '../world/GardenWorld';
-import type { LookOf } from './BattleStage';
-import { ZombieActor } from './ZombieActor';
+import { createFighter, type Fighter, type LookOf } from './fighter';
 
 /** A calçada que a névoa descobre, no mundo. */
 export const LINEUP = { x: [6.5, 9.3], z: [-2.5, 2.75] } as const;
@@ -16,7 +15,7 @@ const RETREAT = 3.4;
 /** Os zumbis da fase esperando na calçada enquanto a pessoa escolhe as plantas. */
 export class ZombieLineup {
   readonly object = new Group();
-  private readonly members: { zombie: ReturnType<typeof newZombie>; actor: ZombieActor }[];
+  private readonly members: { zombie: ReturnType<typeof newZombie>; actor: Fighter }[];
 
   constructor(
     private readonly world: GardenWorld,
@@ -35,7 +34,7 @@ export class ZombieLineup {
         x: (x + gridWidth(grid) / 2) / grid.tile - 0.5,
         row: (z + gridDepth(grid) / 2) / grid.tile - 0.5,
       });
-      const actor = new ZombieActor(world, zombie, looks(kind), { waiting: true });
+      const actor = createFighter(world, zombie, looks(kind), { waiting: true });
       this.object.add(actor.root);
       return { zombie, actor };
     });

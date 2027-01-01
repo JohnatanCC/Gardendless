@@ -14,6 +14,7 @@ import { curiousFace, curiousTurn, type PokeScene } from '@/engine/behaviours/po
 import type { Frame } from '@/engine/frame';
 import type { GardenWorld } from '@/engine/world/GardenWorld';
 import { PEA_COLORS, PeaShot } from './PeaShot';
+import type { StraightShot } from './StraightShot';
 
 type Triple = readonly [number, number, number];
 
@@ -115,7 +116,7 @@ export class PeaActor extends PlantActor {
   }
 
   /** Boca no mundo, um pouco para fora do tubo quando `ahead` é maior que zero. */
-  private readMouth(out: Vector3, ahead = 0) {
+  protected readMouth(out: Vector3, ahead = 0) {
     const { center, direction } = this.body.mouth;
     const [x, y, z] = direction;
     return out
@@ -124,14 +125,20 @@ export class PeaActor extends PlantActor {
       .applyMatrix4(this.readMouthMatrix());
   }
 
+  /** O que sai da boca, e as cores do respingo. */
+  protected shotFrom(from: Vector3): { shot: StraightShot; colors: string[] } {
+    return { shot: new PeaShot(this, from), colors: PEA_COLORS };
+  }
+
   private fire() {
     this.fired++;
     this.root.updateMatrixWorld(true);
     const from = this.readMouth(new Vector3(), 0.02);
     this.say('shoot', {}, from);
-    this.world.projectiles.launch(new PeaShot(this, from));
+    const { shot, colors } = this.shotFrom(from);
+    this.world.projectiles.launch(shot);
     this.world.particles.burst(from, {
-      colors: PEA_COLORS,
+      colors,
       count: this.world.calm ? 0 : 4,
       speed: 0.8,
       lift: 0.8,

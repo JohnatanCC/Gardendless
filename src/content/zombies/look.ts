@@ -1,6 +1,7 @@
 import { MathUtils } from 'three';
-import { loadModel, loadPainting } from '@/engine/assets';
-import type { LookOf } from '@/engine/battle/BattleStage';
+import { loadDataImage, loadModel, loadPainting } from '@/engine/assets';
+import type { BossLook } from '@/engine/battle/boss/BossRig';
+import type { LookOf } from '@/engine/battle/fighter';
 import type { ZombieLook } from '@/engine/battle/ZombieRig';
 import type { ZombieBody } from '@/engine/battle/zombieBody';
 import { getZombie } from '.';
@@ -157,18 +158,44 @@ async function loadLook(name: LookName): Promise<ZombieLook> {
   return { ...(await loadFiles(folder)), body };
 }
 
+const BOSS_FOLDER = 'battle/boss';
+let bossLook: Promise<BossLook> | null = null;
+
+/** O chefão vem em duas peças, o corpo e a concha, com as rachaduras à parte. */
+function loadBoss(): Promise<BossLook> {
+  bossLook ??= Promise.all([
+    loadModel(`${BOSS_FOLDER}/corpo/model.glb`),
+    loadPainting(`${BOSS_FOLDER}/corpo/body.jpg`),
+    loadModel(`${BOSS_FOLDER}/concha/model.glb`),
+    loadPainting(`${BOSS_FOLDER}/concha/body.jpg`),
+    loadDataImage(`${BOSS_FOLDER}/concha/cracks.jpg`),
+  ]).then(([model, painting, shell, shellPainting, cracks]) => ({
+    body: { shadow: 1.45 },
+    model,
+    painting,
+    shell: { model: shell, painting: shellPainting, cracks },
+  }));
+  bossLook.catch(() => (bossLook = null));
+  return bossLook;
+}
+
 /** Baixa só os corpos dos zumbis pedidos, e os de quem eles levam nas costas, cada um uma vez. */
 export async function loadZombieLooks(zombieIds: readonly string[]): Promise<LookOf> {
   const riders = zombieIds.flatMap((id) => getZombie(id).rider?.zombie ?? []);
-  const names = [...new Set([...zombieIds, ...riders].map(nameOf))];
-  const looks = await Promise.all(names.map(loadLook));
+  const isBoss = (id: string) => !!getZombie(id).boss;
+  const walkers = [...zombieIds, ...riders].filter((id) => !isBoss(id));
+  const names = [...new Set(walkers.map(nameOf))];
+  const [boss, ...looks] = await Promise.all([
+    zombieIds.some(isBoss) ? loadBoss() : null,
+    ...names.map(loadLook),
+  ]);
   const byName = new Map(names.map((name, i) => [name, looks[i]]));
-  const lookOf: LookOf = (zombieId) => {
+  const walkerLook = (zombieId: string): ZombieLook => {
     const look = byName.get(nameOf(zombieId));
     if (!look) throw new Error(`O corpo do zumbi "${zombieId}" não foi carregado.`);
     const { rider } = getZombie(zombieId);
     if (!rider) return look;
-    return { ...look, rider: { stats: getZombie(rider.zombie), look: lookOf(rider.zombie) } };
+    return { ...look, rider: { stats: getZombie(rider.zombie), look: walkerLook(rider.zombie) } };
   };
-  return lookOf;
+  return (zombieId) => (boss && isBoss(zombieId) ? boss : walkerLook(zombieId));
 }

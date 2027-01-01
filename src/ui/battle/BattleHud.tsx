@@ -10,6 +10,7 @@ import { HeldCard } from './HeldCard';
 import { Opening } from './Opening';
 import { Panel } from './Panel';
 import { BeltBar } from './BeltBar';
+import { BossBar } from './BossBar';
 import { SeedBar } from './SeedBar';
 import { SeedChooser } from './SeedChooser';
 import { SunLayer } from './SunLayer';
@@ -33,6 +34,7 @@ export function BattleHud({ battle }: { battle: Battle }) {
       )}
       {!choosing && <BattleMenu />}
       {!choosing && <Progress battle={battle} />}
+      {!choosing && <BossBar battle={battle} />}
       {isFirstMove && !digging && (
         <p className="battle-hint">
           {card ? 'Agora escolha um quadrado do gramado' : 'Escolha uma planta para começar'}
