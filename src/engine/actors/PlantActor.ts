@@ -42,7 +42,7 @@ export const SPLASH_COLORS = ['#ffffff', '#8fe6f0', '#4fc6de'];
 
 /**
  * Engoliu um zumbi, terminou de mastigar, a mina armou ou explodiu; entrou na terra, saiu dela ou feriu
- * quem estava em cima; começou a contagem de quem suga vida.
+ * quem estava em cima; começou a contagem de quem suga vida; o próximo tiro sai carregado.
  */
 export type PlantCue =
   | 'caught'
@@ -53,6 +53,7 @@ export type PlantCue =
   | 'burrowed'
   | 'surfaced'
   | 'stabbed'
+  | 'charged'
   | 'aimedHigh'
   | 'aimedLow';
 

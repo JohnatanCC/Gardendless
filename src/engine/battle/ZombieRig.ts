@@ -49,7 +49,7 @@ const REACH = new Sphere(new Vector3(0, 0.9, 0), 3.4);
 const inkShapes = new WeakMap<BufferGeometry, BufferGeometry>();
 
 /** Versão leve da malha para o contorno, montada uma vez por modelo. */
-function inkShape(geometry: BufferGeometry) {
+export function inkShape(geometry: BufferGeometry) {
   let shape = inkShapes.get(geometry);
   if (!shape) {
     shape = new BufferGeometry();

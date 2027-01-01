@@ -25,6 +25,10 @@ export type PlantAttack =
       sky?: true;
       tall?: true;
       trail?: Trail;
+      /** Quem leva o tiro fica gelado. */
+      chill?: Chill;
+      /** Depois de `after` ataques, o tiro do seguinte sai carregado e congela por `hold` segundos, e depois gela. */
+      charge?: { after: number; hold: number; chill: Chill };
     }
   /** Arremesso em arco: cai em cima do primeiro zumbi da fileira, a pé ou voando. */
   | { kind: 'lob'; damage: number; every: number; windup: number }
@@ -175,12 +179,59 @@ export interface Smash {
   rest: number;
 }
 
-/** Um zumbi come a planta aos poucos ou a esmaga de um golpe. */
+/**
+ * O chefão que rasteja por duas fileiras de uma vez e esmaga tudo por onde passa. O `x` dele é a frente do corpo, que
+ * se estende por `length` quadrados para trás.
+ */
+export interface Boss {
+  length: number;
+  /** Segundos entre um ataque e outro. */
+  every: number;
+  /** Cospe uma onda de gosma que corre `reach` quadrados pelas duas fileiras. */
+  spit: { reach: number; damage: number; windup: number; speed: number; rest: number };
+  /**
+   * Esconde-se na concha, gira e dispara até a planta mais perto, a no máximo `reach`. Esmaga a primeira de cada
+   * fileira e volta ao lugar em um salto.
+   */
+  spin: { reach: number; hide: number; windup: number; speed: number; hop: number; rest: number };
+  /** Muda de fileiras a cada `every` segundos, a `speed` fileiras por segundo. */
+  slide: { every: number; speed: number };
+  /** O rastro: fere `damage` por segundo e seca em `time`. */
+  slime: Trail;
+  /** Com a vida abaixo desta fração, os ataques correm `pace` vezes mais rápido. */
+  fury: { below: number; pace: number };
+  /** Frações da vida em que a concha racha, da maior para a menor. */
+  cracks: readonly number[];
+  /** Quanto os golpes que perfuram valem nele. */
+  pierced: number;
+  /** O que cada cortador de grama tira da vida dele. */
+  mowed: number;
+}
+
+/** Um zumbi come a planta aos poucos, a esmaga de um golpe ou, se é o chefão, passa por cima. */
 export type ZombieStats = ZombieBasics &
   (
-    | { bite: { damage: number; every: number }; smash?: undefined }
-    | { smash: Smash; bite?: undefined }
+    | { bite: { damage: number; every: number }; smash?: undefined; boss?: undefined }
+    | { smash: Smash; bite?: undefined; boss?: undefined }
+    | { boss: Boss; bite?: undefined; smash?: undefined }
   );
+
+/** As etapas dos ataques do chefão, na ordem: as duas do cuspe e as cinco do giro. */
+export type BossPhase = 'spit' | 'spat' | 'hide' | 'rev' | 'dash' | 'hop' | 'emerge';
+
+/** O que o chefão está fazendo: a etapa, quanto dela já passou e, no giro, de onde saiu e até onde vai. */
+export interface BossAct {
+  phase: BossPhase;
+  clock: number;
+  time: number;
+  from: number;
+  to: number;
+}
+
+/** Um quadrado com gosma no chão e os segundos até ela secar. */
+export interface Slime extends Cell {
+  left: number;
+}
 
 export interface Wave {
   /** Segundos desde o começo da fase. */
@@ -242,12 +293,15 @@ export interface PlantInBattle extends PlacedPlant {
   /** Vida que já sugou e segundos desde a primeira vez. */
   absorbed: number;
   hauntedFor: number | null;
+  /** Ataques desde o último tiro carregado. */
+  volleys: number;
 }
 
 export interface ZombieInBattle {
   readonly id: string;
   readonly stats: ZombieStats;
-  readonly row: number;
+  /** Quem ocupa duas fileiras fica entre elas: 1,5 é entre a 1 e a 2. */
+  row: number;
   x: number;
   health: number;
   /** Pendurado no balão, fora do alcance de quase tudo. */
@@ -279,6 +333,10 @@ export interface ZombieInBattle {
   chilled: number;
   /** O frio que o deixa lento. */
   chill: Chill | null;
+  /** O ataque do chefão em andamento, as rachaduras da concha e a fileira para onde ele desliza. */
+  act: BossAct | null;
+  cracks: number;
+  slidingTo: number | null;
 }
 
 /** O cortador de grama de uma fileira: a última defesa, que só funciona uma vez. */
@@ -286,6 +344,8 @@ export interface Mower {
   readonly row: number;
   x: number;
   running: boolean;
+  /** Já bateu no chefão. */
+  struck?: boolean;
 }
 
 export interface SunDrop {
@@ -300,7 +360,8 @@ export type DeathCause = 'hit' | 'blast' | 'mower' | 'drain' | 'burn';
 
 export interface BattleEvents {
   planted: PlantInBattle;
-  attack: { plantId: string };
+  /** `charged`: o tiro deste ataque sai carregado. */
+  attack: { plantId: string; charged?: boolean };
   /** A planta começou a se preparar para soltar um sol. */
   sunComing: { plantId: string };
   caught: { plantId: string; zombieId: string };
@@ -344,6 +405,16 @@ export interface BattleEvents {
   smashing: { zombieId: string };
   /** O golpe caiu. Sem `plantId`, só acertou o chão. */
   smashed: { zombieId: string; plantId: string | null };
+  /** O chefão passou por cima da planta. Logo depois vem `plantEaten`. */
+  crushed: { plantId: string; zombieId: string };
+  /** A gosma feriu a planta: a onda do cuspe ou a do chão. */
+  slimed: { plantId: string; left: number };
+  /** O chefão começou uma etapa do ataque. */
+  bossActs: { zombieId: string; phase: BossPhase };
+  /** A concha rachou mais um pouco: 1 na primeira vez. */
+  cracked: { zombieId: string; stage: number };
+  /** Ele ficou com pouca vida e acelerou. */
+  enraged: { zombieId: string };
   plantEaten: { plantId: string };
   /** A pá arrancou uma planta. */
   dugUp: { plantId: string; cell: Cell };

@@ -140,6 +140,22 @@ Quem deixa fogo no chão tem `trail` no ataque `shot`: dano por segundo e quanto
 fogo anda com o tiro, fere a cada meio segundo (`BURN_EVERY`) e a morte tem a causa `burn`. O desenho acompanha a mesma
 conta em `content/plants/folha-infernal/FirePath.ts`.
 
+### O chefão
+
+Quem tem `boss` nas regras é guiado por `domain/battle/BossFight.ts`: rastejar, esmagar, deixar gosma (`battle.slime`),
+cuspir, girar e mudar de fileiras. A fileira dele é fracionária (1,5 fica entre a 1 e a 2), então pergunte sempre a
+`occupies` (`domain/battle/rows.ts`) e nunca compare `row` direto. Cada etapa de um ataque é um `act` e um evento
+`bossActs`; a concha avisa com `cracked` e a fúria com `enraged`.
+
+O desenho está em `engine/battle/boss/`. `BossActor` e `ZombieActor` cumprem o mesmo contrato (`engine/battle/fighter.ts`),
+e o palco não sabe qual é qual. São duas peças, o corpo e a concha, e as poses saem de `bossPose.ts`, sem animação no
+modelo. As rachaduras são uma imagem com uma etapa em cada cor (`cracks.jpg`). A gosma do chão é um plano só para o
+gramado todo (`GooField.ts`), e a onda do cuspe são espinhos repetidos (`GooSpikes.ts`). A receita do modelo está em
+`tools/models/es-garg-ot/`.
+
+Um tiro que muda a cada tantos disparos usa `charge` no ataque `shot`: `after` diz quantos saem antes, e `hold` e `chill`,
+o frio dele. A planta recebe o aviso `charged`, e quem cospe ervilhas troca o tiro em `shotFrom`. A Gelevilha faz assim.
+
 ### Nova música
 
 Ponha o arquivo em `public/battle/music/` e escolha quando ela toca em `src/content/battle/music.ts`. As músicas são

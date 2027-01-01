@@ -107,6 +107,13 @@ export const PLANT_PAGES: Record<string, PlantPageText> = {
     tip: 'O tornado pega a fileira inteira, até portas e balões. Ponha uma Noz na frente: quem para para morder queima mais.',
     lines: ['Tá quente ou sou eu?', 'Regador? Nem pense nisso.', 'Alguém trouxe marshmallow?'],
   },
+  gelevilha: {
+    nickname: 'Resfriada desde que brotou',
+    story:
+      'Não espirra: dispara. Já foi ao médico, que receitou repouso e um cachecol. Ela congelou o cachecol.',
+    tip: 'Ponha junto de quem bate forte: o gelo deixa os zumbis lentos, e o décimo tiro congela um deles.',
+    lines: ['A… a… atchim!', 'Aceito um chá. Gelado.', 'Meu nariz é o canhão.'],
+  },
 };
 
 export const ZOMBIE_PAGES: Record<string, AlmanacPageText> = {
@@ -162,6 +169,12 @@ export const ZOMBIE_PAGES: Record<string, AlmanacPageText> = {
       'Usa um tronco de árvore para tudo: bater, coçar as costas e abrir potes. Os potes não costumam sobreviver.',
     tip: 'Esmaga qualquer planta em um golpe. Com metade da vida, lança o zumbinho das costas: deixe uma defesa perto da casa.',
   },
+  'es-garg-ot': {
+    nickname: 'Devagar e sempre em cima de você',
+    story:
+      'Saiu de casa com a casa nas costas e enfeitou a fachada com placas de trânsito. Nunca obedeceu a nenhuma.',
+    tip: 'Ocupa duas fileiras e esmaga tudo. Os espinhos do Cacto furam a concha e valem em dobro.',
+  },
 };
 
 const TRICK_LABELS: Record<Exclude<Trick, 'hat'>, string> = {
@@ -170,6 +183,7 @@ const TRICK_LABELS: Record<Exclude<Trick, 'hat'>, string> = {
   vault: 'Saltar',
   balloon: 'Estourar o balão',
   smash: 'Esmagar',
+  spin: 'Girar',
   bite: 'Dar um lanche',
 };
 

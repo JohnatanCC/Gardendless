@@ -18,6 +18,7 @@ const KINDS = {
   porta: 'zumbi-porta',
   balao: 'zumbi-do-balao',
   gigante: 'gigante',
+  chefao: 'es-garg-ot',
 } as const;
 type Kind = keyof typeof KINDS;
 type Group = Partial<Record<Kind, number>>;
@@ -95,7 +96,7 @@ const beltGarden = (number: number, conveyor: Conveyor, waves: readonly Wave[]):
 /**
  * Todas as fases, na ordem. Cada uma apresenta no máximo um zumbi novo, e o padrão é sempre o mais comum:
  * 2 zumbinho, 3 vaso, 4 balão, 5 gigante como chefão, 6 saltador, 7 balde, 8 porta. Da 9 em diante eles se misturam,
- * e a 10 fecha com quatro bandeiras e dois gigantes.
+ * e a 10 fecha com quatro bandeiras, um gigante na terceira e o Es-Garg-Ot na última.
  * O sol do céu cai mais depressa na 1, para aprender, e nas difíceis. Foi medido por simulação: `content.test.ts`
  * acusa se faltar ou sobrar demais, se quem joga devagar perde quase sempre e se a última fase fica fácil.
  */
@@ -215,7 +216,7 @@ export const LEVELS: readonly BattleLevel[] = [
       cards: [
         ...['dispara-ervilha', 'dispara-ervilha', 'duplaervilha', 'duplaervilha', 'cacto', 'cacto'],
         ...['emaranhalga-lancadora', 'emaranhalga-lancadora', 'repolho-pulta', 'noz', 'noz'],
-        ...['batata-mina', 'carnivora', 'cacto'],
+        ...['batata-mina', 'carnivora', 'cacto', 'cacto', 'cacto'],
       ],
     },
     [
@@ -239,7 +240,7 @@ export const LEVELS: readonly BattleLevel[] = [
         balde: 3,
         porta: 2,
         balao: 1,
-        gigante: 1,
+        chefao: 1,
       }),
     ],
   ),

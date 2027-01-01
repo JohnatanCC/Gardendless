@@ -23,12 +23,15 @@ interface Subject {
 const PLANT: Subject = { center: new Vector3(0.9, 0.72, 0), width: 4.3, height: 2.1 };
 const ZOMBIE: Subject = { center: new Vector3(0, 0.82, 0), width: 2.7, height: 2.15 };
 const BIG: Subject = { center: new Vector3(-0.1, 1.15, 0), width: 3.4, height: 3 };
+/** O chefão é comprido, e o giro dele ainda vai para a esquerda. */
+const BOSS: Subject = { center: new Vector3(-0.35, 1.25, 0), width: 5, height: 3.3 };
 const BALLOON: Subject = { center: new Vector3(0, 1.3, 0), width: 2.9, height: 3.2 };
 /** O salto precisa de espaço em cima e dos lados. */
 const VAULT: Subject = { center: new Vector3(-0.1, 1.3, 0), width: 3.7, height: 3.2 };
 
 function subjectOf(zombieId: string): Subject {
-  const { tooBig, balloon, vault } = getZombie(zombieId);
+  const { boss, tooBig, balloon, vault } = getZombie(zombieId);
+  if (boss) return BOSS;
   if (tooBig) return BIG;
   if (vault) return VAULT;
   return balloon ? BALLOON : ZOMBIE;

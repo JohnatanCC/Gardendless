@@ -73,6 +73,25 @@ export const ZOMBIES: readonly ZombieStats[] = [
     smash: { reach: 0.75, windup: 1.3, rest: 1.4 },
     rider: { zombie: 'zumbinho', below: 0.5, ahead: 4, windup: 1.1, flight: 1.15 },
   },
+  {
+    id: 'es-garg-ot',
+    name: 'Es-Garg-Ot',
+    health: 16000,
+    speed: 0.06,
+    tooBig: true,
+    boss: {
+      length: 1.6,
+      every: 6,
+      spit: { reach: 4, damage: 140, windup: 0.9, speed: 5.5, rest: 0.8 },
+      spin: { reach: 5, hide: 0.7, windup: 0.9, speed: 9, hop: 0.85, rest: 0.7 },
+      slide: { every: 20, speed: 0.3 },
+      slime: { damage: 15, time: 12 },
+      fury: { below: 0.2, pace: 1.8 },
+      cracks: [0.75, 0.5, 0.25],
+      pierced: 2,
+      mowed: 2400,
+    },
+  },
 ];
 
 export function getZombie(id: string): ZombieStats {

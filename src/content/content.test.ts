@@ -103,12 +103,31 @@ describe('as dez fases', () => {
     expect(LEVELS.map(({ conveyor }) => !!conveyor).indexOf(true)).toBe(9);
   });
 
-  it('o gigante só aparece na última bandeira da 5 e nas bandeiras 3 e 4 da 10', () => {
+  it('o gigante só aparece na última bandeira da 5 e na bandeira 3 da 10', () => {
     LEVELS.forEach((level, i) => {
-      const expected = i === 4 ? [0, 0, 1] : i === 9 ? [0, 0, 1, 1] : flags(level).map(() => 0);
+      const expected = i === 4 ? [0, 0, 1] : i === 9 ? [0, 0, 1, 0] : flags(level).map(() => 0);
       expect(flags(level).map((wave) => count([wave], 'gigante'))).toEqual(expected);
       expect(count(level.waves, 'gigante')).toBe(expected.reduce((a, b) => a + b, 0));
     });
+  });
+
+  it('o chefão só vem na última bandeira da 10, sozinho', () => {
+    const last = LEVELS[9].waves.at(-1)!;
+    expect(count([last], 'es-garg-ot')).toBe(1);
+    expect(
+      count(
+        LEVELS.flatMap(({ waves }) => waves),
+        'es-garg-ot',
+      ),
+    ).toBe(1);
+  });
+
+  it('o chefão tem muito mais vida que o gigante e anda bem mais devagar', () => {
+    const [boss, giant] = [getZombie('es-garg-ot'), getZombie('gigante')];
+    expect(boss.health).toBeGreaterThan(giant.health * 3);
+    expect(boss.speed).toBeLessThanOrEqual(giant.speed / 2);
+    expect(boss.boss!.fury.below).toBe(0.2);
+    expect(boss.boss!.spit.reach).toBe(4);
   });
 
   it.each(LEVELS)('$name: o zumbi padrão é o mais comum', ({ waves }) => {
@@ -313,6 +332,22 @@ describe.each(GAMES)('fase $level.name', ({ level, hand }) => {
   );
 });
 
+describe('Gelevilha', () => {
+  const { cost, attack } = getSpecies('gelevilha').battle;
+  const ice = getSpecies('alfaceberg').battle.attack;
+
+  it('custa 175, tira 20 e deixa os zumbis lentos', () => {
+    expect(cost).toBe(175);
+    expect(attack).toMatchObject({ kind: 'shot', damage: 20, chill: { pace: 0.5 } });
+  });
+
+  it('a cada nove disparos, o próximo congela como a Alfaceberg', () => {
+    if (attack?.kind !== 'shot' || ice?.kind !== 'freeze') throw new Error('ataque trocado');
+    expect(attack.charge!.after).toBe(9);
+    expect(attack.charge).toMatchObject({ hold: ice.hold, chill: ice.chill });
+  });
+});
+
 describe('famílias', () => {
   const FAMILY_OF: Record<string, string> = {
     'dispara-ervilha': 'pea',
@@ -321,6 +356,7 @@ describe('famílias', () => {
     'folha-infernal': 'fire',
     'batata-mina': 'explosive',
     alfaceberg: 'ice',
+    gelevilha: 'ice',
     carnivora: 'strength',
     girassol: 'sun',
     'dispara-ervilha-solar': 'sun',

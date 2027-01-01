@@ -37,7 +37,10 @@ jardim continua: é para onde vão as plantas conquistadas.
   fileira até o fim do gramado. Por onde ele passa, o chão queima por 3 segundos e tira 20 de vida por segundo de quem
   estiver em cima. Os números do tornado são **(sugestão)**: 60 de dano em cada um, a 4 quadrados por segundo. Também
   são **(sugestão)**: a porta não segura nem ele nem o fogo, e quem está saltando não se queima. O tornado estoura balões; o fogo
-  do chão não alcança quem voa, mas queima quem cai nele. Ainda não está na esteira da fase 10.
+  do chão não alcança quem voa, mas queima quem cai nele. Ainda não está na esteira da fase 10. A Gelevilha (175 de sol)
+  cospe gelo: cada tiro causa 20 e deixa o zumbi na metade da velocidade. A cada 9 disparos, o próximo sai carregado e
+  congela quem acertar, igual ao Alfaceberg. São **(sugestão)**: um tiro a cada 1,5 segundo, recarga de 5 segundos e
+  lentidão de 4 segundos por tiro. Ainda não está na esteira da fase 10.
 
 **Famílias.** Cada planta é de uma, e a família dá a cor do fundo do retrato em todas as cartas:
 
@@ -46,7 +49,7 @@ jardim continua: é para onde vão as plantas conquistadas.
 | Ervilhas    | Verde         | Dispara-ervilha, Duplaervilha    |
 | Fogo        | Vermelho      | Pimenta-fantasma, Folha Infernal |
 | Explosivas  | Laranja       | Batata-mina                      |
-| Geladas     | Ciano         | Alfaceberg                       |
+| Geladas     | Ciano         | Alfaceberg, Gelevilha            |
 | Força       | Verde escuro  | Carnívora                        |
 | Solares     | Amarelo       | Girassol, Dispara-ervilha-solar  |
 | Defensivas  | Marrom/bege   | Noz                              |
@@ -58,17 +61,18 @@ jardim continua: é para onde vão as plantas conquistadas.
 
 **Já dá para jogar:** o capítulo 1 inteiro, com 10 fases. O zumbi-básico é sempre o mais comum.
 
-| Zumbi           | Vida | Chega na fase | O que ele faz                                                                   |
-| --------------- | ---- | ------------- | ------------------------------------------------------------------------------- |
-| Zumbi-básico    | 200  | 1             | Anda e morde. É o mais comum                                                    |
-| Zumbi-bandeira  | 200  | 1             | Vem em toda grande horda e fortalece os zumbis no 3x3 em volta dele             |
-| Zumbinho        | 100  | 2             | Menor e com metade da vida                                                      |
-| Zumbi de vaso   | 520  | 3             | O vaso aguenta 320                                                              |
-| Zumbi do balão  | 200  | 4             | Voa por cima de tudo; o balão aguenta 50 de dano, e aí ele cai e segue a pé     |
-| Gigante         | 1800 | 5             | Esmaga a planta de um golpe e, com metade da vida, lança um zumbinho            |
-| Zumbi saltador  | 340  | 6             | Corre com a vara, salta a primeira planta e segue a pé. No ar, só a mina o pega |
-| Cabeça de balde | 900  | 7             | O balde aguenta 700                                                             |
-| Zumbi-porta     | 200  | 8             | A porta segura ervilhas e bolas de sol; só tiro perfurante e arremesso o ferem  |
+| Zumbi           | Vida  | Chega na fase | O que ele faz                                                                   |
+| --------------- | ----- | ------------- | ------------------------------------------------------------------------------- |
+| Zumbi-básico    | 200   | 1             | Anda e morde. É o mais comum                                                    |
+| Zumbi-bandeira  | 200   | 1             | Vem em toda grande horda e fortalece os zumbis no 3x3 em volta dele             |
+| Zumbinho        | 100   | 2             | Menor e com metade da vida                                                      |
+| Zumbi de vaso   | 520   | 3             | O vaso aguenta 320                                                              |
+| Zumbi do balão  | 200   | 4             | Voa por cima de tudo; o balão aguenta 50 de dano, e aí ele cai e segue a pé     |
+| Gigante         | 1800  | 5             | Esmaga a planta de um golpe e, com metade da vida, lança um zumbinho            |
+| Zumbi saltador  | 340   | 6             | Corre com a vara, salta a primeira planta e segue a pé. No ar, só a mina o pega |
+| Cabeça de balde | 900   | 7             | O balde aguenta 700                                                             |
+| Zumbi-porta     | 200   | 8             | A porta segura ervilhas e bolas de sol; só tiro perfurante e arremesso o ferem  |
+| Es-Garg-Ot      | 16000 | 10            | Chefão: ocupa duas fileiras, esmaga tudo, deixa gosma, cospe e gira             |
 
 Perto do zumbi-bandeira, os outros andam 15% mais rápido, mordem 25% mais forte e ganham 20% de vida, uma vez só. Ele
 mesmo não se fortalece, e dois juntos não somam. Sem ele por perto, a velocidade e a mordida voltam ao normal **(os 25%
@@ -77,6 +81,16 @@ e os 20% são sugestão)**.
 O gigante leva um zumbinho nas costas. Com metade da vida, ele para, pega o zumbinho e o lança 4 quadrados à
 frente, sem passar da primeira coluna. No ar, os tiros não o alcançam. Se o gigante cai antes, o zumbinho vai junto
 **(sugestão)**.
+
+O **Es-Garg-Ot** é o chefão da fase 10 e vem uma vez só, na última bandeira. É o mais lento de todos e fica entre duas
+fileiras: os tiros das duas o acertam. De tempos em tempos ele passa para a fileira do lado. Esmaga toda planta que
+alcança, até a Noz e o Cacto enterrado, e deixa no chão uma gosma que fere as plantas e seca sozinha. Ele tem dois
+ataques. No **cuspe**, a gosma corre 4 quadrados à frente nas duas fileiras e fere, mas não mata uma planta inteira. No
+**giro**, ele se esconde na concha, toma impulso, dispara, esmaga a primeira planta de cada uma das duas fileiras e volta
+num salto. A concha racha em três etapas e perde cristais e placas; com 20% da vida, os ataques ficam quase duas vezes
+mais rápidos. Os espinhos do Cacto causam o dobro nele. No fim a concha estoura e ele foge de ré, de cueca de corações.
+São **(sugestão)**: a vida, 15 de dano da gosma por segundo, que seca em 12 segundos, um ataque a cada 6 segundos, 140 de
+dano do cuspe, o gelo deixá-lo lento sem congelar, a Carnívora só morder e o cortador tirar 2400 sem derrubar.
 
 A porta nunca quebra. Ferem o zumbi-porta o Cacto (também enterrado), o Repolho-pulta e a Emaranhapulta, além do
 cortador de grama. A Carnívora não o engole e a Batata-mina não o pega **(sugestão)**.
@@ -107,8 +121,8 @@ As fases ímpares tocam a música `day-a` e as pares a `day-b`. Ao vencer, toca 
 As vidas (fora a do zumbinho), a fase em que cada um chega e os detalhes do balão e do salto são **(sugestão)**. O
 cortador não alcança o balão. A Carnívora não engole o gigante (tira 60 por mordida).
 
-Só a fase 10 tem 4 bandeiras; as outras têm de 1 a 3. O gigante é o chefão da última bandeira da 5 e volta nas
-bandeiras 3 e 4 da 10, que é de **esteira**: sem sol e sem escolha, as plantas chegam sozinhas, uma a cada 5
+Só a fase 10 tem 4 bandeiras; as outras têm de 1 a 3. O gigante é o chefão da última bandeira da 5 e volta na
+bandeira 3 da 10, que termina com o Es-Garg-Ot e é de **esteira**: sem sol e sem escolha, as plantas chegam sozinhas, uma a cada 5
 segundos **(ritmo é sugestão)**. Cada fileira tem um cortador de grama, que salva a casa uma vez. **Falta:** fusão no
 gramado e recompensas.
 
@@ -153,6 +167,8 @@ outras.
 - **Folha Infernal:** folhas em brasa fechadas como um botão, que balançam como chama. Para atacar, ela se estica, abre tudo de
   uma vez, o miolo ferve e o tornado nasce lá dentro. O caminho fica em labaredas, e quem morre queimado vira cinza.
   Também não entra na água: apagaria.
+- **Gelevilha:** estufa a boca e cospe uma bola de gelo. O décimo tiro é uma estrela de gelo maior, que congela. Também não
+  entra na água: viraria gelo.
 - Olhos vivos: piscam, seguem o mouse e mudam de expressão.
 - **Carnívora:** dá o bote, mastiga e engole.
 - Uma interação: a ervilha curiosa cutuca o que a catapulta segura, que leva susto e fica brava.
