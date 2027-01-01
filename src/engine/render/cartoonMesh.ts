@@ -8,9 +8,12 @@ import {
   Matrix4,
   Mesh,
   Quaternion,
+  SkinnedMesh,
+  Texture,
   Vector3,
   type Material,
   type Object3D,
+  type ShaderMaterial,
 } from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { INK } from './ink';
@@ -148,11 +151,23 @@ export function placed(
   );
 }
 
-/** Libera da placa de vídeo tudo o que está dentro do objeto. */
-export function disposeObject(object: Object3D) {
+/**
+ * Libera da placa de vídeo o que está dentro do objeto. Os modelos com ossos ficam: vários atores usam o
+ * mesmo. `textures` é para peças que desenham as próprias pinturas. Os materiais também ficam, porque é por
+ * eles que os efeitos já preparados continuam prontos para o próximo lugar.
+ */
+export function disposeObject(object: Object3D, { textures = false } = {}) {
   object.traverse((child) => {
     if (!(child instanceof Mesh)) return;
-    (child.geometry as BufferGeometry).dispose();
+    if (child instanceof SkinnedMesh) child.skeleton.dispose();
+    else (child.geometry as BufferGeometry).dispose();
     if (child instanceof InstancedMesh) child.dispose();
+    if (textures) [child.material].flat().forEach(disposeTextures);
   });
+}
+
+function disposeTextures(material: Material) {
+  const { uniforms = {} } = material as Partial<ShaderMaterial>;
+  const values = [...Object.values(material), ...Object.values(uniforms).map(({ value }) => value)];
+  for (const value of values) if (value instanceof Texture) value.dispose();
 }

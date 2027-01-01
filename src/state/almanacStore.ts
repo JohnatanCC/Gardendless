@@ -18,8 +18,6 @@ export interface FreeSpace {
 interface AlmanacState {
   /** A parte aberta, ou `null` com o almanaque fechado. */
   page: AlmanacPage | null;
-  /** Para onde se está indo, enquanto a cortina do dia e da noite passa. */
-  turning: { to: AlmanacPage | null } | null;
   plantId: string;
   zombieId: string;
   /** O que o último tiro fez no zumbi, para o recado na tela. */
@@ -29,10 +27,8 @@ interface AlmanacState {
   zombieShow: ZombieShow | null;
   space: FreeSpace | null;
 
-  /** Abre, troca de parte ou fecha. A página muda quando a cortina fecha (`swap`). */
-  goTo(page: AlmanacPage | null): void;
-  swap(): void;
-  settle(): void;
+  /** Troca a página na hora. Para passar pela cortina, use `openAlmanac`. */
+  turnTo(page: AlmanacPage | null): void;
   choose(id: string): void;
   /** Vai para o próximo (1) ou o anterior (-1) da parte aberta. */
   step(by: 1 | -1): void;
@@ -47,7 +43,6 @@ const neighbour = (list: readonly { id: string }[], id: string, by: number) => {
 
 export const useAlmanac = create<AlmanacState>()((set, get) => ({
   page: null,
-  turning: null,
   plantId: PLANTS[0].id,
   zombieId: ZOMBIES[0].id,
   training: null,
@@ -55,11 +50,7 @@ export const useAlmanac = create<AlmanacState>()((set, get) => ({
   zombieShow: null,
   space: null,
 
-  goTo(to) {
-    if (!get().turning && get().page !== to) set({ turning: { to } });
-  },
-  swap: () => set(({ turning, page }) => ({ page: turning ? turning.to : page, training: null })),
-  settle: () => set({ turning: null }),
+  turnTo: (page) => set({ page, training: null }),
   choose: (id) =>
     set(({ page }) => ({ [page === 'zombies' ? 'zombieId' : 'plantId']: id, training: null })),
   step(by) {

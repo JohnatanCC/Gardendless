@@ -1,4 +1,5 @@
 import { Group, PerspectiveCamera, Vector3 } from 'three';
+import { stage } from '@/core/stage';
 import { Emitter } from '@/core/Emitter';
 import { Scheduler } from '@/core/Scheduler';
 import type { Battle } from '@/domain/battle/Battle';
@@ -6,7 +7,8 @@ import type { HitResult } from '@/domain/battle/training';
 import type { GardenMap, PlantAction } from '@/domain/types';
 import { PointerWatcher } from '../actors/EyeController';
 import type { PlantActor } from '../actors/PlantActor';
-import { AudioEngine } from '../audio/AudioEngine';
+import type { AudioEngine } from '../audio/AudioEngine';
+import { disposeObject } from '../render/cartoonMesh';
 import { BattleStage } from '../battle/BattleStage';
 import { BATTLE_LEAN, NO_LEAN, type Lean } from '../battle/lean';
 import { Blasts } from '../effects/Blasts';
@@ -31,6 +33,8 @@ export interface WorldEvents {
 }
 
 interface WorldOptions {
+  /** O som do jogo, um só para todos os mundos. */
+  audio: AudioEngine;
   interactions: readonly InteractionDefinition<PlantActor>[];
   /** Menos movimento, para quem pede isso no sistema. */
   calm?: boolean;
@@ -49,7 +53,7 @@ export class GardenWorld {
   /** Quanto a névoa recuou para mostrar os zumbis da fase, de 0 a 1. */
   readonly clearing: Uniform<number> = { value: 0 };
   readonly scheduler = new Scheduler();
-  readonly audio = new AudioEngine();
+  readonly audio: AudioEngine;
   readonly pointer = new PointerWatcher();
   readonly projectiles = new ProjectileSystem();
   readonly lights = new GlowLights();
@@ -74,8 +78,9 @@ export class GardenWorld {
 
   constructor(
     readonly map: GardenMap,
-    { interactions, calm = false, battle = null }: WorldOptions,
+    { audio, interactions, calm = false, battle = null }: WorldOptions,
   ) {
+    this.audio = audio;
     this.calm = calm;
     this.quake = new Quake({ calm });
     this.lean = battle ? BATTLE_LEAN : NO_LEAN;
@@ -97,13 +102,20 @@ export class GardenWorld {
 
   /** Liga o que depende do navegador. Devolve a função que desliga. */
   start() {
-    const stops = [this.audio.start(), this.pointer.start()];
+    const stops = [this.pointer.start()];
     if (this.battle) stops.push(this.battle.start());
     return () => {
       stops.forEach((stop) => stop());
       this.scheduler.clear();
       this.interactions.stopAll();
+      this.audio.hush();
     };
+  }
+
+  /** Devolve a memória de vídeo do que é só deste mundo. Se ele voltar à cena, ela é ocupada de novo sozinha. */
+  release() {
+    disposeObject(this.pool.object, { textures: true });
+    this.planted.dispose();
   }
 
   // ---------- plantas
@@ -118,6 +130,11 @@ export class GardenWorld {
 
   actor(id: string | null | undefined) {
     return id ? this.actors.get(id) : undefined;
+  }
+
+  /** Quantas plantas já carregaram, mesmo as que ainda não brotaram. */
+  get actorCount() {
+    return this.actors.size;
   }
 
   get readyActors() {
@@ -166,12 +183,13 @@ export class GardenWorld {
     return this.projected.copy(point).project(this.camera).x;
   }
 
-  /** Ponto do mundo em pixels da janela. */
+  /** Ponto do mundo em pixels, a partir do canto do jogo. */
   toScreen(x: number, y: number, z: number) {
     this.projected.set(x, y, z).project(this.camera);
+    const { width, height } = stage();
     return {
-      x: ((this.projected.x + 1) / 2) * innerWidth,
-      y: ((1 - this.projected.y) / 2) * innerHeight,
+      x: ((this.projected.x + 1) / 2) * width,
+      y: ((1 - this.projected.y) / 2) * height,
     };
   }
 }

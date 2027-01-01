@@ -22,7 +22,7 @@ export interface SceneryContext {
 export interface SceneryPiece {
   object: Object3D;
   update?(frame: Frame): void;
-  /** Alguém clicou nela, no almanaque. */
+  /** Alguém clicou nela, no almanaque ou no menu. */
   tap?(at: Vector3, world: GardenWorld): void;
 }
 

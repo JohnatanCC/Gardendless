@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { stage } from '@/core/stage';
 import type { Battle } from '@/domain/battle/Battle';
 import type { SunDrop } from '@/domain/battle/types';
 import { useBattle } from '@/state/battleStore';
@@ -16,9 +17,10 @@ export function SunLayer({ battle }: { battle: Battle }) {
     if (battle.status !== 'playing') return;
     const counter = document.querySelector('.sun-counter__icon')?.getBoundingClientRect();
     if (counter) {
+      const { left, width, height } = stage();
       const goal = {
-        x: ((counter.left + counter.width / 2) / innerWidth) * 2 - 1,
-        y: 1 - ((counter.top + counter.height / 2) / innerHeight) * 2,
+        x: ((counter.left - left + counter.width / 2) / width) * 2 - 1,
+        y: 1 - ((counter.top + counter.height / 2) / height) * 2,
       };
       world.battle?.suns.collect(drop.id, goal, world.camera);
     }

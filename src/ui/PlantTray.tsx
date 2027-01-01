@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { stage } from '@/core/stage';
 import { createRandom } from '@/core/random';
 import { FAMILIES } from '@/content/families';
 import { getSpecies } from '@/content/plants';
@@ -13,7 +14,10 @@ import { trayLayout } from './trayLayout';
 import { useSize } from './useSize';
 
 const TOUCH_TAG_TIME = 1500;
-const screenSize = () => `${innerWidth}x${innerHeight}`;
+const screenSize = () => {
+  const { width, height } = stage();
+  return `${width}x${height}`;
+};
 const onResize = (update: () => void) => {
   addEventListener('resize', update);
   return () => removeEventListener('resize', update);

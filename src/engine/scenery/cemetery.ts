@@ -39,7 +39,7 @@ const UP = new Vector3(0, 1, 0);
 const GHOST = new MeshBasicMaterial({ color: '#b9ffd9' });
 
 /** Junta peças simples em um grupo, cada uma com o seu contorno. */
-function builder(object: Group) {
+export function builder(object: Group) {
   return (
     geometry: BufferGeometry,
     color: string,
@@ -336,7 +336,7 @@ export interface Tombstone {
   text?: string;
 }
 
-const STONE = ['#8e8fae', '#7d7f9f', '#a09db8'];
+export const STONE = ['#8e8fae', '#7d7f9f', '#a09db8'];
 
 function stoneShape(kind: Tombstone['shape']) {
   const shape = new Shape();

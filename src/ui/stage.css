@@ -1,0 +1,26 @@
+/* `contain` prende aqui dentro tudo o que é `position: fixed` */
+.stage {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  contain: layout paint;
+}
+.side {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+}
+.side--plants {
+  left: 0;
+  border-right: 5px solid #2a1710;
+  background:
+    var(--pattern) 100% 0 / 360px auto,
+    linear-gradient(#8fd163, #4c9a4a);
+}
+.side--zombies {
+  right: 0;
+  border-left: 5px solid #2a1710;
+  background:
+    var(--pattern) 0 0 / 360px auto,
+    linear-gradient(#2a2760, #6b4f96);
+}

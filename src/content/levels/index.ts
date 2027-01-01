@@ -249,3 +249,13 @@ export const LEVELS: readonly BattleLevel[] = [
 /** A fase que vem depois, se houver. */
 export const levelAfter = (levelId: string): BattleLevel | undefined =>
   LEVELS[LEVELS.findIndex(({ id }) => id === levelId) + 1];
+
+/** Quem estreia em cada fase, para a lápide dela. Sem estreia, quem aparece é o da bandeira. */
+export function newcomerOf(level: BattleLevel): string {
+  const before = LEVELS.slice(0, LEVELS.indexOf(level));
+  const known = new Set(before.flatMap(({ waves }) => waves.flatMap(({ zombies }) => zombies)));
+  const fresh = level.waves
+    .flatMap(({ zombies }) => zombies)
+    .filter((id) => !known.has(id) && id !== KINDS.bandeira);
+  return fresh[0] ?? KINDS.bandeira;
+}

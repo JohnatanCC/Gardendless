@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { stage } from '@/core/stage';
 import { FIGURE } from '@/engine/render/portrait';
 import { useGame } from '@/state/gameStore';
 import { useWorld } from '@/state/worldContext';
@@ -20,9 +21,10 @@ export function HeldCard({ speciesId }: { speciesId: string }) {
       current.style.transform = `translate(${x - size / 2}px, ${y - size * FIGURE.feet + size * 0.08}px)`;
     };
     const { x, y } = world.pointer;
-    place(((x + 1) / 2) * innerWidth, ((1 - y) / 2) * innerHeight);
+    const { width, height } = stage();
+    place(((x + 1) / 2) * width, ((1 - y) / 2) * height);
     const onMove = (event: PointerEvent) =>
-      event.pointerType === 'mouse' && place(event.clientX, event.clientY);
+      event.pointerType === 'mouse' && place(event.clientX - stage().left, event.clientY);
     addEventListener('pointermove', onMove);
     return () => removeEventListener('pointermove', onMove);
   }, [world, figure]);

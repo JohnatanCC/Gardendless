@@ -174,6 +174,9 @@ outras.
 - Uma interação: a ervilha curiosa cutuca o que a catapulta segura, que leva susto e fica brava.
 - Sons próprios para todas as ações, feitos do zero.
 - HUD próprio de madeira e papel, com o retrato 3D de cada planta na moldura.
+- **Abertura e menu:** a barra de carregamento é um gramado: plantas brotam na esquerda, zumbis chegam pela direita e o
+  gigante fecha os 100%. O menu é um jardim vivo, com uma lápide de botões, e as fases são lápides em um cemitério, com a
+  sombra de quem estreia em cada uma. A frase "Aqui jaz o tédio" e a flor que murcha sem som são minhas **(sugestão)**.
 - O jardim fica salvo no navegador (novo nesta versão).
 
 ## Ideias por assunto

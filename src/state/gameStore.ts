@@ -3,12 +3,14 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { findSpecies } from '@/content/plants';
 import { getScenario, SCENARIOS } from '@/content/scenarios';
 import { ALMANAC_SCENARIOS } from '@/content/scenarios/almanaque';
+import { MENU_SCENARIOS } from '@/content/scenarios/menu';
 import type { ScenarioDefinition, ScenarioShot } from '@/content/scenarios/types';
 import { terrainAt } from '@/domain/grid';
 import { deliverNewPlants, restorePlants } from '@/domain/save';
 import type { Cell, PlacedPlant, PlantAction } from '@/domain/types';
 import { useAlmanac } from './almanacStore';
 import { useBattle } from './battleStore';
+import { useScreen } from './screenStore';
 import { crowdedGarden, STRESS_PLANTS } from './stressTest';
 
 export type CameraView = ScenarioShot | 'close';
@@ -154,19 +156,28 @@ export const useGame = create<GameState>()(
 
 export const useSelectedPlant = () =>
   useGame(({ plants, selectedId }) => plants.find((plant) => plant.id === selectedId));
-/** O cenário em cena: o do almanaque aberto, o da fase ou o jardim da pessoa. */
+/** O cenário em cena: o do almanaque aberto, o da fase, o do menu ou o jardim da pessoa. */
 export function useScenario() {
   const gardenId = useGame(({ scenarioId }) => scenarioId);
   const battleId = useBattle(({ battle }) => battle?.level.scenarioId);
   const page = useAlmanac((state) => state.page);
+  const screen = useScreen((state) => state.screen);
   if (page) return ALMANAC_SCENARIOS[page];
+  if (!battleId && screen !== 'garden') return MENU_SCENARIOS[screen];
   return getScenario(battleId ?? gardenId);
 }
 const NO_PLANTS: readonly PlacedPlant[] = [];
+/** As plantas que enfeitam o menu. Não são as do jardim da pessoa. */
+const MENU_PLANTS = newGarden(MENU_SCENARIOS.menu).map((plant) => ({
+  ...plant,
+  id: `menu-${plant.id}`,
+}));
 /** As plantas em cena. */
 export function usePlants(): readonly PlacedPlant[] {
   const garden = useGame(({ plants }) => plants);
   const inBattle = useBattle(({ battle, plants }) => (battle ? plants : null));
+  const screen = useScreen((state) => state.screen);
+  const around = { garden, menu: MENU_PLANTS, levels: NO_PLANTS }[screen];
   // no almanaque, quem está em cena é só o personagem da página
-  return useAlmanac((state) => state.page) ? NO_PLANTS : (inBattle ?? garden);
+  return useAlmanac((state) => state.page) ? NO_PLANTS : (inBattle ?? around);
 }

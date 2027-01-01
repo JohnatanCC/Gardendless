@@ -5,17 +5,27 @@ import {
   IcosahedronGeometry,
   InstancedMesh,
   Matrix4,
+  Mesh,
   Quaternion,
   SphereGeometry,
   Vector3,
+  type BufferGeometry,
   type Object3D,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { damp, smoothstep, TAU } from '@/core/math';
-import type { Random } from '@/core/random';
+import { createRandom, type Random } from '@/core/random';
 import type { Frame } from '../frame';
-import { bare, cartoonInstances, cartoonMesh, paint, placed, rounded } from '../render/cartoonMesh';
-import { THIN_INK } from '../render/ink';
+import {
+  bare,
+  cartoonInstances,
+  cartoonMesh,
+  paint,
+  placed,
+  rounded,
+  withSmoothNormals,
+} from '../render/cartoonMesh';
+import { INK, THIN_INK } from '../render/ink';
 import { toon } from '../render/toon';
 import type { GardenWorld } from '../world/GardenWorld';
 import type { SceneryBuilder, SceneryContext } from './types';
@@ -31,13 +41,52 @@ const FORWARD = new Vector3(0, 0, 1);
 /** O que cai quando se sacode uma árvore ou um arbusto. */
 const LEAVES = ['#5fae3c', '#8fce55', '#3f8f35'];
 
+interface Crown {
+  geometry: BufferGeometry;
+  leaf: BufferGeometry;
+  matrices: Matrix4[];
+  colors: Color[];
+}
+
+/** Esculpir uma copa é o que mais demora ao montar um jardim, então cada uma é feita uma vez só. */
+const crowns = new Map<string, Crown>();
+
 /** Copa feita de bolotas, com marquinhas de folha por cima. */
-function leafyBlob(
+export function leafyBlob(
+  balls: readonly Ball[],
+  colors: LeafColors,
+  marks: number,
+  { random, lowDetail }: Look,
+) {
+  const seed = Math.floor(random.next() * 1e9);
+  const key = JSON.stringify([balls, colors, marks, lowDetail, seed]);
+  let crown = crowns.get(key);
+  if (!crown) {
+    crown = sculpt(balls, colors, marks, { random: createRandom(seed), lowDetail });
+    crowns.set(key, crown);
+  }
+  const blob = new Group().add(
+    new Mesh(crown.geometry, toon({ vertexColors: true })),
+    new Mesh(crown.geometry, INK),
+  );
+  const { leaf, matrices, colors: tints } = crown;
+  if (matrices.length) {
+    const leaves = new InstancedMesh(leaf, toon(), matrices.length);
+    matrices.forEach((matrix, i) => {
+      leaves.setMatrixAt(i, matrix);
+      leaves.setColorAt(i, tints[i]);
+    });
+    blob.add(leaves);
+  }
+  return blob;
+}
+
+function sculpt(
   balls: readonly Ball[],
   [low, high]: LeafColors,
   marks: number,
   { random, lowDetail }: Look,
-) {
+): Crown {
   const lowColor = new Color(low);
   const highColor = new Color(high);
   const bottom = Math.min(...balls.map(([, y, , r]) => y - r));
@@ -62,9 +111,10 @@ function leafyBlob(
   const geometry = paint(mergeGeometries(parts), (color, _x, y) =>
     color.copy(lowColor).lerp(highColor, smoothstep((y - bottom) / (top - bottom), 0.12, 0.95)),
   );
-  const blob = cartoonMesh(geometry, toon({ vertexColors: true }));
-  if (marks) blob.add(leafMarks(balls, lowColor, highColor, marks, { random, lowDetail }));
-  return blob;
+  return {
+    geometry: withSmoothNormals(geometry),
+    ...leafMarks(balls, lowColor, highColor, marks, { random, lowDetail }),
+  };
 }
 
 function leafMarks(
@@ -103,12 +153,7 @@ function leafMarks(
   const leaf = bare(
     new SphereGeometry(1, lowDetail ? 6 : 8, lowDetail ? 4 : 5).scale(0.55, 1, 0.16),
   );
-  const mesh = new InstancedMesh(leaf, toon(), matrices.length);
-  matrices.forEach((matrix, i) => {
-    mesh.setMatrixAt(i, matrix);
-    mesh.setColorAt(i, colors[i]);
-  });
-  return mesh;
+  return { leaf, matrices, colors };
 }
 
 /** Faz cada peça balançar de leve, fora de compasso com as outras. Um clique sacode a mais próxima. */

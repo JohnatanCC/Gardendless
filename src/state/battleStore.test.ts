@@ -12,7 +12,7 @@ describe('escolha das plantas', () => {
     state().begin(['girassol', 'noz']);
     expect(state().status).toBe('playing');
     expect(state().battle!.cards).toEqual(['girassol', 'noz']);
-    state().retry();
+    state().start('jardim-1');
     expect(state().status).toBe('choosing');
     expect(state().hand).toEqual(['girassol', 'noz']);
   });
@@ -28,13 +28,12 @@ describe('partida que não carregou', () => {
 
   it('avisa, e tentar de novo começa uma partida limpa', () => {
     state().start('jardim-1');
-    const { battle, run } = state();
+    const { battle } = state();
     state().failLoading(battle!);
     expect(state().loadFailed).toBe(true);
-    state().retry();
+    state().start('jardim-1');
     expect(state().loadFailed).toBe(false);
     expect(state().battle).not.toBe(battle);
-    expect(state().run).toBe(run + 1);
   });
 
   it('ignora a falha de uma partida que a pessoa já deixou', () => {

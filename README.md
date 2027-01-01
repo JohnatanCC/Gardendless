@@ -31,9 +31,14 @@ Depois, abra o endereço que aparecer no terminal (normalmente `http://localhost
 - Clique na planta escolhida para fazer carinho.
 - Arraste para girar a câmera e use a roda do mouse para aproximar.
 
+### No menu
+
+- **Jogar** leva ao cemitério das fases. As vencidas têm estrela, e as outras só mostram a sombra de quem estreia.
+- **Jardim** e **Almanaque** abrem direto. O vaso de flor liga e desliga o som.
+
 ### Na batalha
 
-- Clique em **Jogar** e escolha uma das 10 fases e até 5 plantas para levar. Na 10, elas chegam por uma esteira.
+- Clique em **Jogar** e escolha a lápide de uma das 10 fases e até 5 plantas para levar. Na 10, elas chegam por uma esteira.
 - Escolha a carta com um clique ou nas teclas **1, 2, 3...** e clique em um quadrado para plantar.
   **Esc** ou o botão direito devolvem a carta.
 - A **pá** (tecla **P**) arranca uma planta, sem devolver o sol.

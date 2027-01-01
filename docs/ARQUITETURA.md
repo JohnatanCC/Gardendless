@@ -90,6 +90,24 @@ flutuam um pouco na direção da câmera para não entrar no chão. No jardim na
   aparece quase como um retângulo. O jardim (`gramado`) e as fases (`jardim-de-dia`) são cenários
   separados.
 
+## Abertura, menu e cortina
+
+A tela 3D e o som são **um só do começo ao fim**. Trocar de lugar troca o `GardenWorld` e o que está em cena
+(`WorldStage`, em `scene/GardenCanvas.tsx`), e nunca o `Canvas`: refazê-lo travava o jogo por quase dois segundos.
+
+- **Abertura:** `state/bootStore.ts` baixa plantas, zumbis e sons, e `scene/WarmUp.tsx` mostra cada um à placa de
+  vídeo, com `ui/loading` na frente. Planta ou zumbi novo entra sozinho. Os personagens da barra são imagens leves em
+  `public/loading`, tiradas dos modelos.
+- **Troca de lugar:** sempre por `state/places.ts`. A cortina cobre, o lugar troca por trás dela, e
+  `scene/ArrivalWatch.tsx` só a abre quando tudo carregou e está liso. Coberto, o tempo do jogo fica parado.
+- **Menu:** `engine/menu` desenha a entrada (`GardenGate`) e o cemitério das fases (`LevelYard`). Cada parte clicável é
+  um `MenuSpot`, e `ui/menu/MenuHud.tsx` põe por cima dela um botão invisível de verdade, que serve para mouse, toque
+  e teclado. Fase nova ganha a lápide sozinha.
+- **Tela ultrawide:** `core/stage.ts` limita o jogo a 16:9 e `ui/Stage.tsx` põe as estampas de `public/sides` nas
+  sobras. Por isso, conta de tela usa `stage()`, e não `innerWidth`, e o CSS usa `calc(var(--vw) * 10)`, e não `10vw`.
+- **Memória:** ao sair de um lugar, `disposeObject` devolve a memória de vídeo. Os materiais ficam de propósito: é por
+  eles que os efeitos continuam prontos.
+
 ## Receitas
 
 ### Nova fase

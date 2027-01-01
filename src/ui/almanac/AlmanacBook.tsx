@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { stage } from '@/core/stage';
 import { PLANT_PAGES, trickLabel, ZOMBIE_PAGES, type AlmanacPageText } from '@/content/almanac';
 import { plantMeters, zombieMeters, type Meter } from '@/content/almanac/meters';
 import { FAMILIES } from '@/content/families';
@@ -7,6 +8,7 @@ import { getZombie, ZOMBIES } from '@/content/zombies';
 import type { HitResult } from '@/domain/battle/training';
 import { useAlmanac, type AlmanacPage } from '@/state/almanacStore';
 import { useGame } from '@/state/gameStore';
+import { openAlmanac } from '@/state/places';
 import { PlantCard } from '../PlantCard';
 import { SpeechBubble } from '../SpeechBubble';
 import { WoodButton } from '../WoodButton';
@@ -29,13 +31,13 @@ const TRAINING: Partial<Record<HitResult, string>> = {
 
 /** O almanaque aberto: a estante embaixo, a página ao lado e o personagem vivo no meio. */
 export function AlmanacBook({ page }: { page: AlmanacPage }) {
-  const { goTo, step } = useAlmanac.getState();
+  const { step } = useAlmanac.getState();
   const soundOn = useGame((state) => state.soundOn);
   const toggleSound = useGame((state) => state.toggleSound);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') goTo(null);
+      if (event.key === 'Escape') openAlmanac(null);
       else if (event.key === 'ArrowRight') step(1);
       else if (event.key === 'ArrowLeft') step(-1);
       else return;
@@ -43,12 +45,12 @@ export function AlmanacBook({ page }: { page: AlmanacPage }) {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [goTo, step]);
+  }, [step]);
 
   return (
     <section className={`almanac almanac--${page}`} aria-label="Almanaque">
       <header className="almanac__top">
-        <WoodButton small name="Voltar" theme="paper" icon="back" onClick={() => goTo(null)}>
+        <WoodButton small name="Voltar" theme="paper" icon="back" onClick={() => openAlmanac(null)}>
           Voltar
         </WoodButton>
         <div className="almanac__tabs" role="group" aria-label="Partes do almanaque">
@@ -59,7 +61,7 @@ export function AlmanacBook({ page }: { page: AlmanacPage }) {
               name={tab.label}
               theme={page === tab.page ? 'green' : 'paper'}
               aria-pressed={page === tab.page}
-              onClick={() => goTo(tab.page)}
+              onClick={() => openAlmanac(tab.page)}
             >
               {tab.label}
             </WoodButton>
@@ -89,7 +91,7 @@ function Window({ page }: { page: AlmanacPage }) {
   useEffect(() => {
     const measure = () => {
       const { x, y, width, height } = element.current!.getBoundingClientRect();
-      useAlmanac.getState().setSpace({ x, y, width, height });
+      useAlmanac.getState().setSpace({ x: x - stage().left, y, width, height });
     };
     const observer = new ResizeObserver(measure);
     observer.observe(element.current!);

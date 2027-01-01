@@ -9,6 +9,8 @@ const DAY: readonly Music[] = ['day-a', 'day-b'].map((name) => ({
   volume: 0.42,
   loop: true,
 }));
+/** No menu e nas lápides. É a mesma da primeira fase, que então continua sem recomeçar. */
+export const MENU_MUSIC = DAY[0];
 const VICTORY: Music = { file: `${FOLDER}/victory.mp3`, volume: 0.36, loop: false };
 
 /** O que toca em cada momento da fase. Quem perde ouve só o som da derrota. */
