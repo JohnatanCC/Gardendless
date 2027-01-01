@@ -54,6 +54,9 @@ A fase abre com "Preparar, apontar, plantar!", avisa a **onda final** e, na vit�
 planta escolhida acompanha o mouse. A mina deixa o zumbi torrado, que se desfaz em cinzas, e o cortador arremessa quem
 pega **(sugestão)**.
 
+O dia passa ao longo do capítulo: as fases 1 a 4 são de manhã, da 5 à 7 é tarde, e da 8 à 10 o sol se põe
+**(sugestão)**.
+
 A **pá** arranca uma planta do gramado e não devolve o sol, como no primeiro jogo **(não devolver é sugestão)**.
 
 O **almanaque** tem uma página por planta e por zumbi, com o personagem vivo em 3D. As plantas ficam no jardim, com a

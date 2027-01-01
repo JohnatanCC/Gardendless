@@ -18,9 +18,21 @@ import { createInk } from '../render/ink';
 import { toon } from '../render/toon';
 import type { SceneryBuilder } from './types';
 
-/** Céu pintado, bem de frente: dia claro à esquerda, roxo de tempestade à direita. */
+type Color3 = readonly [red: number, green: number, blue: number];
+
+interface PaintedSkyOptions {
+  z: number;
+  /** Onde o céu começa a fechar e onde já virou tempestade. */
+  dusk: readonly [from: number, to: number];
+  /** As cores do dia, embaixo e no alto. */
+  day: readonly [low: Color3, high: Color3];
+}
+
+const vec3 = (color: Color3) => `vec3(${color.map((part) => part.toFixed(3)).join()})`;
+
+/** Céu pintado, bem de frente: dia à esquerda, roxo de tempestade à direita. */
 export const paintedSky =
-  ({ z, dusk }: { z: number; dusk: readonly [from: number, to: number] }): SceneryBuilder =>
+  ({ z, dusk, day }: PaintedSkyOptions): SceneryBuilder =>
   () => {
     const material = new ShaderMaterial({
       vertexShader: `
@@ -30,7 +42,7 @@ export const paintedSky =
         varying vec2 vP;
         void main(){
           float up = smoothstep(0., 9., vP.y);
-          vec3 day = mix(vec3(.72, .93, .97), vec3(.24, .66, .92), up);
+          vec3 day = mix(${vec3(day[0])}, ${vec3(day[1])}, up);
           vec3 storm = mix(vec3(.60, .47, .86), vec3(.27, .17, .53), up);
           float t = smoothstep(${dusk[0].toFixed(2)}, ${dusk[1].toFixed(2)}, vP.x + vP.y * .35);
           gl_FragColor = vec4(pow(mix(day, storm, t), vec3(2.2)), 1.);

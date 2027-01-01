@@ -16,20 +16,67 @@ const GRID = { cols: 9, rows: 5, tile: 1.3 };
 const HORIZON_Z = -4.55;
 const { angle } = BATTLE_LEAN;
 
+type Color = readonly [red: number, green: number, blue: number];
+
+/** O que muda no jardim com a hora: as cores do céu, de baixo para cima, e a luz. */
+interface Hour {
+  id: string;
+  name: string;
+  sky: readonly [low: Color, high: Color];
+  light: ScenarioDefinition['light'];
+}
+
+const MORNING: Hour = {
+  id: 'jardim-de-dia',
+  name: 'Jardim de dia',
+  sky: [
+    [0.72, 0.93, 0.97],
+    [0.24, 0.66, 0.92],
+  ],
+  light: {
+    sun: { position: [-5, 11.5, 0.5], color: '#fff1cf', intensity: 2.15 },
+    ambient: { sky: '#f3fbff', ground: '#a9a6c4', intensity: 1.75 },
+  },
+};
+const AFTERNOON: Hour = {
+  id: 'jardim-de-dia-tarde',
+  name: 'Jardim à tarde',
+  sky: [
+    [1, 0.91, 0.66],
+    [0.36, 0.7, 0.86],
+  ],
+  light: {
+    sun: { position: [-5, 11.5, 0.5], color: '#ffe0a0', intensity: 2.3 },
+    ambient: { sky: '#fff2da', ground: '#b5a3b6', intensity: 1.7 },
+  },
+};
+const SUNSET: Hour = {
+  id: 'jardim-de-dia-entardecer',
+  name: 'Jardim ao entardecer',
+  sky: [
+    [1, 0.74, 0.47],
+    [0.72, 0.5, 0.72],
+  ],
+  light: {
+    sun: { position: [-5, 11.5, 0.5], color: '#ffcb94', intensity: 2.55 },
+    ambient: { sky: '#fff0e0', ground: '#9f90c4', intensity: 1.75 },
+  },
+};
+
 /**
  * O jardim das batalhas, montado para a câmera fixa: o chão é visto de cima e o resto, de frente.
  * A casa a proteger fica à esquerda; os zumbis saem da névoa, à direita.
  */
-export const jardimDeDia: ScenarioDefinition = {
-  id: 'jardim-de-dia',
-  name: 'Jardim de dia',
+const gardenAt = ({ id, name, sky, light }: Hour): ScenarioDefinition => ({
+  id,
+  name,
   grid: GRID,
   water: [],
   starters: [],
   scenery: [
     leaning(
       { z: HORIZON_Z, angle: FACING },
-      paintedSky({ z: -30, dusk: [0.5, 9] }),
+      paintedSky({ z: -30, dusk: [0.5, 9], day: sky }),
       clouds({ count: 11, size: [0.24, 0.42], height: [1.7, 5.5], depth: -24, limit: 22 }),
       hills(HILLS),
       bushes(HEDGE),
@@ -88,12 +135,12 @@ export const jardimDeDia: ScenarioDefinition = {
       storm({ edge: stormEdge, bottom: -13, top: 13, right: 19, recede: 3.3 }),
     ),
   ],
-  light: {
-    sun: { position: [-5, 11.5, 0.5], color: '#fff1cf', intensity: 2.15 },
-    ambient: { sky: '#f3fbff', ground: '#a9a6c4', intensity: 1.75 },
-  },
+  light,
   shot: (name, context) => {
     if (name === 'lineup') return lineupShot(context);
     return name === 'battle' ? battleShot(GRID, context) : null;
   },
-};
+});
+
+/** O mesmo jardim em três horas do dia, na ordem. */
+export const DAY_GARDENS = [MORNING, AFTERNOON, SUNSET].map(gardenAt);

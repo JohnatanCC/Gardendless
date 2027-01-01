@@ -23,6 +23,15 @@ const unique = (values: string[]) => new Set(values).size === values.length;
 
 // conferem todo conteúdo novo sozinhos, sem precisar escrever um teste por planta
 describe('conteúdo do jogo', () => {
+  it('o dia passa ao longo do capítulo, sem voltar atrás e sem mudar o gramado', () => {
+    const hours = LEVELS.map(({ scenarioId }) => scenarioId);
+    const changes = hours.filter((id, i) => id !== hours[i - 1]);
+    expect(changes).toHaveLength(3);
+    expect(unique(changes)).toBe(true);
+    const grids = changes.map((id) => JSON.stringify(getScenario(id).grid));
+    expect(new Set(grids).size).toBe(1);
+  });
+
   it('não tem ids repetidos', () => {
     expect(unique(PLANTS.map(({ id }) => id))).toBe(true);
     expect(unique(SCENARIOS.map(({ id }) => id))).toBe(true);

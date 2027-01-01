@@ -23,11 +23,12 @@ function shot(name: ScenarioShot, { tall, focusX, poolCenter }: ShotContext): Ca
     case 'lineup':
       return null; // as fases acontecem em outro cenário
     case 'pool': {
+      // do alto, para a água aparecer por cima de quem está plantado na frente
       if (!poolCenter) return null;
       const { x, z } = poolCenter;
       return tall
-        ? { position: [x - 1.2, 3.2, z + 4.9], target: [x, 0.1, z - 0.2] }
-        : { position: [x - 1.3, 2.9, z + 4.5], target: [x - 0.05, 0.28, z - 0.1] };
+        ? { position: [x - 1.2, 4.7, z + 4.5], target: [x, 0.1, z - 0.2] }
+        : { position: [x - 1.3, 4.3, z + 4], target: [x - 0.05, 0.2, z - 0.1] };
     }
   }
 }

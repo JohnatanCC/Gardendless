@@ -60,10 +60,16 @@ export const suggestedCards = (number: number): readonly string[] => [
   number < FIRST_HARD_LEVEL ? 'batata-mina' : number < FIRST_BALLOON_LEVEL ? 'carnivora' : 'cacto',
 ];
 
+/** O dia passa ao longo do capítulo. */
+const hourOf = (number: number) => {
+  if (number <= 4) return 'jardim-de-dia';
+  return number <= 7 ? 'jardim-de-dia-tarde' : 'jardim-de-dia-entardecer';
+};
+
 const base = (number: number, waves: readonly Wave[]) => ({
   id: `jardim-${number}`,
   name: `Jardim de dia ${number}`,
-  scenarioId: 'jardim-de-dia',
+  scenarioId: hourOf(number),
   waves,
 });
 
