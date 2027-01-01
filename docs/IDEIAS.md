@@ -70,7 +70,7 @@ As vidas (fora a do zumbinho), a fase em que cada um chega e os detalhes do bal�
 cortador não alcança o balão. A Carnívora não engole o gigante (tira 60 por mordida).
 
 Só a fase 10 tem 4 bandeiras; as outras têm de 1 a 3. O gigante é o chefão da última bandeira da 5 e volta nas
-bandeiras 3 e 4 da 10, que é de **esteira**: sem sol e sem escolha, as plantas chegam sozinhas, uma a cada 3,5
+bandeiras 3 e 4 da 10, que é de **esteira**: sem sol e sem escolha, as plantas chegam sozinhas, uma a cada 5
 segundos **(ritmo é sugestão)**. Cada fileira tem um cortador de grama, que salva a casa uma vez. **Falta:** fusão no
 gramado e recompensas.
 

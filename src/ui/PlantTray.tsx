@@ -8,18 +8,11 @@ import { plaquePath } from './art/plaquePath';
 import { HUD_INK } from './art/theme';
 import { NameTag, type NameTagTarget } from './NameTag';
 import { PlantCard } from './PlantCard';
+import { trayLayout } from './trayLayout';
 import { useSize } from './useSize';
 
 const TOUCH_TAG_TIME = 1500;
-/** Largura até onde a tábua fica deitada, igual à de `hud.css`. */
-const PHONE = 620;
-/** Altura de um cartão com o espaço, e a que sobra para os botões e a borda da tábua. */
-const CARD_HEIGHT = 127;
-const OTHER_HEIGHT = 205;
-
-/** Cartões por coluna: quantos couberem na altura da tela. No celular, são seis por fileira. */
-const laneSize = () =>
-  innerWidth <= PHONE ? 6 : Math.max(4, Math.floor((innerHeight - OTHER_HEIGHT) / CARD_HEIGHT));
+const screenSize = () => `${innerWidth}x${innerHeight}`;
 const onResize = (update: () => void) => {
   addEventListener('resize', update);
   return () => removeEventListener('resize', update);
@@ -31,7 +24,8 @@ export function PlantTray() {
   const selectedId = useGame((state) => state.selectedId);
   const portraits = useGame((state) => state.portraits);
   const { select } = useGardenActions();
-  const lane = useSyncExternalStore(onResize, laneSize);
+  const [width, height] = useSyncExternalStore(onResize, screenSize).split('x').map(Number);
+  const { lane, fit } = trayLayout({ width, height }, plants.length + 1);
   const [board, size] = useSize<HTMLDivElement>();
   const [tag, setTag] = useState<NameTagTarget | null>(null);
 
@@ -67,7 +61,7 @@ export function PlantTray() {
         className="plant-tray"
         role="group"
         aria-label="Escolher planta"
-        style={{ '--lane': Math.min(lane, plants.length + 1) } as CSSProperties}
+        style={{ '--lane': lane, '--fit': fit } as CSSProperties}
       >
         <div className="plant-tray__board" aria-hidden="true" ref={board}>
           <WoodBoard {...size} />

@@ -35,10 +35,10 @@ export function BattleHud({ battle }: { battle: Battle }) {
       {!choosing && <Progress battle={battle} />}
       {isFirstMove && !digging && (
         <p className="battle-hint">
-          {card ? 'Agora clique em um quadrado do gramado' : 'Escolha uma planta para começar'}
+          {card ? 'Agora escolha um quadrado do gramado' : 'Escolha uma planta para começar'}
         </p>
       )}
-      {digging && playing && <p className="battle-hint">Clique na planta que quer arrancar</p>}
+      {digging && playing && <p className="battle-hint">Escolha a planta que quer arrancar</p>}
       {hugeWaves > 0 && playing && (
         <p className="battle-alert" key={hugeWaves} role="alert">
           {lastWave ? 'Onda final!' : 'Uma onda enorme de zumbis!'}

@@ -92,6 +92,7 @@ export class ZombieRig {
     const { mesh } = this;
     mesh.material = material;
     mesh.boundingSphere = REACH;
+    // o nível de longe só serve ao contorno: ele não respeita as costuras da pintura e mancha o rosto
     mesh.onBeforeRender = () => setDetail(mesh.geometry, 'near');
     this.root.add(scene);
     if (ink) this.overlay(PLANT_INK, inkShape(mesh.geometry));

@@ -558,16 +558,19 @@ SOUNDS = [
     ('interactions/curious-poke', 'touch', e_toq, 2, 16),
 ]
 
+def metade(y): # guarda com metade da taxa: acima de 7,5 kHz os sons não têm nada
+    n=len(y)//2*2;return np.clip(np.fft.irfft(np.fft.rfft(y[:n])[:n//4+1],n//2)/2,-1,1)
+
 if __name__ == '__main__':
     public = Path(__file__).resolve().parents[2] / 'public'
     for folder, name, create, versions, seed in SOUNDS:
         (public / folder).mkdir(parents=True, exist_ok=True)
         for i in range(versions):
-            samples = np.round(create(seed + 97 * i) * 32767).astype('<i2')
+            samples = np.round(metade(create(seed + 97 * i)) * 32767).astype('<i2')
             path = public / folder / f'{name}-{i + 1}.wav'
             with wave.open(str(path), 'wb') as file:
                 file.setnchannels(1)
                 file.setsampwidth(2)
-                file.setframerate(SR)
+                file.setframerate(SR // 2)
                 file.writeframes(samples.tobytes())
-            print(path.relative_to(public), f'{len(samples) / SR:.2f}s')
+            print(path.relative_to(public), f'{len(samples) * 2 / SR:.2f}s')

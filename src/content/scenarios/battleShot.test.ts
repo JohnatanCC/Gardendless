@@ -14,6 +14,8 @@ const SCREENS = [
   [3440, 1440],
   [1024, 768],
   [812, 375],
+  [667, 375],
+  [932, 430],
   [768, 1024],
   [375, 812],
 ] as const;
@@ -41,15 +43,19 @@ describe.each(scenarios)('câmera da batalha em "$name"', ({ grid, shot }) => {
 
     const x = gridWidth(grid) / 2;
     const z = gridDepth(grid) / 2;
+    // no celular deitado, o andamento da fase sobe para o lado das cartas
+    const short = height <= 500;
     for (const side of [-x, x]) {
       const front = pixel(side, 0, z);
       const back = pixel(side, 1, -z + grid.tile / 2);
       expect(Math.min(front.x, back.x)).toBeGreaterThan(0);
       expect(Math.max(front.x, back.x)).toBeLessThan(width);
       // abaixo das cartas e acima do andamento da fase
-      expect(back.y).toBeGreaterThan(100);
-      expect(front.y).toBeLessThan(height - 60);
+      expect(back.y).toBeGreaterThan(short ? 82 : 100);
+      expect(front.y).toBeLessThan(height - (short ? 4 : 60));
     }
+    // cada quadrado precisa ser grande o bastante para o dedo
+    if (short) expect(pixel(x, 0, z).x - pixel(-x, 0, z).x).toBeGreaterThan(grid.cols * 40);
     // o zumbi aparece antes de pisar no gramado
     expect(pixel(x + grid.tile, 0, 0).x).toBeLessThan(width);
   });

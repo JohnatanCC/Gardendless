@@ -14,7 +14,9 @@ const BORDER = 0.35;
 const FOV = 8;
 
 /** Espaço do HUD da batalha. Acompanha os tamanhos de `ui/battle/battle.css`. */
-function hudMargin(width: number) {
+function hudMargin({ width, height }: ShotContext['screen']) {
+  // celular deitado: embaixo não há nada, e o gramado cresce até lá
+  if (width > 620 && height <= 500) return { top: 86, right: 8, bottom: 14, left: 8 };
   const top = width > 960 ? 134 : width > 620 ? 108 : 140;
   return { top, right: 8, bottom: 70, left: 8 };
 }
@@ -62,7 +64,7 @@ export function battleShot(grid: Grid, { screen, tall }: ShotContext): CameraSho
       BATTLE_LEAN.apply(new Vector3(left, PLANT_HEIGHT, backRow)),
       BATTLE_LEAN.apply(new Vector3(right, PLANT_HEIGHT, backRow)),
     ],
-    { screen, margin: hudMargin(screen.width), pitch: BATTLE_PITCH, fov: FOV },
+    { screen, margin: hudMargin(screen), pitch: BATTLE_PITCH, fov: FOV },
   );
   return { position: position.toArray(), target: target.toArray(), fov: FOV };
 }

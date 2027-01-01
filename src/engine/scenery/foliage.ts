@@ -18,26 +18,33 @@ import { bare, cartoonInstances, cartoonMesh, paint, placed, rounded } from '../
 import { THIN_INK } from '../render/ink';
 import { toon } from '../render/toon';
 import type { GardenWorld } from '../world/GardenWorld';
-import type { SceneryBuilder } from './types';
+import type { SceneryBuilder, SceneryContext } from './types';
 
 /** Bolota de folhas: x, y, z e raio. */
 type Ball = readonly [number, number, number, number];
 /** Cor de baixo (sombra) e de cima (luz). */
 type LeafColors = readonly [low: string, high: string];
 
+type Look = Pick<SceneryContext, 'random' | 'lowDetail'>;
+
 const FORWARD = new Vector3(0, 0, 1);
 /** O que cai quando se sacode uma árvore ou um arbusto. */
 const LEAVES = ['#5fae3c', '#8fce55', '#3f8f35'];
 
 /** Copa feita de bolotas, com marquinhas de folha por cima. */
-function leafyBlob(balls: readonly Ball[], [low, high]: LeafColors, marks: number, random: Random) {
+function leafyBlob(
+  balls: readonly Ball[],
+  [low, high]: LeafColors,
+  marks: number,
+  { random, lowDetail }: Look,
+) {
   const lowColor = new Color(low);
   const highColor = new Color(high);
   const bottom = Math.min(...balls.map(([, y, , r]) => y - r));
   const top = Math.max(...balls.map(([, y, , r]) => y + r));
 
   const parts = balls.map(([x, y, z, radius]) => {
-    const ball = bare(new IcosahedronGeometry(1, 4));
+    const ball = bare(new IcosahedronGeometry(1, lowDetail ? 2 : 4));
     const points = ball.attributes.position;
     const phase = random.range(0, 9);
     const point = new Vector3();
@@ -56,11 +63,17 @@ function leafyBlob(balls: readonly Ball[], [low, high]: LeafColors, marks: numbe
     color.copy(lowColor).lerp(highColor, smoothstep((y - bottom) / (top - bottom), 0.12, 0.95)),
   );
   const blob = cartoonMesh(geometry, toon({ vertexColors: true }));
-  if (marks) blob.add(leafMarks(balls, lowColor, highColor, marks, random));
+  if (marks) blob.add(leafMarks(balls, lowColor, highColor, marks, { random, lowDetail }));
   return blob;
 }
 
-function leafMarks(balls: readonly Ball[], low: Color, high: Color, count: number, random: Random) {
+function leafMarks(
+  balls: readonly Ball[],
+  low: Color,
+  high: Color,
+  count: number,
+  { random, lowDetail }: Look,
+) {
   const dark = low.clone().multiplyScalar(0.82);
   const light = high.clone().lerp(new Color('#f4ffb0'), 0.35);
   const matrices: Matrix4[] = [];
@@ -87,7 +100,9 @@ function leafMarks(balls: readonly Ball[], low: Color, high: Color, count: numbe
     matrices.push(new Matrix4().compose(point, turn, new Vector3(size, size * 1.25, size)));
     colors.push(out.y > 0.25 && out.x < 0.55 ? light : dark);
   }
-  const leaf = bare(new SphereGeometry(1, 8, 5).scale(0.55, 1, 0.16));
+  const leaf = bare(
+    new SphereGeometry(1, lowDetail ? 6 : 8, lowDetail ? 4 : 5).scale(0.55, 1, 0.16),
+  );
   const mesh = new InstancedMesh(leaf, toon(), matrices.length);
   matrices.forEach((matrix, i) => {
     mesh.setMatrixAt(i, matrix);
@@ -162,7 +177,8 @@ const CROWNS: Record<Tree['shape'], { trunk: number; balls: (height: number) => 
 
 export const trees =
   (list: readonly Tree[]): SceneryBuilder =>
-  ({ random }) => {
+  (context) => {
+    const { random } = context;
     const object = new Group();
     const sway = swayer(random, 0.012);
     for (const { x, z, size, shape, colors } of list) {
@@ -176,7 +192,7 @@ export const trees =
         points.setZ(i, points.getZ(i) * flare);
       }
       trunk.translate(0, height / 2, 0).computeVertexNormals();
-      const crown = leafyBlob(balls(height), colors, 150, random);
+      const crown = leafyBlob(balls(height), colors, 150, context);
       const tree = new Group().add(cartoonMesh(trunk, toon({ color: '#a26b48' })), crown);
       tree.scale.setScalar(size);
       tree.position.set(x, -0.05, z);
@@ -205,13 +221,14 @@ const BUSH: readonly Ball[] = [
 
 export const bushes =
   (list: readonly Bush[] | ((random: Random) => Bush[])): SceneryBuilder =>
-  ({ random }) => {
+  (context) => {
+    const { random } = context;
     const object = new Group();
     const sway = swayer(random, 0.01);
     for (const { x, z, size, colors, flowers } of typeof list === 'function'
       ? list(random)
       : list) {
-      const bush = leafyBlob(BUSH, colors, 34, random);
+      const bush = leafyBlob(BUSH, colors, 34, context);
       bush.scale.setScalar(size);
       bush.position.set(x, -0.06, z);
       object.add(bush);
