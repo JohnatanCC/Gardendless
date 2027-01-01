@@ -44,9 +44,12 @@ const UNLOCK_EVENTS = ['pointerdown', 'pointerup', 'keydown', 'click'] as const;
 export class AudioEngine {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
+  private decoder: OfflineAudioContext | null = null;
   private enabled = true;
   private timeScale = 1;
   private readonly buffers = new Map<string, AudioBuffer[]>();
+  /** Pedidos em andamento, para o mesmo som não baixar duas vezes. */
+  private readonly loading = new Map<string, Promise<void>>();
   private readonly volumes = new Map<string, number>();
   private readonly lastVersion = new Map<string, number>();
   private readonly voices = new Set<Voice>();
@@ -75,28 +78,44 @@ export class AudioEngine {
 
   /** Baixa e prepara um conjunto de sons. `scope` separa os nomes de cada planta. */
   async load(scope: string, bank: SoundBank) {
-    // decodifica fora do contexto principal, que ainda pode estar bloqueado
-    const decoder = new OfflineAudioContext(1, 1, 44100);
     await Promise.all(
-      Object.entries(bank).map(async ([name, sound]) => {
+      Object.entries(bank).map(([name, sound]) => {
         const key = `${scope}/${name}`;
-        if (this.buffers.has(key)) return;
-        this.volumes.set(key, sound.volume);
-        try {
-          const versions = await Promise.all(
-            sound.files.map(async (file) => {
-              const response = await fetch(assetUrl(file));
-              if (!response.ok) throw new Error(`${response.status} em ${file}`);
-              return decoder.decodeAudioData(await response.arrayBuffer());
-            }),
-          );
-          this.buffers.set(key, versions);
-        } catch (error) {
-          // sem um som, o jogo continua
-          console.warn(`Som "${key}" não carregou.`, error);
+        if (this.buffers.has(key)) return undefined;
+        let request = this.loading.get(key);
+        if (!request) {
+          request = this.fetchSound(key, sound).finally(() => this.loading.delete(key));
+          this.loading.set(key, request);
         }
+        return request;
       }),
     );
+  }
+
+  private async fetchSound(key: string, sound: Sound) {
+    this.volumes.set(key, sound.volume);
+    // decodifica fora do contexto principal, que ainda pode estar bloqueado
+    this.decoder ??= new OfflineAudioContext(1, 1, 44100);
+    const { decoder } = this;
+    try {
+      const versions = await Promise.all(
+        sound.files.map(async (file) => {
+          const response = await fetch(assetUrl(file));
+          if (!response.ok) throw new Error(`${response.status} em ${file}`);
+          return decoder.decodeAudioData(await response.arrayBuffer());
+        }),
+      );
+      this.buffers.set(key, versions);
+    } catch (error) {
+      // sem um som, o jogo continua
+      console.warn(`Som "${key}" não carregou.`, error);
+    }
+  }
+
+  /** Cala os sons em andamento, ao trocar de lugar. A música segue. */
+  hush() {
+    this.voices.forEach(({ source }) => source.stop());
+    this.voices.clear();
   }
 
   play(key: string, { pan = 0, tied = false }: PlayOptions = {}): PlayingSound | null {

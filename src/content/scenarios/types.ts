@@ -31,6 +31,8 @@ export interface ShotContext {
 export interface ScenarioDefinition extends GardenMap {
   id: string;
   name: string;
+  /** Cenários com a mesma semente têm as mesmas árvores e pedras. Sem ela, vale o `id`. */
+  seed?: string;
   /** Plantas de um jardim novo. */
   starters: readonly { speciesId: string; cell: Cell }[];
   /** Peças do cenário, da mais distante para a mais próxima. */

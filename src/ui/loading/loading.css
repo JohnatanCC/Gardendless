@@ -1,0 +1,128 @@
+.loading {
+  --wide: min(calc(var(--vw) * 94), 1040px, 160vh);
+  --tall: calc(var(--wide) * 0.13);
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: linear-gradient(#57b8e0, #c9f0dc 62%, #a5dd7c 62.2%, #7cc04c);
+}
+.loading--leaving {
+  opacity: 0;
+  transition: opacity 0.45s;
+  pointer-events: none;
+}
+.loading__title {
+  margin: 0;
+  font-size: clamp(40px, 11vmin, 92px);
+  color: #fff3c9;
+  -webkit-text-stroke: 0.2em #2a1710;
+  paint-order: stroke fill;
+  text-shadow: 0 0.09em 0 #2a1710;
+}
+.loading__label {
+  margin: 10px 0 0;
+  font-size: clamp(20px, 4vmin, 30px);
+  color: #fff8e2;
+  text-shadow: 0 2px 0 rgba(42, 23, 16, 0.55);
+}
+.loading__failed {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 10px 20px 0;
+  text-align: center;
+  font-size: 19px;
+}
+.loading__failed p {
+  margin: 0;
+}
+.loading__failed button {
+  padding: 11px 20px;
+  color: #fff;
+  background: #3fa82d;
+  border: 3px solid #2a1710;
+  border-radius: 12px;
+}
+.loading__lawn {
+  width: var(--wide);
+  margin-top: calc(var(--tall) * 0.5);
+}
+
+@media (orientation: portrait) {
+  .loading {
+    --tall: calc(var(--wide) * 0.14);
+  }
+}
+
+/* cada um sobe de trás da grama; o que está embaixo da terra fica cortado */
+.loading__crowd {
+  position: relative;
+  height: calc(var(--tall) * 1.7);
+  clip-path: inset(-100% -50% 0);
+}
+.loading__crowd img {
+  position: absolute;
+  left: calc(var(--at) * 100%);
+  bottom: -2%;
+  --side: calc(var(--tall) * 0.6 * var(--size, 1));
+  width: var(--side);
+  margin-left: calc(var(--side) / -2);
+  transform: translateY(108%) rotate(-7deg);
+  transform-origin: 50% 100%;
+  transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.loading__crowd img.is-up {
+  transform: none;
+}
+.loading__crowd .loading__giant {
+  transition-duration: 0.85s;
+}
+
+/* ---------- a barra ---------- */
+/* as folhas crescem junto com a grama, na frente dos pés de todo mundo */
+.loading__blades {
+  position: relative;
+  z-index: 1;
+  height: calc(var(--tall) * 0.2);
+  margin: calc(var(--tall) * -0.13) calc(var(--tall) * 0.2) -3px;
+  overflow: hidden;
+}
+.loading__blades div {
+  height: 100%;
+  background: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2024%27%3E%3Cpath%20d%3D%27M0%2024%20Q3%2010%201%204%20Q8%2010%209%2024%20Q11%208%2017%201%20Q17%2012%2019%2024%20Q22%2012%2029%207%20Q27%2015%2029%2024%20Q31%209%2037%203%20Q38%2013%2039%2024%20Q43%2010%2050%205%20Q48%2015%2050%2024%20Q53%2011%2060%202%20Q61%2013%2064%2024Z%27%20fill%3D%27%238fd163%27%20stroke%3D%27%232a1710%27%20stroke-width%3D%272.4%27%20stroke-linejoin%3D%27round%27%2F%3E%3C%2Fsvg%3E')
+    0 100% / auto 100%;
+  transform: translateX(calc((var(--progress) - 1) * 100%));
+  transition: transform 0.35s ease-out;
+}
+.loading__bar {
+  position: relative;
+  height: calc(var(--tall) * 0.5);
+  min-height: 24px;
+  overflow: hidden;
+  border: 4px solid #2a1710;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 30% 40%, #8a5636 2px, transparent 3px) 0 0 / 34px 22px,
+    linear-gradient(#7b4a2f, #5a3320);
+}
+.loading__grass {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(90deg, #8fd163 0 7.69%, #76c04e 7.69% 15.38%) 0 0 / 100% 62% no-repeat,
+    linear-gradient(transparent 62%, #4c9a2f 62%);
+  transform: translateX(calc((var(--progress) - 1) * 100%));
+  transition: transform 0.35s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading__crowd img,
+  .loading__grass,
+  .loading__blades div {
+    transition-duration: 0.01s;
+  }
+}

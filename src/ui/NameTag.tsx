@@ -1,4 +1,5 @@
 import { useId, type CSSProperties } from 'react';
+import { stage } from '@/core/stage';
 import { clamp } from '@/core/math';
 import { createRandom, seedFrom } from '@/core/random';
 import { PlaqueDefs } from './art/Plaque';
@@ -22,10 +23,11 @@ export function NameTag({ name, card, tray }: NameTagTarget) {
   const isRow = tray.width > tray.height;
 
   // tábua deitada (celular): em cima dela, com a ponta para baixo; tábua em pé: ao lado
-  const cardX = card.left + card.width / 2;
+  const { left, width } = stage();
+  const cardX = card.left - left + card.width / 2;
   const x = isRow
-    ? clamp(cardX - w / 2, 8, innerWidth - w - 8)
-    : Math.max(card.right, tray.right) + 16;
+    ? clamp(cardX - w / 2, 8, width - w - 8)
+    : Math.max(card.right, tray.right) - left + 16;
   const y = isRow ? tray.top - h - 20 : card.top + card.height / 2 - h / 2 - 4;
   const tipX = clamp(cardX - x, 18, w - 18);
   const tip = isRow

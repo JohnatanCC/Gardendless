@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ResolutionGovernor } from '@/core/ResolutionGovernor';
 import { usePlants } from '@/state/gameStore';
 import { useWorld } from '@/state/worldContext';
@@ -13,6 +13,8 @@ export function AdaptiveResolution({ onChange }: { onChange(scale: number): void
   const [governor] = useState(() => new ResolutionGovernor());
   const plants = usePlants();
   const calm = useRef(0);
+  // a troca de lugar pesa por um instante, e isso não diz nada sobre a máquina
+  useEffect(() => void (calm.current = 0), [world]);
   useFrame((_, dt) => {
     if (world.readyActors.length < plants.length) {
       calm.current = 0;

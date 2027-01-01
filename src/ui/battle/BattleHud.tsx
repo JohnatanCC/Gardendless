@@ -3,7 +3,7 @@ import { levelAfter } from '@/content/levels';
 import type { Battle } from '@/domain/battle/Battle';
 import { useBattle } from '@/state/battleStore';
 import { useGame } from '@/state/gameStore';
-import { playLevel } from '@/state/playLevel';
+import { leaveLevel, playLevel, replayLevel } from '@/state/places';
 import { useWorldEvent } from '@/state/worldContext';
 import { WoodButton } from '../WoodButton';
 import { HeldCard } from './HeldCard';
@@ -48,7 +48,7 @@ export function BattleHud({ battle }: { battle: Battle }) {
       )}
       {playing && paused && <PausePanel />}
       {loadFailed && <LoadFailedPanel />}
-      {choosing && !loadFailed && <SeedChooser battle={battle} onBack={backToGarden} />}
+      {choosing && !loadFailed && <SeedChooser battle={battle} onBack={leaveLevel} />}
       {(status === 'won' || status === 'lost') && <EndPanel battle={battle} />}
     </>
   );
@@ -97,24 +97,19 @@ function Progress({ battle }: { battle: Battle }) {
   );
 }
 
-const backToGarden = () => {
-  useBattle.getState().leave();
-  useGame.getState().setView('scene');
-};
-
 function PausePanel() {
-  const { togglePause, retry } = useBattle();
+  const togglePause = useBattle((state) => state.togglePause);
   return (
     <Panel title="Jogo pausado">
       <div className="battle-panel__buttons">
         <WoodButton name="Continuar" theme="green" onClick={togglePause}>
           Continuar
         </WoodButton>
-        <WoodButton name="Recomeçar" theme="orange" onClick={retry}>
+        <WoodButton name="Recomeçar" theme="orange" onClick={replayLevel}>
           Recomeçar
         </WoodButton>
-        <WoodButton name="Voltar" theme="wood" onClick={backToGarden}>
-          Voltar ao jardim
+        <WoodButton name="Voltar" theme="wood" onClick={leaveLevel}>
+          Escolher fase
         </WoodButton>
       </div>
     </Panel>
@@ -122,16 +117,15 @@ function PausePanel() {
 }
 
 function LoadFailedPanel() {
-  const retry = useBattle((state) => state.retry);
   return (
     <Panel title="Os zumbis não carregaram">
       <p>Confira a internet e tente de novo.</p>
       <div className="battle-panel__buttons">
-        <WoodButton name="Tentar de novo" theme="green" onClick={retry}>
+        <WoodButton name="Tentar de novo" theme="green" onClick={replayLevel}>
           Tentar de novo
         </WoodButton>
-        <WoodButton name="Voltar" theme="wood" onClick={backToGarden}>
-          Voltar ao jardim
+        <WoodButton name="Voltar" theme="wood" onClick={leaveLevel}>
+          Escolher fase
         </WoodButton>
       </div>
     </Panel>
@@ -139,7 +133,6 @@ function LoadFailedPanel() {
 }
 
 function EndPanel({ battle }: { battle: Battle }) {
-  const retry = useBattle((state) => state.retry);
   const won = battle.status === 'won';
   const next = won ? levelAfter(battle.level.id) : undefined;
   return (
@@ -150,11 +143,11 @@ function EndPanel({ battle }: { battle: Battle }) {
             Próxima fase
           </WoodButton>
         )}
-        <WoodButton name="De novo" theme={won ? 'orange' : 'green'} onClick={retry}>
+        <WoodButton name="De novo" theme={won ? 'orange' : 'green'} onClick={replayLevel}>
           {won ? 'Jogar de novo' : 'Tentar de novo'}
         </WoodButton>
-        <WoodButton name="Voltar" theme="wood" onClick={backToGarden}>
-          Voltar ao jardim
+        <WoodButton name="Voltar" theme="wood" onClick={leaveLevel}>
+          Escolher fase
         </WoodButton>
       </div>
     </Panel>

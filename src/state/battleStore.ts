@@ -12,8 +12,6 @@ import { useProgress } from './progressStore';
 interface BattleState {
   /** As regras da fase em andamento, ou `null` quando a pessoa está no jardim. */
   battle: Battle | null;
-  /** Muda a cada partida, para o mundo 3D começar do zero. */
-  run: number;
   // cópia do que a tela mostra
   sun: number;
   plants: readonly PlacedPlant[];
@@ -37,7 +35,6 @@ interface BattleState {
   start(levelId: string): void;
   /** Começa a fase com as plantas escolhidas. */
   begin(cards: readonly string[]): void;
-  retry(): void;
   leave(): void;
   pickCard(speciesId: string | null): void;
   /** Pega ou devolve a pá. */
@@ -65,7 +62,6 @@ const NOTHING = {
 /** A partida. Nada daqui vai para o save do jardim, que fica como estava. */
 export const useBattle = create<BattleState>()((set, get) => ({
   ...NOTHING,
-  run: 0,
   hand: [],
 
   start(levelId) {
@@ -95,17 +91,13 @@ export const useBattle = create<BattleState>()((set, get) => ({
     battle.events.on('finished', ({ won }) => {
       if (won) useProgress.getState().markWon(levelId);
     });
-    set({ ...NOTHING, battle, run: get().run + 1, sun, plants, drops, belt, status });
+    set({ ...NOTHING, battle, sun, plants, drops, belt, status });
   },
   begin(cards) {
     get().battle?.begin(cards);
     if (get().status === 'playing') set({ hand: cards });
   },
-  retry() {
-    const { battle, start } = get();
-    if (battle) start(battle.level.id);
-  },
-  leave: () => set({ ...NOTHING, run: get().run + 1 }),
+  leave: () => set(NOTHING),
   // a mão segura uma coisa por vez: uma carta ou a pá
   pickCard: (card) => set({ card, digging: false }),
   toggleShovel: () =>

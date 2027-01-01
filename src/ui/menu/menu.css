@@ -1,0 +1,57 @@
+/* o desenho do botão é da cena 3D */
+.menu-spot {
+  position: fixed;
+  left: 0;
+  top: 0;
+  border-radius: 14px;
+}
+.menu-spot:focus-visible {
+  outline: 4px solid #fff8e2;
+  outline-offset: 3px;
+}
+.menu-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.menu-top {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  justify-items: start;
+  pointer-events: none;
+}
+.menu-top h1 {
+  margin: 0;
+  font-size: clamp(20px, 4vmin, 32px);
+  font-weight: 400;
+  color: #fff8e2;
+  text-shadow: 0 3px 0 rgba(20, 12, 40, 0.7);
+}
+.menu-label {
+  position: fixed;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  margin: 0;
+  padding: 9px 18px;
+  border: 3px solid #2a1710;
+  border-radius: 12px;
+  background: #fff6da;
+  color: #5b3418;
+  font-size: 17px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* no toque não há mouse passando por cima, e a etiqueta só piscaria */
+@media (hover: none) {
+  .menu-label {
+    display: none;
+  }
+}

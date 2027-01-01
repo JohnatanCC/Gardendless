@@ -54,6 +54,7 @@ export function AlmanacCamera() {
   useEffect(() => {
     world.camera = camera;
     camera.fov = FOV;
+    camera.near = 0.1;
     camera.far = 240;
     camera.setViewOffset(size.width, size.height, shift.x, shift.y, size.width, size.height);
     return () => camera.clearViewOffset();

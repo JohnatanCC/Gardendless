@@ -1,4 +1,5 @@
 import { Vector2, Vector3, type PerspectiveCamera } from 'three';
+import { stage } from '@/core/stage';
 import { clamp, damp, smoothstep } from '@/core/math';
 import { dice } from '@/core/random';
 import type { PlantAction } from '@/domain/types';
@@ -186,8 +187,9 @@ export class PointerWatcher {
 
   start() {
     const onMove = (event: PointerEvent) => {
-      this.x = (event.clientX / innerWidth) * 2 - 1;
-      this.y = 1 - (event.clientY / innerHeight) * 2;
+      const { left, width, height } = stage();
+      this.x = ((event.clientX - left) / width) * 2 - 1;
+      this.y = 1 - (event.clientY / height) * 2;
       this.movedAt = performance.now();
     };
     addEventListener('pointermove', onMove);

@@ -283,62 +283,66 @@ function tuftGeometry() {
   return mergeVertices(tuft);
 }
 
-/** Milhares de tufos balançando: curtos no gramado, altos em volta. */
-export const grass: SceneryBuilder = ({ grid, pool, planted, random, time, lowDetail }) => {
-  const x0 = gridWidth(grid) / 2;
-  const z0 = gridDepth(grid) / 2;
-  const tuft = tuftGeometry();
-  const material = (strength: number) =>
-    withCloudShadow(
-      withPlantClearing(
-        withWind(toon({ vertexColors: true, side: DoubleSide }), time, strength),
-        planted,
+/** Milhares de tufos balançando: curtos no gramado, altos em volta. `tufts` são os curtos; no celular, a metade. */
+export const grassy =
+  ({ tufts }: { tufts: number }): SceneryBuilder =>
+  ({ grid, pool, planted, random, time, lowDetail }) => {
+    const x0 = gridWidth(grid) / 2;
+    const z0 = gridDepth(grid) / 2;
+    const tuft = tuftGeometry();
+    const material = (strength: number) =>
+      withCloudShadow(
+        withPlantClearing(
+          withWind(toon({ vertexColors: true, side: DoubleSide }), time, strength),
+          planted,
+        ),
+        time,
+      );
+
+    const light = new Color('#bfe75f');
+    const dark = new Color('#86c742');
+    const highlight = new Color('#dcf47f');
+    const short: Matrix4[] = [];
+    const shortColors: Color[] = [];
+    for (let i = 0; i < (lowDetail ? tufts / 2 : tufts); i++) {
+      const x = random.range(-x0 + 0.05, x0 - 0.05);
+      const z = random.range(-z0 + 0.05, z0 - 0.05);
+      if (pool.contains(x, z)) continue;
+      const isLight = (Math.floor((x + x0) / grid.tile) + Math.floor((z + z0) / grid.tile)) % 2;
+      shortColors.push(
+        (isLight ? light : dark)
+          .clone()
+          .lerp(highlight, random.next() * 0.16)
+          .multiplyScalar(random.range(0.95, 1.04)),
+      );
+      short.push(
+        placed(x, 0, z, { rotateY: random.range(0, TAU), scale: random.range(0.082, 0.128) }),
+      );
+    }
+
+    const tallDark = new Color('#6fb545');
+    const tallLight = new Color('#93d054');
+    const tall: Matrix4[] = [];
+    const tallColors: Color[] = [];
+    for (let i = 0; i < (lowDetail ? 1600 : 3600); i++) {
+      const x = random.range(-13, 13);
+      const z = random.range(-6.2, 6.2);
+      const onLawn = Math.abs(x) < x0 + 0.28 && Math.abs(z) < z0 + 0.28;
+      const onFlowerBed = z < -3.45 && z > -4.05 && Math.abs(x) < 9;
+      if (onLawn || onFlowerBed) continue;
+      tallColors.push(tallDark.clone().lerp(tallLight, random.next()));
+      tall.push(
+        placed(x, -0.03, z, { rotateY: random.range(0, TAU), scale: random.range(0.11, 0.24) }),
+      );
+    }
+
+    const flat = { ink: null };
+    return {
+      object: new Group().add(
+        cartoonInstances(tuft, material(0.22), short, { ...flat, colors: shortColors }),
+        cartoonInstances(tuft.clone(), material(0.26), tall, { ...flat, colors: tallColors }),
       ),
-      time,
-    );
-
-  const light = new Color('#bfe75f');
-  const dark = new Color('#86c742');
-  const highlight = new Color('#dcf47f');
-  const short: Matrix4[] = [];
-  const shortColors: Color[] = [];
-  for (let i = 0; i < (lowDetail ? 7000 : 14000); i++) {
-    const x = random.range(-x0 + 0.05, x0 - 0.05);
-    const z = random.range(-z0 + 0.05, z0 - 0.05);
-    if (pool.contains(x, z)) continue;
-    const isLight = (Math.floor((x + x0) / grid.tile) + Math.floor((z + z0) / grid.tile)) % 2;
-    shortColors.push(
-      (isLight ? light : dark)
-        .clone()
-        .lerp(highlight, random.next() * 0.16)
-        .multiplyScalar(random.range(0.95, 1.04)),
-    );
-    short.push(
-      placed(x, 0, z, { rotateY: random.range(0, TAU), scale: random.range(0.082, 0.128) }),
-    );
-  }
-
-  const tallDark = new Color('#6fb545');
-  const tallLight = new Color('#93d054');
-  const tall: Matrix4[] = [];
-  const tallColors: Color[] = [];
-  for (let i = 0; i < (lowDetail ? 1600 : 3600); i++) {
-    const x = random.range(-13, 13);
-    const z = random.range(-6.2, 6.2);
-    const onLawn = Math.abs(x) < x0 + 0.28 && Math.abs(z) < z0 + 0.28;
-    const onFlowerBed = z < -3.45 && z > -4.05 && Math.abs(x) < 9;
-    if (onLawn || onFlowerBed) continue;
-    tallColors.push(tallDark.clone().lerp(tallLight, random.next()));
-    tall.push(
-      placed(x, -0.03, z, { rotateY: random.range(0, TAU), scale: random.range(0.11, 0.24) }),
-    );
-  }
-
-  const flat = { ink: null };
-  return {
-    object: new Group().add(
-      cartoonInstances(tuft, material(0.22), short, { ...flat, colors: shortColors }),
-      cartoonInstances(tuft.clone(), material(0.26), tall, { ...flat, colors: tallColors }),
-    ),
+    };
   };
-};
+
+export const grass = grassy({ tufts: 14000 });

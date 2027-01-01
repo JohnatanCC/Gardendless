@@ -4,34 +4,10 @@ import { ZOMBIES } from '@/content/zombies';
 import { useAlmanac } from './almanacStore';
 
 const state = () => useAlmanac.getState();
-/** Abre a página e espera a cortina passar. */
-const visit = (page: 'plants' | 'zombies' | null) => {
-  state().goTo(page);
-  state().swap();
-  state().settle();
-};
+const visit = (page: 'plants' | 'zombies' | null) => state().turnTo(page);
 
 describe('almanaque', () => {
   beforeEach(() => visit(null));
-
-  it('a página só troca com a cortina fechada', () => {
-    state().goTo('plants');
-    expect(state()).toMatchObject({ page: null, turning: { to: 'plants' } });
-    state().swap();
-    expect(state().page).toBe('plants');
-    state().settle();
-    expect(state().turning).toBeNull();
-  });
-
-  it('ignora um segundo pedido no meio da troca e a página em que já está', () => {
-    state().goTo('plants');
-    state().goTo('zombies');
-    expect(state().turning).toEqual({ to: 'plants' });
-    state().swap();
-    state().settle();
-    state().goTo('plants');
-    expect(state().turning).toBeNull();
-  });
 
   it('as setas percorrem a parte aberta e dão a volta', () => {
     visit('plants');

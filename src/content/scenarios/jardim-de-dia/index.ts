@@ -70,6 +70,7 @@ const SUNSET: Hour = {
 const gardenAt = ({ id, name, sky, light }: Hour): ScenarioDefinition => ({
   id,
   name,
+  seed: MORNING.id,
   grid: GRID,
   water: [],
   starters: [],

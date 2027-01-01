@@ -59,6 +59,11 @@ export class BattleStage {
     }
   }
 
+  /** Os zumbis da fase já chegaram da internet. */
+  get isReady() {
+    return this.looks !== null;
+  }
+
   start() {
     const { events } = this.rules;
     const stops = [

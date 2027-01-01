@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { stage } from '@/core/stage';
 import { clamp } from '@/core/math';
 import { useGame } from '@/state/gameStore';
 import { useWorld, useWorldEvent } from '@/state/worldContext';
@@ -23,7 +24,7 @@ export function SpeechBubble() {
     if (!actor || !bubble.current) return;
     const { x, z } = actor.position;
     const point = world.toScreen(x, actor.inWater ? HEIGHT.water : HEIGHT.land, z);
-    const left = clamp(point.x, 90, innerWidth - 90);
+    const left = clamp(point.x, 90, stage().width - 90);
     const top = Math.max(110, point.y);
     bubble.current.style.transform = `translate(${left}px, ${top}px) translate(-50%, -100%)`;
     bubble.current.style.visibility = 'visible';

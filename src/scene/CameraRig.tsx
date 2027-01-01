@@ -71,6 +71,9 @@ export function CameraRig() {
     const width = tall ? 31 : 46;
     const fov = 2 * Math.atan(Math.tan(MathUtils.degToRad(width / 2)) / aspect);
     camera.fov = MathUtils.clamp(MathUtils.radToDeg(fov), 30, 60);
+    // a câmera é a mesma do jogo todo, e a da batalha enxerga outra distância
+    camera.near = 0.1;
+    camera.far = 140;
     camera.updateProjectionMatrix();
   }, [world, camera, aspect, tall]);
 

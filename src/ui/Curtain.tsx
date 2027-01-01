@@ -1,28 +1,14 @@
-import { useEffect } from 'react';
-import { useAlmanac } from '@/state/almanacStore';
-import './almanac.css';
+import { useTravel } from '@/state/travel';
+import './curtain.css';
 
-/** Milissegundos até a tela estar coberta e até o cenário novo estar pronto para aparecer. */
-const COVERED = 520;
-const READY = 1500;
-
-/** O dia vira noite, e a noite vira dia: cobre a tela enquanto o cenário troca. */
-export function AlmanacCurtain() {
-  const turning = useAlmanac((state) => state.turning);
-  const swap = useAlmanac((state) => state.swap);
-  const settle = useAlmanac((state) => state.settle);
-
-  useEffect(() => {
-    if (!turning) return;
-    const timers = [setTimeout(swap, COVERED), setTimeout(settle, READY + 450)];
-    return () => timers.forEach(clearTimeout);
-  }, [turning, swap, settle]);
-
-  if (!turning) return null;
-  const night = turning.to === 'zombies';
+/** O dia vira noite, e a noite vira dia: cobre a tela enquanto o lugar troca. */
+export function Curtain() {
+  const { phase, label, night } = useTravel();
+  // a da abertura não tem legenda: quem cobre é a tela de carregamento
+  if (phase === 'open' || !label) return null;
   return (
-    <div className={`curtain ${night ? 'curtain--night' : ''}`} role="status">
-      <span className="curtain__label">{night ? 'Anoitecendo…' : 'Amanhecendo…'}</span>
+    <div className={`curtain curtain--${phase} ${night ? 'curtain--night' : ''}`} role="status">
+      <span className="curtain__label">{label}</span>
       <svg className="curtain__wheel" viewBox="-100 -100 200 200" aria-hidden="true">
         <g stroke="#2a1710" strokeWidth="4" strokeLinejoin="round">
           <g transform="translate(0 -58)">
