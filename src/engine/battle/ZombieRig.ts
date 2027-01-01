@@ -12,6 +12,7 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneModel } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { onlyDetail, setDetail } from '../render/detail';
 import { PLANT_INK } from '../render/ink';
+import type { ZombieStats } from '@/domain/battle/types';
 import type { ZombieBody } from './zombieBody';
 
 /** O modelo, a pintura e as medidas, carregados uma vez e divididos por todos os zumbis iguais. */
@@ -19,6 +20,8 @@ export interface ZombieLook {
   body: ZombieBody;
   model: GLTF;
   painting: Texture;
+  /** Quem ele leva nas costas. */
+  rider?: { stats: ZombieStats; look: ZombieLook };
 }
 
 /** Os ossos do modelo. Esquerda e direita são as do próprio zumbi. */

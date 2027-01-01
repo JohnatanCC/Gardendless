@@ -1,8 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createRandom } from '@/core/random';
-import { Battle, SUN_LIFE } from './Battle';
+import { Battle, speedOf, SUN_LIFE } from './Battle';
 import type { GardenMap } from '../types';
-import type { BattleLevel, BattlePlantRules, PlantAttack, PlantStats, ZombieStats } from './types';
+import type {
+  BattleLevel,
+  BattlePlantRules,
+  PlantAttack,
+  PlantStats,
+  ZombieInBattle,
+  ZombieStats,
+} from './types';
 
 const map = { grid: { cols: 9, rows: 1, tile: 1.3 }, water: [] };
 const zombie: ZombieStats = {
@@ -19,6 +26,11 @@ const giant: ZombieStats = {
   speed: 0.25,
   tooBig: true,
   smash: { reach: 0.75, windup: 1, rest: 1 },
+};
+const carrier: ZombieStats = {
+  ...giant,
+  id: 'carregador',
+  rider: { zombie: 'zumbi', below: 0.5, ahead: 4, windup: 1, flight: 1 },
 };
 const floating: ZombieStats = { ...zombie, id: 'balao', name: 'Balão', balloon: { speed: 0.5 } };
 const plant = (id: string, battle: Partial<PlantStats>): BattlePlantRules => ({
@@ -42,6 +54,13 @@ const swallow: PlantAttack = {
   bite: 60,
 };
 const mine: PlantAttack = { kind: 'mine', arming: 10, windup: 0.3, reach: 0.75, damage: 1000 };
+const ice: PlantAttack = {
+  kind: 'freeze',
+  windup: 0.3,
+  reach: 0.75,
+  hold: 6,
+  chill: { pace: 0.5, time: 10 },
+};
 const plants = [
   plant('sol', { sun: { amount: 50, every: 6 } }),
   plant('flor', { sun: { amount: 25, every: 6, windup: 0.6 } }),
@@ -53,6 +72,7 @@ const plants = [
   plant('arco', { attack: lob }),
   plant('boca', { attack: swallow }),
   plant('mina', { attack: mine }),
+  plant('gelo', { attack: ice }),
   plant('muro', { health: 500 }),
 ];
 
@@ -73,7 +93,8 @@ function start(changes: Partial<BattleLevel> = {}, garden: GardenMap = map) {
     },
     map: garden,
     findPlant: (id) => plants.find((item) => item.id === id)!,
-    findZombie: (id) => [giant, floating, ...extra].find((item) => item.id === id) ?? zombie,
+    findZombie: (id) =>
+      [giant, carrier, floating, ...extra].find((item) => item.id === id) ?? zombie,
     random: createRandom(1),
   });
   for (const name of [
@@ -366,6 +387,95 @@ describe('gigante', () => {
     walkTo(battle, -0.5);
     run(battle, 1);
     expect(battle.zombies).toHaveLength(0);
+  });
+});
+
+describe('gigante com um zumbinho nas costas', () => {
+  const waves = [{ at: 1, zombies: ['carregador'] }];
+  /** Ele a `x` do começo do gramado, com `health` de vida. */
+  const meet = (x: number, health: number) => {
+    const battle = start({ waves });
+    run(battle, 1.1);
+    Object.assign(battle.zombies[0], { x, health });
+    return battle;
+  };
+  const rider = (battle: Battle) => battle.zombies.find(({ stats }) => stats.id === 'zumbi');
+
+  it('não solta o zumbinho enquanto tiver mais da metade da vida', () => {
+    const battle = meet(8, 501);
+    run(battle, 5);
+    expect(battle.zombies).toHaveLength(1);
+    expect(battle.zombies[0].hasRider).toBe(true);
+  });
+
+  it('com metade da vida, para, prepara e lança o zumbinho quatro quadrados à frente', () => {
+    const battle = meet(8, 500);
+    run(battle, 0.9);
+    expect(battle.zombies).toHaveLength(1);
+    expect(battle.zombies[0].x).toBe(8);
+    run(battle, 0.2);
+    expect(battle.zombies[0].hasRider).toBe(false);
+    expect(rider(battle)).toMatchObject({ row: 0, health: 100, jump: { from: 8, to: 4 } });
+    run(battle, 1);
+    expect(rider(battle)).toMatchObject({ x: 4, jump: null });
+  });
+
+  it('depois de cair, o zumbinho levanta e anda como qualquer outro', () => {
+    const battle = meet(8, 500);
+    run(battle, 4);
+    expect(rider(battle)!.x).toBeLessThan(4);
+    battle.plant('muro', { col: 2, row: 0 });
+    run(battle, 8);
+    expect(rider(battle)!.eating).not.toBeNull();
+  });
+
+  it('lança uma vez só e volta a andar', () => {
+    const battle = meet(8, 500);
+    run(battle, 1.5);
+    const { x } = battle.zombies[0];
+    run(battle, 6);
+    expect(battle.zombies).toHaveLength(2);
+    expect(battle.zombies[0].x).toBeLessThan(x);
+  });
+
+  it('perto da casa, o zumbinho cai ainda dentro do gramado', () => {
+    const battle = meet(2, 500);
+    run(battle, 2.1);
+    expect(rider(battle)!.x).toBe(0);
+    expect(battle.status).toBe('playing');
+  });
+
+  it('termina o golpe que já começou antes de lançar', () => {
+    const battle = meet(3.7, 1000);
+    battle.plant('muro', { col: 3, row: 0 });
+    run(battle, 0.5);
+    battle.zombies[0].health = 400;
+    run(battle, 0.6);
+    expect(log).toContain('plantEaten');
+    expect(battle.zombies).toHaveLength(1);
+    run(battle, 2.1);
+    expect(battle.zombies).toHaveLength(2);
+  });
+
+  it('no ar, o tiro passa por baixo do zumbinho', () => {
+    const battle = meet(8, 500);
+    run(battle, 1.05);
+    battle.plant('tiro', { col: 3, row: 0 });
+    const hit: string[] = [];
+    battle.events.on('shotLanded', ({ zombieId }) => hit.push(zombieId));
+    run(battle, 0.9);
+    expect(rider(battle)!.jump).not.toBeNull();
+    expect(hit).not.toContain(rider(battle)!.id);
+  });
+
+  it('se cai antes de lançar, o zumbinho vai junto', () => {
+    const battle = meet(8, 500);
+    run(battle, 0.5);
+    battle.zombies[0].x = -0.6;
+    run(battle, 0.3);
+    expect(log).toContain('mowerStarted');
+    expect(battle.zombies).toHaveLength(0);
+    expect(battle.status).toBe('won');
   });
 });
 
@@ -948,5 +1058,126 @@ describe('pá', () => {
     battle.dig(at(8));
     run(battle, 8);
     expect(log).not.toContain('exploded');
+  });
+});
+
+describe('planta que congela', () => {
+  beforeEach(() => {
+    log = [];
+    extra = [];
+  });
+
+  const quiet = { waves: [{ at: 1, zombies: ['zumbi'] }] };
+  /** Um zumbi a `x` do começo do gramado e o gelo já brotado na coluna 5. */
+  const meet = (x: number, level: Partial<BattleLevel> = quiet, garden: GardenMap = map) => {
+    const battle = start(level, garden);
+    run(battle, 1.1);
+    Object.assign(battle.zombies[0], { x, row: 0 });
+    battle.plant('gelo', at(5));
+    return battle;
+  };
+  const clone = (battle: Battle, changes: Partial<ZombieInBattle>) => {
+    const other = { ...battle.zombies[0], id: `outro-${battle.zombies.length}`, ...changes };
+    battle.zombies.push(other);
+    return other;
+  };
+
+  it('espera o zumbi chegar, congela e some, sem ferir', () => {
+    const battle = meet(8);
+    run(battle, 2);
+    expect(log).toEqual([]);
+    const [zombie] = battle.zombies;
+    zombie.x = 5.7;
+    run(battle, 0.35);
+    expect(log).toEqual(['exploded']);
+    expect(battle.plants).toEqual([]);
+    expect(zombie.health).toBe(zombie.stats.health);
+    expect(zombie.frozen).toBeGreaterThan(5.9);
+  });
+
+  it('parado por 6 segundos, depois anda na metade da velocidade por 10 e volta ao normal', () => {
+    const battle = meet(5.7);
+    const [zombie] = battle.zombies;
+    for (let i = 0; i < 120 && !zombie.frozen; i++) run(battle, 1 / 60);
+    const { x } = zombie;
+    const { speed } = zombie.stats;
+    run(battle, 5.9);
+    expect(zombie.x).toBe(x);
+    expect(speedOf(zombie)).toBe(0);
+    run(battle, 0.2);
+    expect(speedOf(zombie)).toBeCloseTo(speed / 2);
+    const slow = zombie.x;
+    run(battle, 4);
+    expect(slow - zombie.x).toBeCloseTo((speed / 2) * 4, 3);
+    run(battle, 6);
+    expect(speedOf(zombie)).toBeCloseTo(speed);
+  });
+
+  it('pega todos os que estão no quadrado, e só eles', () => {
+    const battle = meet(5.7, quiet, { ...map, grid: { ...map.grid, rows: 2 } });
+    const near = clone(battle, { x: 4.9 });
+    const far = clone(battle, { x: 6.6 });
+    const beside = clone(battle, { row: 1 });
+    run(battle, 1.5);
+    expect(battle.zombies[0].frozen).toBeGreaterThan(0);
+    expect(near.frozen).toBeGreaterThan(0);
+    expect(far.frozen).toBe(0);
+    expect(beside.frozen).toBe(0);
+  });
+
+  it('a porta não protege do frio', () => {
+    extra = [{ ...zombie, id: 'porta', shield: true }];
+    const battle = meet(5.7, { waves: [{ at: 1, zombies: ['porta'] }] });
+    run(battle, 1.5);
+    expect(battle.zombies[0].frozen).toBeGreaterThan(0);
+  });
+
+  it('quem voa passa por cima, e ela continua esperando', () => {
+    const battle = meet(5.7, { waves: [{ at: 1, zombies: ['balao'] }] });
+    battle.zombies[0].flying = true;
+    run(battle, 1.5);
+    expect(log).not.toContain('exploded');
+    expect(battle.plants).toHaveLength(1);
+  });
+
+  it('quem ainda tem a vara salta por cima sem gastá-la', () => {
+    extra = [{ ...zombie, id: 'saltador', vault: { speed: 0.4, reach: 0.75, time: 1 } }];
+    const battle = meet(7, { waves: [{ at: 1, zombies: ['saltador'] }] });
+    run(battle, 5.5);
+    expect(battle.zombies[0]).toMatchObject({ hasPole: false, frozen: 0 });
+    expect(battle.plants).toHaveLength(1);
+  });
+
+  it('gelado, ele morde na metade do ritmo', () => {
+    const bites = (chilled: number) => {
+      const battle = start(quiet);
+      run(battle, 1.1);
+      Object.assign(battle.zombies[0], { x: 3.5, chilled, chill: { pace: 0.5, time: 10 } });
+      let count = 0;
+      battle.events.on('bitten', () => count++);
+      battle.plant('muro', at(3));
+      run(battle, 4.1);
+      return count;
+    };
+    expect(bites(100)).toBe(bites(0) / 2);
+  });
+
+  it('congela o gigante no meio do golpe, e a planta de trás se salva', () => {
+    const battle = meet(5.7, { waves: [{ at: 1, zombies: ['gigante'] }] });
+    run(battle, 1.5);
+    expect(log).toEqual(['exploded']);
+    const [big] = battle.zombies;
+    expect(big.smashIn).toBeGreaterThan(0);
+    const left = big.smashIn;
+    run(battle, 5);
+    expect(big.smashIn).toBe(left);
+  });
+
+  it('um segundo gelo recomeça a contagem', () => {
+    const battle = meet(5.7);
+    run(battle, 5.5);
+    expect(battle.plant('gelo', at(5))).toBe('ok');
+    run(battle, 1.5);
+    expect(battle.zombies[0].frozen).toBeGreaterThan(5);
   });
 });

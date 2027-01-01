@@ -27,4 +27,5 @@ export const BATTLE_SOUNDS: SoundBank = {
   go: sound('go', 1, 0.22),
   gulp: sound('gulp', 2, 0.27),
   lift: sound('lift', 2, 0.28),
+  crack: sound('crack', 2, 0.28),
 };

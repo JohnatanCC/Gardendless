@@ -45,6 +45,8 @@ export interface ZombieBody {
   grip?: Point;
   /** Onde fica o meio da porta, a partir do osso do tronco. */
   door?: Point;
+  /** Onde ficam os pés de quem ele leva nas costas, a partir do osso do tronco, e a palma que o pega, da mão direita. */
+  back?: { seat: Point; palm: Point };
   /** Chapéu e auréola, a partir do osso da cabeça. */
   hat: { position: Point; scale: number };
   halo: Point;

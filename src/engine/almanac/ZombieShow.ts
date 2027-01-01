@@ -3,7 +3,7 @@ import { clamp, damp, smoothstep } from '@/core/math';
 import { dice } from '@/core/random';
 import { newZombie } from '@/domain/battle/Battle';
 import { trainingHit, trickOf, type Ammo, type HitResult } from '@/domain/battle/training';
-import type { ZombieInBattle, ZombieStats } from '@/domain/battle/types';
+import type { Rider, ZombieInBattle, ZombieStats } from '@/domain/battle/types';
 import { ZombieActor } from '../battle/ZombieActor';
 import type { ZombieLook } from '../battle/ZombieRig';
 import type { Frame } from '../frame';
@@ -36,6 +36,8 @@ export class ZombieShow {
   private clock = 0;
   private busyUntil = 0;
   private brainSize = 0;
+  /** Quem o gigante já lançou: voa, cai e sai de cena. */
+  private thrown: { zombie: ZombieInBattle; actor: ZombieActor } | null = null;
 
   constructor(private readonly world: GardenWorld) {
     this.turntable.put(this.lift);
@@ -118,6 +120,7 @@ export class ZombieShow {
     brain.scale.setScalar(size);
     brain.visible = size > 0.05;
     brain.rotation.y = Math.sin(this.clock * 2) * 0.3;
+    if (this.thrown) this.updateThrown(this.thrown, frame);
     if (!this.actor || this.actor.update(frame)) return;
     // terminou de sumir: a cova não segura ninguém por muito tempo
     this.bury();
@@ -148,6 +151,13 @@ export class ZombieShow {
     this.actor?.dispose();
     this.actor?.root.removeFromParent();
     this.actor = this.zombie = null;
+    this.clearThrown();
+  }
+
+  private clearThrown() {
+    this.thrown?.actor.dispose();
+    this.thrown?.actor.root.removeFromParent();
+    this.thrown = null;
   }
 
   /** Sobe aos trancos, jogando terra para os lados. */
@@ -193,6 +203,10 @@ export class ZombieShow {
       world.sound('fall', actor.root.position);
     }
     this.report(result);
+    const { rider } = zombie.stats;
+    if (rider && zombie.hasRider && result === 'hurt') {
+      if (zombie.health <= zombie.stats.health * rider.below) this.throwRider(zombie, actor, rider);
+    }
     return false;
   }
 
@@ -210,7 +224,7 @@ export class ZombieShow {
     for (let i = 1; i <= 10; i++) this.after(i * 0.04, () => (zombie.x = HOME + i * 0.075));
     this.after(0.6, () => {
       actor.vault();
-      zombie.jump = { from: start, to: HOME - 0.75, clock: 0 };
+      zombie.jump = { from: start, to: HOME - 0.75, time, clock: 0 };
     });
     this.after(0.6 + time, () => {
       zombie.hasPole = false;
@@ -220,11 +234,38 @@ export class ZombieShow {
     this.busy(time + 2);
   }
 
+  /** Ferido, o gigante lança o zumbinho, que voa para fora da página. */
+  private throwRider(zombie: ZombieInBattle, actor: ZombieActor, rider: Rider) {
+    const { rider: small } = this.cast!.look;
+    if (!small) return;
+    this.turntable.face();
+    zombie.throwIn = rider.windup;
+    actor.throwRider();
+    this.after(rider.windup, () => {
+      Object.assign(zombie, { throwIn: null, hasRider: false });
+      const flying = newZombie('lancado', small.stats, { row: 0, x: zombie.x });
+      flying.jump = { from: zombie.x, to: zombie.x - rider.ahead, time: rider.flight, clock: 0 };
+      this.thrown = { zombie: flying, actor: new ZombieActor(this.world, flying, small.look) };
+      this.object.add(this.thrown.actor.root);
+      this.thrown.actor.flyFrom(actor.letGo());
+    });
+    this.after(rider.windup + rider.flight + 1.1, () => this.thrown?.actor.fall());
+    this.busy(rider.windup + rider.flight);
+  }
+
+  private updateThrown(
+    { zombie, actor }: { zombie: ZombieInBattle; actor: ZombieActor },
+    frame: Frame,
+  ) {
+    this.updateJump(zombie, frame.dt);
+    if (!actor.update(frame)) this.clearThrown();
+  }
+
   private updateJump(zombie: ZombieInBattle, dt: number) {
-    const { jump, stats } = zombie;
-    if (!jump || !stats.vault) return;
+    const { jump } = zombie;
+    if (!jump) return;
     jump.clock += dt;
-    const k = Math.min(1, jump.clock / stats.vault.time);
+    const k = Math.min(1, jump.clock / jump.time);
     zombie.x = jump.from + (jump.to - jump.from) * k;
     if (k >= 1) zombie.jump = null;
   }

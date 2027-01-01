@@ -14,6 +14,7 @@ import type {
   PlantAttack,
   PlantInBattle,
   PlantingResult,
+  Rider,
   Smash,
   SunDrop,
   Vault,
@@ -23,6 +24,8 @@ import type {
 
 /** Enquanto brota, a planta ainda não ataca. */
 const SPROUTING = 1.2;
+/** Quem congela serve de socorro: basta sair da terra. */
+const QUICK_SPROUTING = 0.6;
 /** Segundos que um sol espera no chão antes de sumir. */
 export const SUN_LIFE = 11;
 /** O tiro sai da boca, um pouco à frente do centro da planta. */
@@ -31,6 +34,8 @@ const MUZZLE = 0.45;
 const ZOMBIE_REACH = 0.3;
 /** Distância em que ele alcança a planta com a boca. */
 const BITE_REACH = 0.6;
+/** Quem passou disto para trás já saiu do quadrado. */
+const BEHIND = 0.5;
 /** Passou daqui, chegou à casa. */
 const HOME = -1.1;
 /** Onde o cortador espera: já fora do gramado, antes da casa. */
@@ -44,6 +49,9 @@ const POP_REST = 0.9;
 /** Onde o saltador cai, a partir do centro da planta saltada, e o tempo que leva para se ajeitar. */
 const VAULT_LANDING = 0.7;
 const VAULT_REST = 0.35;
+/** Segundos que o lançado leva para se levantar, e quem lançou, para voltar a andar. */
+const TOSS_REST = 0.7;
+const THROW_REST = 0.6;
 /** Quadrados por segundo. */
 export const MOWER_SPEED = 5;
 
@@ -51,15 +59,24 @@ export const MOWER_SPEED = 5;
 export const lobTime = (distance: number) => 0.62 + 0.1 * Math.max(0, distance);
 
 type Attack<Kind extends PlantAttack['kind']> = Extract<PlantAttack, { kind: Kind }>;
-/** Os golpes que têm preparo e se repetem. A mina explode uma vez só. */
-type AimedAttack = Exclude<PlantAttack, Attack<'mine'>>;
+/** Os golpes que têm preparo e se repetem. Quem estoura usa o dela uma vez só. */
+type AimedAttack = Exclude<PlantAttack, Attack<'mine' | 'freeze'>>;
 
-/** Velocidade do zumbi agora, em quadrados por segundo. `boost` é a força da bandeira. */
-export function speedOf({ stats, hasPole, flying, boost }: ZombieInBattle) {
+/** O ritmo de tudo o que ele faz: 0 congelado, 1 normal. */
+export function paceOf({ frozen, chilled, chill }: ZombieInBattle) {
+  if (frozen > 0) return 0;
+  return chilled > 0 && chill ? chill.pace : 1;
+}
+
+/** Velocidade no ritmo normal, sem contar o frio. `boost` é a força da bandeira. */
+export function strideOf({ stats, hasPole, flying, boost }: ZombieInBattle) {
   const { speed, vault, balloon } = stats;
   const own = flying && balloon ? balloon.speed : hasPole && vault ? vault.speed : speed;
   return own * (boost?.speed ?? 1);
 }
+
+/** Velocidade do zumbi agora, em quadrados por segundo. */
+export const speedOf = (zombie: ZombieInBattle) => strideOf(zombie) * paceOf(zombie);
 
 /** Um zumbi que acabou de chegar, inteiro e com tudo o que carrega. */
 export const newZombie = (
@@ -76,10 +93,15 @@ export const newZombie = (
   toughened: false,
   hasPole: !!stats.vault,
   jump: null,
+  hasRider: !!stats.rider,
+  throwIn: null,
   eating: null,
   biteIn: 0,
   smashIn: null,
   resting: 0,
+  frozen: 0,
+  chilled: 0,
+  chill: null,
 });
 
 interface Shot {
@@ -391,6 +413,7 @@ export class Battle {
     if (burrow && this.updateBurrow(plant, burrow, dt)) return;
     if (!attack) return;
     if (attack.kind === 'mine') return this.updateMine(plant, attack, dt);
+    if (attack.kind === 'freeze') return this.updateFreeze(plant, attack, dt);
     if (attack.kind === 'shot' && attack.sky) this.aimAt(plant, !!this.firstAhead(plant, true));
     if (plant.digesting > 0) {
       plant.digesting -= dt;
@@ -459,10 +482,42 @@ export class Battle {
     if (plant.windup <= 0) this.explode(plant, mine.damage);
   }
 
-  private explode(plant: PlantInBattle, damage: number) {
+  /** Espera alguém chegar, estoura e congela todos os do quadrado. */
+  private updateFreeze(plant: PlantInBattle, ice: Attack<'freeze'>, dt: number) {
     const { row, col } = plant.cell;
+    // quem ainda tem a vara vai saltar por cima, e no ar o frio não pega
+    const near = this.zombies.filter(
+      (zombie) =>
+        !zombie.flying &&
+        !zombie.jump &&
+        zombie.row === row &&
+        zombie.x >= col - BEHIND &&
+        zombie.x <= col + ice.reach,
+    );
+    if (plant.windup === null) {
+      if (plant.age < QUICK_SPROUTING || !near.some(({ hasPole }) => !hasPole)) return;
+      plant.windup = ice.windup;
+      this.events.emit('attack', { plantId: plant.id });
+      return;
+    }
+    plant.windup -= dt;
+    if (plant.windup > 0) return;
+    this.burst(plant);
+    for (const zombie of near) {
+      Object.assign(zombie, { frozen: ice.hold, chilled: ice.chill.time, chill: ice.chill });
+    }
+    this.events.emit('changed', null);
+  }
+
+  /** A planta estoura e some. */
+  private burst(plant: PlantInBattle) {
     this.plants = this.plants.filter((other) => other !== plant);
     this.events.emit('exploded', { plantId: plant.id });
+  }
+
+  private explode(plant: PlantInBattle, damage: number) {
+    const { row, col } = plant.cell;
+    this.burst(plant);
     this.zombies
       .filter(({ flying, stats }) => !flying && !stats.shield)
       .filter((zombie) => zombie.row === row && Math.abs(zombie.x - col) <= BLAST_REACH)
@@ -607,22 +662,33 @@ export class Battle {
     }
   }
 
-  private updateZombies(dt: number) {
+  /** O gelo derrete e depois o frio passa. Devolve quanto tempo passou para ele, no ritmo de agora. */
+  private thaw(zombie: ZombieInBattle, dt: number) {
+    const own = dt * paceOf(zombie);
+    if (zombie.frozen > 0) zombie.frozen = Math.max(0, zombie.frozen - dt);
+    else if (zombie.chilled > 0) zombie.chilled = Math.max(0, zombie.chilled - dt);
+    return own;
+  }
+
+  private updateZombies(seconds: number) {
     this.updateRally();
     for (const zombie of this.zombies) {
-      const { smash, bite, vault } = zombie.stats;
+      const { smash, bite, vault, rider } = zombie.stats;
+      const dt = this.thaw(zombie, seconds);
+      if (!dt) continue;
       if (zombie.flying) {
-        zombie.x -= speedOf(zombie) * dt;
+        zombie.x -= strideOf(zombie) * dt;
         continue;
       }
-      if (vault && zombie.jump) {
-        this.updateJump(zombie, vault, dt);
+      if (zombie.jump) {
+        this.updateJump(zombie, zombie.jump, dt);
         continue;
       }
       if (zombie.resting > 0) {
         zombie.resting -= dt;
         continue;
       }
+      if (rider && zombie.hasRider && this.updateThrow(zombie, rider, dt)) continue;
       if (smash) {
         this.updateSmash(zombie, smash, dt);
         continue;
@@ -631,7 +697,7 @@ export class Battle {
       const meal = this.mealOf(zombie, BITE_REACH);
       if (!meal) {
         zombie.eating = null;
-        zombie.x -= speedOf(zombie) * dt;
+        zombie.x -= strideOf(zombie) * dt;
         continue;
       }
       const { damage, every } = bite;
@@ -649,17 +715,48 @@ export class Battle {
   private startJump(zombie: ZombieInBattle, vault: Vault) {
     const plant = this.mealOf(zombie, vault.reach);
     if (!plant) return false;
-    zombie.jump = { from: zombie.x, to: plant.cell.col - VAULT_LANDING, clock: 0 };
+    const to = plant.cell.col - VAULT_LANDING;
+    zombie.jump = { from: zombie.x, to, time: vault.time, clock: 0 };
     this.events.emit('vaulting', { zombieId: zombie.id });
     return true;
   }
 
-  private updateJump(zombie: ZombieInBattle, vault: Vault, dt: number) {
-    const jump = zombie.jump!;
+  private updateJump(
+    zombie: ZombieInBattle,
+    jump: NonNullable<ZombieInBattle['jump']>,
+    dt: number,
+  ) {
     jump.clock += dt;
-    const k = Math.min(1, jump.clock / vault.time);
+    const k = Math.min(1, jump.clock / jump.time);
     zombie.x = jump.from + (jump.to - jump.from) * k;
-    if (k === 1) Object.assign(zombie, { jump: null, hasPole: false, resting: VAULT_REST });
+    if (k < 1) return;
+    const resting = zombie.hasPole ? VAULT_REST : TOSS_REST;
+    Object.assign(zombie, { jump: null, hasPole: false, resting });
+  }
+
+  /** Ferido, para e lança quem leva nas costas. Um golpe que já começou termina antes. */
+  private updateThrow(zombie: ZombieInBattle, rider: Rider, dt: number) {
+    const { id: zombieId, row, x } = zombie;
+    if (zombie.smashIn !== null) return false;
+    if (zombie.throwIn === null) {
+      if (zombie.health > zombie.stats.health * rider.below) return false;
+      zombie.throwIn = rider.windup;
+      this.events.emit('throwing', { zombieId });
+    }
+    zombie.throwIn -= dt;
+    if (zombie.throwIn > 0) return true;
+    Object.assign(zombie, { hasRider: false, throwIn: null, resting: THROW_REST });
+    const thrown = newZombie(this.newId(rider.zombie), this.setup.findZombie(rider.zombie), {
+      row,
+      x,
+    });
+    // perto da casa o voo é mais curto: ele nunca cai fora do gramado
+    const to = Math.min(x, Math.max(0, x - rider.ahead));
+    thrown.jump = { from: x, to, time: rider.flight, clock: 0 };
+    this.zombies.push(thrown);
+    this.events.emit('spawned', thrown);
+    this.events.emit('thrown', { zombieId, riderId: thrown.id });
+    return true;
   }
 
   /** Ergue, bate e descansa. Quem sai do lugar a tempo escapa do golpe. */
@@ -668,7 +765,7 @@ export class Battle {
     const target = this.mealOf(zombie, smash.reach);
     if (zombie.smashIn === null) {
       if (!target) {
-        zombie.x -= speedOf(zombie) * dt;
+        zombie.x -= strideOf(zombie) * dt;
         return;
       }
       Object.assign(zombie, { eating: target.id, smashIn: smash.windup });

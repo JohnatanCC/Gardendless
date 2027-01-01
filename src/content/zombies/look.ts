@@ -3,6 +3,7 @@ import { loadModel, loadPainting } from '@/engine/assets';
 import type { LookOf } from '@/engine/battle/BattleStage';
 import type { ZombieLook } from '@/engine/battle/ZombieRig';
 import type { ZombieBody } from '@/engine/battle/zombieBody';
+import { getZombie } from '.';
 
 /** Cabeçudo, de braços esticados e perna curta. É o corpo do zumbinho. */
 const SMALL: ZombieBody = {
@@ -90,6 +91,7 @@ const GIANT: ZombieBody = {
   lying: 0.38,
   shadow: 0.78,
   deaths: ['back'],
+  back: { seat: [-0.08, 0.5, -0.6], palm: [0.06, -0.52, 0.08] },
   hat: { position: [0, 0.2, 0.2], scale: 1 },
   halo: [0, 0.6, 0.25],
 };
@@ -155,14 +157,18 @@ async function loadLook(name: LookName): Promise<ZombieLook> {
   return { ...(await loadFiles(folder)), body };
 }
 
-/** Baixa só os corpos dos zumbis pedidos, cada um uma vez. */
+/** Baixa só os corpos dos zumbis pedidos, e os de quem eles levam nas costas, cada um uma vez. */
 export async function loadZombieLooks(zombieIds: readonly string[]): Promise<LookOf> {
-  const names = [...new Set(zombieIds.map(nameOf))];
+  const riders = zombieIds.flatMap((id) => getZombie(id).rider?.zombie ?? []);
+  const names = [...new Set([...zombieIds, ...riders].map(nameOf))];
   const looks = await Promise.all(names.map(loadLook));
   const byName = new Map(names.map((name, i) => [name, looks[i]]));
-  return (zombieId) => {
+  const lookOf: LookOf = (zombieId) => {
     const look = byName.get(nameOf(zombieId));
     if (!look) throw new Error(`O corpo do zumbi "${zombieId}" não foi carregado.`);
-    return look;
+    const { rider } = getZombie(zombieId);
+    if (!rider) return look;
+    return { ...look, rider: { stats: getZombie(rider.zombie), look: lookOf(rider.zombie) } };
   };
+  return lookOf;
 }

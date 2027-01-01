@@ -125,6 +125,10 @@ describe('as dez fases', () => {
     for (const { hand } of GAMES.slice(7)) expect(hand.some(passesDoor)).toBe(true);
   });
 
+  it('o gigante leva um zumbinho e o lança quatro quadrados à frente, com metade da vida', () => {
+    expect(getZombie('gigante').rider).toMatchObject({ zombie: 'zumbinho', below: 0.5, ahead: 4 });
+  });
+
   it('o zumbinho tem metade da vida do padrão', () => {
     expect(getZombie('zumbinho').health).toBe(getZombie('zumbi-basico').health / 2);
   });
@@ -301,4 +305,12 @@ describe.each(GAMES)('fase $level.name', ({ level, hand }) => {
       expect(status).toBe('won');
     },
   );
+});
+
+describe('Alfaceberg', () => {
+  it('custa 25, congela por 6 segundos e deixa 50% mais lento por 10', () => {
+    const { cost, attack } = PLANTS.find(({ id }) => id === 'alfaceberg')!.battle;
+    expect(cost).toBe(25);
+    expect(attack).toMatchObject({ kind: 'freeze', hold: 6, chill: { pace: 0.5, time: 10 } });
+  });
 });

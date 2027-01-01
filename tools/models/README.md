@@ -55,6 +55,10 @@ flor continuam sendo forma. Os olhos ficavam no fundo de um vão: `corrigir.py` 
 o que se via lá dentro e dá ao rosto um retalho só na textura. `ossos.py` engrossa o tronco (`forma`), porque o
 original era magro perto das outras plantas.
 
+`bash tools/models/alfaceberg/refazer.sh <original.glb>` faz o Alfaceberg (`Cute_Blue_Cat_Mascot_Logo`). O modelo veio
+sem olhos e de costas: `corrigir.py` o vira para a frente, alisa a bola só onde ficam os olhos e os pinta no lugar do
+desenho de referência. O brilho branco não é pintado, porque o jogo desenha um que segue o olhar. A forma é a do original.
+
 A Dispara-ervilha-solar e a Emaranhapulta também têm `refazer.sh`, sem argumento: ele parte da versão cheia guardada no
 primeiro commit. Na Solar, `alisar.mjs` achata antes o sulco em volta dos olhos.
 
@@ -70,7 +74,8 @@ receita dela só refaz o modelo.
 `bash tools/models/zumbi/refazer.sh <original.glb>` faz o zumbinho (`Happy_Zombie_Character`, em `public/battle/small`) e
 `bash tools/models/gigante/refazer.sh <original.glb>` faz o gigante (`Zombie_Engineer_with_Toolbelt`). O original é uma
 malha só: `preparar.py` separa as peças, fecha os cortes com carne e osso e distribui os ossos, sem mudar forma nem
-pintura. Do zumbinho soltam-se a cabeça e o antebraço esquerdo; do gigante, só o tronco se separa das pernas. O que os
+pintura. Do zumbinho soltam-se a cabeça e o antebraço esquerdo; do gigante, só o tronco se separa das pernas e da ponta
+da corda, que vinha fundida nele. Nas costas, o colete cobre a tinta clara que escorria do ombro. O que os
 dois têm em comum está em `zumbi/corpo.py`. São 9 mil e 14 mil triângulos, e `zumbi/niveis.mjs` cria o contorno, com 3 mil.
 Nos zumbis o `repintar.mjs` leva `soltas=sim`, para não colar no corpo as peças que caem.
 

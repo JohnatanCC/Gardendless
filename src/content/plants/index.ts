@@ -1,4 +1,5 @@
 import type { ActorFactory, PlantSpecies } from '@/engine/actors/species';
+import { alfaceberg } from './alfaceberg';
 import { batataMina } from './batata-mina';
 import { cacto } from './cacto';
 import { carnivora } from './carnivora';
@@ -22,6 +23,7 @@ export const PLANTS: readonly PlantSpecies[] = [
   batataMina,
   duplaervilha,
   cacto,
+  alfaceberg,
 ];
 
 export const findSpecies = (id: string) => PLANTS.find((species) => species.id === id);

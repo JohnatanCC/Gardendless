@@ -1,7 +1,15 @@
-import { Group, MathUtils, Mesh, MeshBasicMaterial, Vector3, type MeshToonMaterial } from 'three';
+import {
+  Color,
+  Group,
+  MathUtils,
+  Mesh,
+  MeshBasicMaterial,
+  Vector3,
+  type MeshToonMaterial,
+} from 'three';
 import { damp, keyframes, smoothstep, TAU } from '@/core/math';
 import { dice } from '@/core/random';
-import { speedOf } from '@/domain/battle/Battle';
+import { paceOf, strideOf } from '@/domain/battle/Battle';
 import type { DeathCause, HatKind, ZombieInBattle } from '@/domain/battle/types';
 import { cellCenter } from '@/domain/grid';
 import type { Frame } from '../frame';
@@ -12,7 +20,10 @@ import { deathBy, type Death } from './deaths';
 import { LoosePart } from './LoosePart';
 import { HAT_PAINT, HAT_SHARDS, HAT_TILT, hatShape } from './hats';
 import { createDoor } from './screenDoor';
+import { FROST, IceBlock, shatterIce } from './IceBlock';
 import { createFlag, FLAG_CENTER } from './rallyFlag';
+import { BackRider } from './BackRider';
+import { addThrow, poseThrown } from './riderPose';
 import { addSmash } from './smashPose';
 import { poseVault, RELEASE } from './vaultPose';
 import type { ZombieBody } from './zombieBody';
@@ -40,6 +51,10 @@ const DOOR_TURN = MathUtils.degToRad(24);
 const DOOR_TILT = -0.07;
 /** Quanto se ergue o braço de quem carrega a bandeira ou a porta, em radianos. */
 const CARRY = { arm: 0.75, hand: 0.55 };
+/** A cor dele inteiro congelado e quanto dela fica enquanto está só lento. */
+const ICY = new Color('#62c4ee');
+const WARM = new Color('#ffffff');
+const CHILLED = 0.5;
 const RAGE = new MeshBasicMaterial({ color: '#ff3b2e' });
 /** Segundos que ele leva para cair do balão e para se recompor. */
 const DROP_TIME = 0.32;
@@ -85,6 +100,11 @@ export class ZombieActor {
   private hasArm = true;
   /** Segundos desde que começou a erguer o tronco. */
   private smashing: number | null = null;
+  /** Quem ele leva nas costas, e os segundos desde que parou para lançá-lo. */
+  private rider: BackRider | null = null;
+  private throwing: number | null = null;
+  /** De onde foi lançado, a partir dos próprios pés, enquanto está no ar. */
+  private thrownFrom: Vector3 | null = null;
   /** Segundos desde que o balão estourou. */
   private falling: number | null = null;
   /** A vara ainda está na mão. */
@@ -95,6 +115,10 @@ export class ZombieActor {
   private upright = 0;
   /** 1 = fortalecido por uma bandeira. */
   private boost = 0;
+  /** 1 = congelado, com a cor do gelo. */
+  private cold = 0;
+  /** O gelo que prende os pés, até quebrar. */
+  private ice: IceBlock | null = null;
   /** A bandeira na mão de quem fortalece os outros. */
   private flag: Group | null = null;
   /** A porta que ele empurra na frente e o tremor de cada tiro que ela segura. */
@@ -103,6 +127,7 @@ export class ZombieActor {
   /** O que ele usa na cabeça, enquanto não quebra. */
   private hat: Group | null = null;
   private nextSpark = 0;
+  private nextFlake = 0;
   private nextGroan = dice.range(1, 6);
   private mouth: (() => Vector3) | null = null;
 
@@ -121,6 +146,9 @@ export class ZombieActor {
     if (zombie.stats.rally) this.flag = this.holdFlag();
     if (zombie.stats.shield) this.door = this.holdDoor();
     if (zombie.stats.hat) this.hat = this.wearHat(zombie.stats.hat.kind);
+    if (zombie.hasRider && look.rider && look.body.back) {
+      this.rider = new BackRider(look.rider.look, this.rig.bones.torso, look.body.back.seat);
+    }
     this.z = cellCenter(world.map.grid, { col: 0, row: zombie.row }).z;
     this.root.add(this.rig.root);
     this.root.rotation.set(-world.lean.angle, this.body.yaw, 0);
@@ -143,6 +171,29 @@ export class ZombieActor {
   /** Começa a erguer o que carrega para esmagar uma planta. */
   smash() {
     this.smashing = 0;
+  }
+
+  /** Para e pega quem leva nas costas. */
+  throwRider() {
+    this.throwing = 0;
+    this.world.sound('groan', this.root.position);
+  }
+
+  /** Solta quem levava nas costas. Devolve de onde ele saiu, no mundo. */
+  letGo() {
+    const at = new Vector3();
+    this.rider?.root.getWorldPosition(at);
+    this.rider?.dispose();
+    this.rider = null;
+    this.world.sound('vault', this.root.position);
+    return at;
+  }
+
+  /** Sai voando de um ponto do mundo. Aonde e quando ele cai, as regras dizem. */
+  flyFrom(at: Vector3) {
+    this.root.updateWorldMatrix(true, false);
+    this.thrownFrom = this.root.worldToLocal(at.clone());
+    this.updateThrown(0);
   }
 
   /** Finca a vara no chão e salta. */
@@ -207,12 +258,14 @@ export class ZombieActor {
   fall(cause: DeathCause = 'hit') {
     const death = deathBy(cause, dice, this.body.deaths);
     this.state = 'dying';
+    this.breakIce();
     this.death = death;
     this.clock = 0;
     this.flash = 1;
     if (this.hasPole) this.dropPole();
     if (this.flag) this.dropFlag(this.flag);
     if (this.door) this.dropDoor(this.door);
+    if (this.rider && (death === 'back' || death === 'soul')) this.dropRider(this.rider);
     this.fellAt = this.root.position.x;
     if (death === 'soul') this.releaseSoul();
     else if (death === 'ash') this.char();
@@ -222,17 +275,21 @@ export class ZombieActor {
   /** Some para dentro da boca de quem o engoliu. */
   gulp(mouth: () => Vector3) {
     this.state = 'gulped';
+    this.breakIce();
     this.clock = 0;
     this.mouth = mouth;
   }
 
   /** Avança a animação. Devolve `false` quando já pode sair de cena. */
-  update({ dt }: Frame) {
+  update({ dt: seconds }: Frame) {
+    // congelado, ele para no meio do movimento; com frio, faz tudo devagar
+    const dt = this.state === 'alive' ? seconds * paceOf(this.zombie) : seconds;
     this.clock += dt;
-    this.flash = damp(this.flash, 0, 9, dt);
-    this.recoil = damp(this.recoil, 0, 8, dt);
-    this.updateBoost(dt);
-    this.loose.forEach((part) => part.update(dt));
+    this.flash = damp(this.flash, 0, 9, seconds);
+    this.recoil = this.ice ? 0 : damp(this.recoil, 0, 8, seconds);
+    this.updateBoost(seconds);
+    this.updateCold(seconds);
+    this.loose.forEach((part) => part.update(seconds));
     if (this.state === 'gulped') return this.updateGulp();
     const shadow = this.body.shadow * this.size;
     const x = this.root.position.x + this.toppled * shadow;
@@ -240,6 +297,7 @@ export class ZombieActor {
     if (this.state === 'dying') return this.updateDeath(dt);
     this.follow();
     if (this.zombie.flying) this.updateFlight(dt);
+    else if (this.thrownFrom) this.updateThrown(dt);
     else this.updateWalk(dt);
     if (this.body.pole) this.updateVault(dt);
     if (this.falling !== null) this.updateFall(dt, this.falling);
@@ -252,6 +310,7 @@ export class ZombieActor {
     this.loose.forEach((part) => part.dispose());
     this.field.removeFromParent();
     this.soul?.dispose();
+    this.rider?.dispose();
     this.rig.dispose();
     this.material.dispose();
   }
@@ -263,7 +322,7 @@ export class ZombieActor {
 
   /** Velocidade do passo, para o pé não escorregar no gramado. */
   private get pace() {
-    const speed = speedOf(this.zombie);
+    const speed = strideOf(this.zombie);
     const { leg, stride } = this.body;
     const hurry = this.hasPole ? RUN : 1;
     return (
@@ -276,9 +335,9 @@ export class ZombieActor {
     const { leg, stride } = body;
     const recoil = this.recoil * body.recoil;
     const { bones } = rig;
-    const { eating: meal, stats, resting } = this.zombie;
+    const { eating: meal, stats, resting, throwIn } = this.zombie;
     const eating = !!stats.bite && meal !== null;
-    const standing = !!stats.smash && (meal !== null || resting > 0);
+    const standing = !!stats.smash && (meal !== null || resting > 0 || throwIn !== null);
     const playing = this.world.battle?.rules.status === 'playing';
     this.hunger = damp(this.hunger, eating ? 1 : 0, 7, dt);
     this.still = damp(this.still, standing ? 1 : 0, 7, dt);
@@ -342,9 +401,38 @@ export class ZombieActor {
       late * 0.07,
     );
     const { smash } = stats;
-    if (this.smashing === null || !smash) return;
-    this.smashing += dt;
-    if (!addSmash(rig, this.smashing, smash.windup, smash.rest)) this.smashing = null;
+    if (this.smashing !== null && smash) {
+      this.smashing += dt;
+      if (!addSmash(rig, this.smashing, smash.windup, smash.rest)) this.smashing = null;
+    }
+    this.updateRider(dt);
+  }
+
+  private updateRider(dt: number) {
+    const { rider: rules } = this.zombie.stats;
+    const { back } = this.body;
+    if (!rules || !back) return;
+    if (this.throwing !== null) {
+      this.throwing += dt;
+      if (!addThrow(this.rig, this.throwing, rules.windup)) this.throwing = null;
+    }
+    const { rightHand } = this.rig.bones;
+    const palm = new Vector3(...back.palm);
+    this.rider?.update(dt, rightHand, palm, this.throwing, rules.windup);
+    this.rider?.material.emissive.copy(this.material.emissive);
+  }
+
+  /** Voa do gigante até o chão e, quando chega, amassa e se ajeita como quem cai do balão. */
+  private updateThrown(dt: number) {
+    const { jump } = this.zombie;
+    if (!this.thrownFrom) return;
+    if (jump) {
+      poseThrown(this.rig, Math.min(1, jump.clock / jump.time), this.thrownFrom, this.clock);
+      return;
+    }
+    this.thrownFrom = null;
+    this.falling = DROP_TIME - 1e-3;
+    this.updateWalk(dt);
   }
 
   /** Pendurado pela corda: o corpo balança como um pêndulo, com as pernas e os braços soltos. */
@@ -432,7 +520,7 @@ export class ZombieActor {
     if (this.hasPole) this.run();
     bones.rightHand.rotation.x += 1.15 * this.relaxed * (1 - 0.5 * this.hunger);
     if (!jump || !stats.vault || !body.pole) return;
-    const k = Math.min(1, jump.clock / stats.vault.time);
+    const k = Math.min(1, jump.clock / jump.time);
     const travelled = (jump.from - zombie.x) * this.world.map.grid.tile;
     poseVault(rig, k, body.pole, body.kneel, travelled, this.hasPole);
     if (this.hasPole && k >= RELEASE) this.dropPole();
@@ -444,22 +532,58 @@ export class ZombieActor {
     this.boost = damp(this.boost, boost && this.state === 'alive' ? 1 : 0, 6, dt);
     const pulse = this.boost * (0.17 + 0.07 * Math.sin(this.clock * 6));
     const flash = this.flash * 0.4;
-    this.material.emissive.setRGB(flash + pulse, flash, flash);
+    const { cold } = this;
+    this.material.emissive.setRGB(flash + pulse, flash + 0.07 * cold, flash + 0.13 * cold);
     if (!boost || this.state !== 'alive' || this.world.calm) return;
     this.nextSpark -= dt;
     if (this.nextSpark > 0 || x > this.world.map.grid.cols) return;
     this.nextSpark = dice.range(0.14, 0.26);
+    this.emit(RAGE, dice.range(0.1, 0.7), dice.range(0.7, 1.2));
+  }
+
+  /** O gelo nos pés, a cor de frio e, depois que ele quebra, flocos caindo enquanto está lento. */
+  private updateCold(dt: number) {
+    const { frozen, chilled, x } = this.zombie;
+    const alive = this.state === 'alive';
+    if (alive && frozen > 0) {
+      if (!this.ice) this.root.add((this.ice = new IceBlock(this.body.shadow)).object);
+      this.ice.update(dt, frozen);
+    } else this.breakIce();
+    const goal = !alive ? 0 : frozen > 0 ? 1 : chilled > 0 ? CHILLED : 0;
+    this.cold = damp(this.cold, goal, goal === 1 ? 16 : 4, dt);
+    if (this.state !== 'dying' || this.death !== 'ash') {
+      this.material.color.lerpColors(WARM, ICY, this.cold);
+      this.rider?.material.color.copy(this.material.color);
+    }
+    if (!alive || frozen > 0 || chilled <= 0 || this.world.calm) return;
+    this.nextFlake -= dt;
+    if (this.nextFlake > 0 || x > this.world.map.grid.cols) return;
+    this.nextFlake = dice.range(0.16, 0.32);
+    this.emit(FROST, dice.range(0.5, 1.2), dice.range(-0.7, -0.4));
+  }
+
+  private breakIce() {
+    if (!this.ice) return;
+    this.ice.object.removeFromParent();
+    this.ice = null;
+    shatterIce(this.world, this.root.position, this.body.shadow * this.size);
+    this.world.sound('crack', this.root.position);
+  }
+
+  /** Um pontinho de luz em volta do corpo, que sobe ou desce. */
+  private emit(material: MeshBasicMaterial, height: number, rise: number) {
     const { shadow } = this.body;
     const position = this.root.position.clone();
     position.x += dice.range(-1.1, 1.1) * shadow;
-    position.y += dice.range(0.1, 0.7);
+    position.y += height;
     position.z += shadow;
+    const velocity = new Vector3(0, rise, 0);
     this.world.particles.spark({
       position,
-      velocity: new Vector3(0, dice.range(0.7, 1.2), 0),
+      velocity,
       life: 0.6,
       size: dice.range(0.03, 0.05),
-      material: RAGE,
+      material,
     });
   }
 
@@ -501,6 +625,19 @@ export class ZombieActor {
         spin: new Vector3(-2.4, 0, 0.5),
         rest: 0.12,
         life: 2,
+      }),
+    );
+  }
+
+  /** Quem estava nas costas cai para o lado e some com ele. */
+  private dropRider(rider: BackRider) {
+    this.loose.push(
+      new LoosePart(rider.root, this.placeField(), {
+        center: new Vector3(0, 0.5, 0),
+        velocity: new Vector3(0.9, 2.2, 0.5),
+        spin: new Vector3(-2, 0, -5),
+        rest: 0.2,
+        life: 1.9,
       }),
     );
   }
@@ -556,6 +693,7 @@ export class ZombieActor {
     this.flash = 0;
     if (this.hat) this.breakHat(this.hat);
     this.material.color.set(CHARRED);
+    this.rider?.material.color.set(CHARRED);
   }
 
   /** Treme um instante e desmancha de cima para baixo. */

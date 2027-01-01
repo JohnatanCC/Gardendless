@@ -117,11 +117,18 @@ desenhada em `engine/battle/rallyFlag.ts`. Quem leva porta preenche `shield` nas
 desenhada em `engine/battle/screenDoor.ts`: só `pierce` e `lob` passam por ela. Chapéus
 ficam em `engine/battle/hats.ts`. Quem voa preenche `balloon` nas regras e `flight` no corpo, e o modelo tem o osso
 `balao`; só tiros com `sky` o alcançam. Quem salta preenche `vault` e `pole`, com o osso `vara` (`vaultPose.ts`).
+Quem leva outro zumbi nas costas preenche `rider` nas regras e `back` no corpo (`BackRider.ts` e `riderPose.ts`). O
+corpo de quem ele leva é baixado junto.
 
 Com `slots`, a fase espera `battle.begin(plantas)` antes de andar. Enquanto isso, a câmera usa `lineup` e
 `engine/battle/ZombieLineup.ts` mostra os zumbis na calçada; quantos de cada tipo sai de `domain/battle/lineup.ts`.
 `world.clearing` diz o quanto a névoa recuou, e só sai de zero nessa hora. Com `conveyor`, as plantas chegam por
 `battle.belt`, de graça.
+
+O frio vem do ataque `freeze` de uma planta: `hold` é quanto dura o gelo e `chill`, o ritmo e o tempo da lentidão que
+vem depois. Cada zumbi guarda `frozen` e `chilled`, e `paceOf` diz o ritmo dele agora. As regras e a animação usam
+o tempo multiplicado por esse ritmo, então um golpe novo já fica lento sozinho: dentro dele, use `strideOf` e nunca
+`speedOf`, que já conta o frio. Os cristais nos pés estão em `engine/battle/IceBlock.ts`.
 
 ### Nova música
 

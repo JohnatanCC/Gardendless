@@ -1,6 +1,7 @@
 import { Group } from 'three';
 import { cellCenter } from '@/domain/grid';
 import type { PlantActor } from '../actors/PlantActor';
+import { shatterIce } from '../battle/IceBlock';
 import type { Frame } from '../frame';
 import type { GardenWorld } from '../world/GardenWorld';
 import { CardboardZombie } from './CardboardZombie';
@@ -9,6 +10,8 @@ import { Turntable } from './Turntable';
 const SPOT = { col: 0, row: 0 };
 /** Distância do alvo para quem ataca de longe e para quem só alcança o vizinho. */
 const TARGET = { far: 2.45, near: 1.12 };
+/** Aqui o gelo dura menos que na batalha, para a pessoa não ficar esperando. */
+const FROZEN_TIME = 2.2;
 /** O zumbi de papelão cutuca a Noz tantas vezes. O número é a vida que sobra. */
 const SHOVES = [0.66, 0.33, 0.05];
 
@@ -61,6 +64,12 @@ export class PlantShow {
       this.after(0.75 + attack.windup, () => this.target.hit(true));
       this.after(2.1, () => this.target.roll());
       this.busy(2.9);
+    } else if (attack?.kind === 'freeze') {
+      this.target.roll(this.spotX + TARGET.near);
+      this.after(0.75, () => actor.perform('attack'));
+      this.after(0.75 + attack.windup, () => this.target.freeze(FROZEN_TIME));
+      this.after(1.1 + attack.windup + FROZEN_TIME, () => this.target.roll());
+      this.busy(2 + attack.windup + FROZEN_TIME);
     } else if (!attack && !sun) this.shove(actor);
     else {
       actor.perform('attack');
@@ -100,8 +109,11 @@ export class PlantShow {
   update({ dt }: Frame) {
     this.clock += dt;
     this.turntable.update(dt);
-    this.target.update(dt);
     const { x, z } = this.target.root.position;
+    if (this.target.update(dt)) {
+      shatterIce(this.world, this.target.root.position, 0.42);
+      this.world.sound('crack', this.target.root.position);
+    }
     this.world.shadows.cast(x, z, 0.4);
   }
 

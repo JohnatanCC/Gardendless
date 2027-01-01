@@ -65,6 +65,11 @@ export class BattleStage {
       events.on('blocked', ({ zombieId }) => this.zombies.get(zombieId)?.block()),
       events.on('popped', ({ zombieId }) => this.zombies.get(zombieId)?.pop()),
       events.on('vaulting', ({ zombieId }) => this.zombies.get(zombieId)?.vault()),
+      events.on('throwing', ({ zombieId }) => this.zombies.get(zombieId)?.throwRider()),
+      events.on('thrown', ({ zombieId, riderId }) => {
+        const from = this.zombies.get(zombieId)?.letGo();
+        if (from) this.zombies.get(riderId)?.flyFrom(from);
+      }),
       events.on('zombieHurt', ({ zombieId }) => this.zombies.get(zombieId)?.hurt()),
       events.on('zombieDied', ({ zombieId, cause }) => {
         const zombie = this.dismiss(zombieId);

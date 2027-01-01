@@ -24,7 +24,10 @@ jardim continua: é para onde vão as plantas conquistadas.
   força das da Dispara-ervilha **(preço é sugestão)**. O Cacto (175 de sol, recarga de 7,5 segundos) atira um
   espinho que atravessa até 3 zumbis, com 20, 19 e 18 de dano. Quando um zumbi chega ao quadrado, ele entra na
   terra: ninguém o morde, e quem está em cima perde 15 por segundo **(preço, recarga e entrar sozinho são
-  sugestão)**.
+  sugestão)**. O Alfaceberg (25 de sol) espera um zumbi chegar e estoura: congela por 6 segundos todos os do quadrado,
+  e depois eles andam, mordem, batem e arremessam na metade da velocidade por 10 segundos. Ele não fere e some, como a
+  Batata-mina. O frio não pega quem voa nem quem está saltando, e a porta não protege; a recarga é de 20 segundos e um
+  segundo gelo recomeça a contagem **(sugestão)**. Ainda não está na esteira da fase 10.
 
 **Já dá para jogar:** o capítulo 1 inteiro, com 10 fases. O zumbi-básico é sempre o mais comum.
 
@@ -35,7 +38,7 @@ jardim continua: é para onde vão as plantas conquistadas.
 | Zumbinho        | 100  | 2             | Menor e com metade da vida                                                      |
 | Zumbi de vaso   | 520  | 3             | O vaso aguenta 320                                                              |
 | Zumbi do balão  | 200  | 4             | Voa por cima de tudo; só o Cacto estoura o balão, e aí ele cai e segue a pé     |
-| Gigante         | 1800 | 5             | Esmaga a planta de um golpe                                                     |
+| Gigante         | 1800 | 5             | Esmaga a planta de um golpe e, com metade da vida, lança um zumbinho            |
 | Zumbi saltador  | 340  | 6             | Corre com a vara, salta a primeira planta e segue a pé. No ar, só a mina o pega |
 | Cabeça de balde | 900  | 7             | O balde aguenta 700                                                             |
 | Zumbi-porta     | 200  | 8             | A porta segura ervilhas e bolas de sol; só tiro perfurante e arremesso o ferem  |
@@ -43,6 +46,10 @@ jardim continua: é para onde vão as plantas conquistadas.
 Perto do zumbi-bandeira, os outros andam 15% mais rápido, mordem 25% mais forte e ganham 20% de vida, uma vez só. Ele
 mesmo não se fortalece, e dois juntos não somam. Sem ele por perto, a velocidade e a mordida voltam ao normal **(os 25%
 e os 20% são sugestão)**.
+
+O gigante leva um zumbinho nas costas. Com metade da vida, ele para, pega o zumbinho e o lança 4 quadrados à
+frente, sem passar da primeira coluna. No ar, os tiros não o alcançam. Se o gigante cai antes, o zumbinho vai junto
+**(sugestão)**.
 
 A porta nunca quebra. Ferem o zumbi-porta o Cacto (também enterrado), o Repolho-pulta e a Emaranhapulta, além do
 cortador de grama. A Carnívora não o engole e a Batata-mina não o pega **(sugestão)**.
@@ -107,6 +114,8 @@ outras.
 - **Cacto:** rabugento, enche a bochecha, fecha os olhos e cospe o espinho. Enterrado, fica só com o topo da
   cabeça de fora e os espinhos em volta se agitam a cada golpe. Também não entra na água. Quando um
   balão chega à fileira, ele se estica e atira no alto.
+- **Alfaceberg:** encolhido de frio, com um arrepio de vez em quando. Bate o queixo, estoura em lascas de gelo e, no
+  jardim, brota de novo. Também não entra na água: viraria gelo picado.
 - Olhos vivos: piscam, seguem o mouse e mudam de expressão.
 - **Carnívora:** dá o bote, mastiga e engole.
 - Uma interação: a ervilha curiosa cutuca o que a catapulta segura, que leva susto e fica brava.

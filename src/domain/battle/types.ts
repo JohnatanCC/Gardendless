@@ -40,7 +40,18 @@ export type PlantAttack =
    * Fica `arming` segundos enterrada, sem defesa. Depois, o primeiro zumbi que chega a `reach` faz a mina
    * explodir: acerta todos os do quadrado e some junto.
    */
-  | { kind: 'mine'; arming: number; windup: number; reach: number; damage: number };
+  | { kind: 'mine'; arming: number; windup: number; reach: number; damage: number }
+  /**
+   * O primeiro zumbi que chega a `reach` a faz estourar e sumir. Não fere: todos os do quadrado ficam
+   * `hold` segundos congelados e, quando o gelo quebra, gelados.
+   */
+  | { kind: 'freeze'; windup: number; reach: number; hold: number; chill: Chill };
+
+/** Por `time` segundos, tudo o que o zumbi faz corre em `pace` do ritmo normal: 0,5 é a metade. */
+export interface Chill {
+  pace: number;
+  time: number;
+}
 
 /**
  * Entra na terra quando um zumbi chega a `reach`. Lá embaixo ninguém a morde, ela para de atacar de longe
@@ -87,6 +98,19 @@ export interface Rally {
   health: number;
 }
 
+/**
+ * Leva outro zumbi nas costas. Quando a vida cai à fração `below`, para, leva `windup` segundos para pegá-lo e o
+ * lança `ahead` quadrados à frente, sem passar da primeira coluna. O voo dura `flight` segundos.
+ */
+export interface Rider {
+  /** Id do zumbi que ele leva. */
+  zombie: string;
+  below: number;
+  ahead: number;
+  windup: number;
+  flight: number;
+}
+
 interface ZombieBasics {
   id: string;
   name: string;
@@ -102,6 +126,8 @@ interface ZombieBasics {
   balloon?: { speed: number };
   /** Salta uma planta, larga a vara e segue a pé. No ar, só uma explosão o alcança. */
   vault?: Vault;
+  /** Leva outro nas costas e o lança quando está ferido. */
+  rider?: Rider;
   /** Carrega uma bandeira que fortalece quem está em volta. */
   rally?: Rally;
   /**
@@ -203,8 +229,12 @@ export interface ZombieInBattle {
   toughened: boolean;
   /** Ainda corre com a vara na mão. */
   hasPole: boolean;
-  /** Salto em andamento: de onde, até onde e quantos segundos já passaram. */
-  jump: { from: number; to: number; clock: number } | null;
+  /** No ar, saltando ou lançado: de onde, até onde, em quantos segundos e quantos já passaram. */
+  jump: { from: number; to: number; time: number; clock: number } | null;
+  /** Ainda leva outro nas costas. */
+  hasRider: boolean;
+  /** Segundos até lançar quem leva nas costas, depois que começa a pegá-lo. */
+  throwIn: number | null;
   /** Id da planta que ele está comendo ou vai esmagar. */
   eating: string | null;
   biteIn: number;
@@ -212,6 +242,12 @@ export interface ZombieInBattle {
   smashIn: number | null;
   /** Segundos que faltam para se mexer de novo, depois do golpe ou da queda. */
   resting: number;
+  /** Segundos que faltam para o gelo quebrar. */
+  frozen: number;
+  /** Segundos que faltam para voltar ao ritmo normal. Só contam depois que o gelo quebra. */
+  chilled: number;
+  /** O frio que o deixa lento. */
+  chill: Chill | null;
 }
 
 /** O cortador de grama de uma fileira: a última defesa, que só funciona uma vez. */
@@ -241,6 +277,7 @@ export interface BattleEvents {
   digested: { plantId: string };
   /** A mina saiu da terra e já pode explodir. */
   armed: { plantId: string };
+  /** Ela se gastou de uma vez: a mina explodiu ou o gelo estourou. */
   exploded: { plantId: string };
   burrowed: { plantId: string };
   surfaced: { plantId: string };
@@ -257,6 +294,10 @@ export interface BattleEvents {
   popped: { zombieId: string };
   /** Fincou a vara e saiu do chão. */
   vaulting: { zombieId: string };
+  /** Parou para pegar quem leva nas costas. */
+  throwing: { zombieId: string };
+  /** Lançou: `riderId` é o zumbi novo, que acabou de sair pelo ar. */
+  thrown: { zombieId: string; riderId: string };
   zombieHurt: { zombieId: string };
   zombieDied: { zombieId: string; cause: DeathCause };
   mowerStarted: Mower;

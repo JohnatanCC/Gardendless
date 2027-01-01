@@ -86,6 +86,13 @@ export const PLANT_PAGES: Record<string, PlantPageText> = {
     tip: 'A única que alcança o zumbi do balão, e o espinho atravessa a porta.',
     lines: ['Eu avisei que espeta.', 'Carinho com luva, por favor.', 'Balão? Onde?!'],
   },
+  alfaceberg: {
+    nickname: 'Fria por fora, mais fria por dentro',
+    story:
+      'Foi esquecida no fundo da geladeira e gostou. Hoje acha a primavera um exagero e anda com a própria neve.',
+    tip: 'Plante bem no quadrado dos zumbis. Parados e depois lentos, eles levam muito mais tiros.',
+    lines: ['Brrr… que calor!', 'Fecha a porta da geladeira!', 'Calma. Esfria a cabeça.'],
+  },
 };
 
 export const ZOMBIE_PAGES: Record<string, AlmanacPageText> = {
@@ -139,7 +146,7 @@ export const ZOMBIE_PAGES: Record<string, AlmanacPageText> = {
     nickname: 'O chão avisa quando ele vem',
     story:
       'Usa um tronco de árvore para tudo: bater, coçar as costas e abrir potes. Os potes não costumam sobreviver.',
-    tip: 'Esmaga qualquer planta em um golpe. Batatas-mina e muito dano, desde longe.',
+    tip: 'Esmaga qualquer planta em um golpe. Com metade da vida, lança o zumbinho das costas: deixe uma defesa perto da casa.',
   },
 };
 

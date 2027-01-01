@@ -71,6 +71,7 @@ export const ZOMBIES: readonly ZombieStats[] = [
     speed: 0.12,
     tooBig: true,
     smash: { reach: 0.75, windup: 1.3, rest: 1.4 },
+    rider: { zombie: 'zumbinho', below: 0.5, ahead: 4, windup: 1.1, flight: 1.15 },
   },
 ];
 

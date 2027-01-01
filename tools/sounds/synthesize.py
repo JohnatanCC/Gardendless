@@ -455,6 +455,39 @@ def m_pla(s): # brota: terra, pedras se ajeitando e um "ip!"
     r=np.random.default_rng(s);D=1.1;y=terra(r,D,.17,1.)
     for t0 in(.36,.45,.57):poe(y,n_toc(r.uniform(260,360),.03),t0,.3)
     poe(y,p_voz(r,440,.2,1.4,1.1),.62,.65);return fecha(y,.7,.05)
+# ---------- alfaceberg: gelo que tilinta baixinho e voz miúda de quem está com frio
+def al_cris(r,y,t0,f,d,g): # uma pedrinha de gelo: sino curto e abafado
+    poe(y,lp(sino(f*r.uniform(.985,1.015),d,.22),3000),t0,g)
+def al_lasc(r,y,t0,n,d,g): # lascas: estalinhos secos espalhados
+    for _ in range(n):
+        c=T(.03);poe(y,bp(r.normal(size=len(c)),900,3200)*env(c,.0008,r.uniform(.003,.008)),t0+d*r.random()**1.5,r.uniform(.3,1)*g)
+def al_tre(s): # antes de estourar: "brrr" com o queixo batendo
+    r=np.random.default_rng(s);D=.42;y=np.zeros(int(D*SR));v=p_voz(r,330,.32,1.5,.8);t=T(D)[:len(v)];poe(y,v*(.55+.45*np.sin(TAU*24*t)),.0,.8)
+    for i in range(7):al_cris(r,y,.02+i*.042,1150+70*i,.014,.22)
+    return fecha(y,.62,.05)
+def al_con(s): # congela: sopro frio que se espalha, estalo fofo e cristais se formando
+    r=np.random.default_rng(s);D=1.25;t=T(D);y=np.zeros(len(t));n=r.normal(size=len(t));y+=.9*glide(70+150*np.exp(-t/.035))*env(t,.002,.10)
+    y+=1.1*svf(n,interp(t,[0,.06,.35,1.25],[900,2300,1100,500],True),1.3)*np.interp(t,[0,.015,.08,.35,.8,1.25],[0,.9,.6,.28,.06,0]);al_lasc(r,y,.03,18,.45,.5)
+    for i,f in enumerate((784,988,1175,1568,1319,1760)):al_cris(r,y,.07+.065*i,f,.085,.30-.02*i)
+    return fecha(y,.72,.12)
+def al_fel(s): # feliz: "hi-hi-hi!" com três pedrinhas tilintando
+    r=np.random.default_rng(s);D=1.35;y=np.zeros(int(D*SR))
+    for t0,f,d,so,c in((.12,392,.15,1.12,784),(.48,440,.15,1.12,988),(.82,523,.32,1.2,1175)):poe(y,p_voz(r,f,d,so,1.05),t0,.75);al_cris(r,y,t0+.02,c,.07,.3)
+    return fecha(y,.66,.06)
+def al_dan(s): # dano: gelo lascando e "ui"
+    r=np.random.default_rng(s);D=.52;y=np.zeros(int(D*SR));poe(y,n_toc(r.uniform(300,340),.03),0,.7);al_lasc(r,y,0,9,.12,.6);al_cris(r,y,.01,1047,.04,.3);poe(y,p_voz(r,430,.24,.62),.05,.75);return fecha(y,.66,.05)
+def al_rec(s): # recusa a água: "brr-hum"
+    r=np.random.default_rng(s);D=.66;y=np.zeros(int(D*SR));v=p_voz(r,392,.2,.95,.8);poe(y,v*(.6+.4*np.sin(TAU*25*T(.2)[:len(v)])),.02,.75);poe(y,p_voz(r,311,.27,.84,.8),.27,.8);return fecha(y,.66,.05)
+def al_pla(s): # brota: neve amassada, terra e um cristal
+    r=np.random.default_rng(s);D=1.15;y=terra(r,D,.17,.9);al_lasc(r,y,.18,16,.3,.4)
+    for t0,f in((.60,784),(.70,1175)):al_cris(r,y,t0,f,.09,.28)
+    poe(y,p_voz(r,392,.2,1.3,1.),.74,.6);return fecha(y,.7,.06)
+def b_gel(s): # o gelo que prendia um zumbi se quebra
+    r=np.random.default_rng(s);D=.6;y=np.zeros(int(D*SR))
+    for t0,g in((.0,1.),(.05,.6),(.11,.45)):poe(y,n_toc(r.uniform(330,430),.022),t0,.7*g)
+    al_lasc(r,y,.0,26,.3,.8)
+    for i in range(5):al_cris(r,y,.02+.3*r.random(),r.uniform(900,1700),.035,.22)
+    return fecha(y,.64,.08)
 SOUNDS = [
     ('plants/emaranhalga-lancadora/sounds', 'windup', pux, 2, 20),
     ('plants/emaranhalga-lancadora/sounds', 'throw', lan, 3, 21),
@@ -555,6 +588,13 @@ SOUNDS = [
     ('battle/sounds', 'go', b_vai, 1, 61),
     ('battle/sounds', 'gulp', b_eng, 2, 62),
     ('battle/sounds', 'lift', b_peg, 2, 63),
+    ('battle/sounds', 'crack', b_gel, 2, 147),
+    ('plants/alfaceberg/sounds', 'shiver', al_tre, 2, 141),
+    ('plants/alfaceberg/sounds', 'freeze', al_con, 2, 142),
+    ('plants/alfaceberg/sounds', 'happy', al_fel, 2, 143),
+    ('plants/alfaceberg/sounds', 'hurt', al_dan, 2, 144),
+    ('plants/alfaceberg/sounds', 'refuse', al_rec, 2, 145),
+    ('plants/alfaceberg/sounds', 'planted', al_pla, 2, 146),
     ('interactions/curious-poke', 'touch', e_toq, 2, 16),
 ]
 

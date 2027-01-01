@@ -10,9 +10,9 @@ export interface Meter {
 const grade = (value: number, limits: readonly number[]) =>
   limits.filter((limit) => value >= limit).length;
 
-/** Dano por segundo. Quem acaba com o zumbi de uma vez vai ao topo. */
+/** Dano por segundo. Quem acaba com o zumbi de uma vez vai ao topo, e quem só congela não fere. */
 function strength({ attack }: BattlePlantRules['battle']) {
-  if (!attack) return 0;
+  if (!attack || attack.kind === 'freeze') return 0;
   if (attack.kind === 'mine' || attack.kind === 'swallow') return Infinity;
   const shots = attack.kind === 'shot' ? (attack.volley?.shots ?? 1) : 1;
   const targets = attack.kind === 'shot' ? (attack.pierce?.targets ?? 1) : 1;

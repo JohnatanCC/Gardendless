@@ -10,6 +10,7 @@ import {
   SRGBColorSpace,
 } from 'three';
 import { damp } from '@/core/math';
+import { IceBlock } from '../battle/IceBlock';
 import { cartoonMesh } from '../render/cartoonMesh';
 import { THIN_INK } from '../render/ink';
 import { characterToon } from '../render/toon';
@@ -21,6 +22,8 @@ const LIFT = 0.16;
 /** Quanto ele tomba quando cai de vez, e segundos até levantar. */
 const DOWN = 1.35;
 const DOWN_TIME = 1.1;
+/** Raio do gelo em volta das rodinhas. */
+const ICE_RADIUS = 0.42;
 
 /** O contorno do recorte: cabeça grande, ombros e os braços para a frente. */
 function outline() {
@@ -98,6 +101,8 @@ export class CardboardZombie {
   private swing = 0;
   private downFor = 0;
   private goal: number;
+  private ice: IceBlock | null = null;
+  private frozen = 0;
 
   constructor(private readonly home: number) {
     const shape = outline();
@@ -149,7 +154,24 @@ export class CardboardZombie {
     if (hard) this.downFor = DOWN_TIME;
   }
 
+  /** Fica preso no gelo por alguns segundos. */
+  freeze(seconds: number) {
+    this.frozen = seconds;
+    this.ice?.object.removeFromParent();
+    this.root.add((this.ice = new IceBlock(ICE_RADIUS)).object);
+  }
+
+  /** Devolve `true` no instante em que o gelo quebra. */
   update(dt: number) {
+    if (this.ice) {
+      this.frozen -= dt;
+      this.ice.update(dt, this.frozen);
+      if (this.frozen > 0) return false;
+      this.ice.object.removeFromParent();
+      this.ice = null;
+      this.swing += 2.5;
+      return true;
+    }
     const before = this.x;
     this.root.position.x = damp(before, this.goal, 5.5, dt);
     const rolled = (this.x - before) / 0.09;
@@ -160,5 +182,6 @@ export class CardboardZombie {
     this.swing += ((rest - this.tilt) * 95 - this.swing * 5.5) * dt;
     this.tilt = Math.max(-DOWN, Math.min(0.7, this.tilt + this.swing * dt));
     this.board.rotation.z = this.tilt + (this.x - before) * 1.6;
+    return false;
   }
 }
